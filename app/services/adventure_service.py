@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
+from flask import current_app
+
 from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus
 from app.services.story_service import StoryService
@@ -18,6 +20,10 @@ class AdventureService:
         episode = self.story_service.load_episode(episode_id)
         active = self.load_active_adventure(phone_number, episode_id)
         if active:
+            current_app.logger.info(
+                "Reusing active adventure %s; the opening scene will not be resent",
+                active.id,
+            )
             return active
 
         first_scene = episode["scenes"][0]
@@ -30,6 +36,7 @@ class AdventureService:
         )
         db.session.add(adventure)
         db.session.commit()
+        current_app.logger.info("Starting adventure %s and sending its opening scene", adventure.id)
         self.sms_service.send_scene(phone_number, first_scene)
         return adventure
 
@@ -41,39 +48,44 @@ class AdventureService:
             query = query.filter_by(episode_id=episode_id)
         return query.first()
 
-    def advance_scene(self, adventure):
+    def advance_scene(self, adventure, on_success):
         next_scene = self.story_service.get_next_scene(
             adventure.episode_id, adventure.current_scene_id
         )
         if next_scene is None:
-            return self.complete_adventure(adventure)
+            return self.complete_adventure(adventure, on_success)
 
         adventure.current_scene_id = next_scene["scene_id"]
         adventure.status = AdventureStatus.ACTIVE
         adventure.next_available_at = None
         db.session.commit()
-        self.sms_service.send_scene(adventure.phone_number, next_scene)
+        self.sms_service.send_transition(adventure.phone_number, on_success, next_scene)
         return adventure
 
-    def apply_penalty(self, adventure):
+    def apply_penalty(self, adventure, on_failure):
         adventure.mistakes += 1
         adventure.status = AdventureStatus.PENALTY
         adventure.next_available_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
             minutes=PENALTY_MINUTES
         )
         db.session.commit()
-        self.sms_service.send_failure(adventure.phone_number)
+        self.sms_service.send_failure(adventure.phone_number, on_failure)
         return adventure
 
-    def complete_adventure(self, adventure):
+    def resume_adventure(self, adventure):
+        adventure.status = AdventureStatus.ACTIVE
+        adventure.next_available_at = None
+        db.session.commit()
+        scene = self.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
+        self.sms_service.send_scene(adventure.phone_number, scene)
+        return adventure
+
+    def complete_adventure(self, adventure, on_success):
         adventure.status = AdventureStatus.COMPLETED
         adventure.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         adventure.next_available_at = None
         db.session.commit()
-        self.sms_service.send_sms(
-            adventure.phone_number,
-            "Episode complete. You escaped Platform 13!",
-        )
+        self.sms_service.send_sms(adventure.phone_number, on_success)
         return adventure
 
     def validate_answer(self, adventure, answer):

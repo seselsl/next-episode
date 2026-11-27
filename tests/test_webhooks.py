@@ -27,6 +27,26 @@ def test_twilio_valid_reply(client, app):
     assert response.get_json()["current_scene_id"] == "P13-E1-S2"
 
 
+def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append((phone_number, body)),
+    )
+    client.post("/api/adventures/start", json={"phone_number": "+15550000013"})
+    sent.clear()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000013", "Body": "A"},
+    )
+
+    assert response.status_code == 200
+    assert len(sent) == 1
+    assert "✅ The ticket feels strangely warm." in sent[0][1]
+    assert "🚂 The next evening you return." in sent[0][1]
+
+
 def test_twilio_unknown_phone(client):
     response = client.post("/twilio/reply", data={"From": "+15550009999", "Body": "A"})
     assert response.status_code == 404
@@ -37,3 +57,84 @@ def test_twilio_wrong_answer(client):
     response = client.post("/twilio/reply", data={"From": "+15550000012", "Body": "C"})
     assert response.status_code == 200
     assert response.get_json()["status"] == AdventureStatus.PENALTY
+
+
+def test_resume_clears_penalty_and_resends_current_scene(client, app, monkeypatch):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000015"})
+    adventure_id = start.get_json()["id"]
+    sent.clear()
+
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        scene = AdventureService().story_service.get_scene(
+            adventure.episode_id, adventure.current_scene_id
+        )
+        AdventureService().apply_penalty(adventure, scene["on_failure"])
+    sent.clear()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000015", "Body": " resume "},
+    )
+    adventure_data = response.get_json()
+
+    assert response.status_code == 200
+    assert adventure_data["status"] == AdventureStatus.ACTIVE
+    assert adventure_data["mistakes"] == 1
+    assert adventure_data["next_available_at"] is None
+    assert len(sent) == 1
+    assert "🚂 PLATFORM 13" in sent[0]
+
+
+def test_other_reply_does_not_clear_penalty(client, app):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000016"})
+    adventure_id = start.get_json()["id"]
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        scene = AdventureService().story_service.get_scene(
+            adventure.episode_id, adventure.current_scene_id
+        )
+        AdventureService().apply_penalty(adventure, scene["on_failure"])
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000016", "Body": "A"},
+    )
+
+    assert response.get_json()["status"] == AdventureStatus.PENALTY
+
+
+def test_final_correct_reply_completes_with_on_success_message(client, monkeypatch):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000014"})
+    adventure_id = start.get_json()["id"]
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.current_scene_id = "P13-E1-S5"
+        db.session.commit()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000014", "Body": "NEXT"},
+    )
+
+    assert response.get_json()["status"] == AdventureStatus.COMPLETED
+    assert sent[-1].startswith("✅ Future You smiles.")

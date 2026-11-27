@@ -10,8 +10,11 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TWILIO_ACCOUNT_SID = None
+    TWILIO_API_KEY = None
+    TWILIO_API_SECRET = None
     TWILIO_AUTH_TOKEN = None
     TWILIO_FROM_NUMBER = None
+    TWILIO_MESSAGING_SERVICE_SID = None
 
 
 @pytest.fixture

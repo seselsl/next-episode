@@ -20,16 +20,19 @@ def reply():
     if adventure.status == AdventureStatus.COMPLETED:
         return jsonify(error="Adventure already completed"), 409
     if adventure.status == AdventureStatus.PENALTY:
+        if body.strip().upper() == "RESUME":
+            adventure = service.resume_adventure(adventure)
+            return jsonify(adventure.to_dict()), 200
         return jsonify(status="PENALTY", message="Next clue not available yet"), 200
 
     result = service.validate_answer(adventure, body)
     if result == "invalid":
         return jsonify(status="INVALID", message="Please reply with a valid answer"), 200
     if result == "wrong":
-        adventure = service.apply_penalty(adventure)
+        scene = service.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
+        adventure = service.apply_penalty(adventure, scene["on_failure"])
         return jsonify(adventure.to_dict()), 200
 
     scene = service.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
-    service.sms_service.send_success(adventure.phone_number, scene["success_message"])
-    adventure = service.advance_scene(adventure)
+    adventure = service.advance_scene(adventure, scene["on_success"])
     return jsonify(adventure.to_dict()), 200

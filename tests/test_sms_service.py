@@ -1,0 +1,124 @@
+import pytest
+
+import app.services.sms_service as sms_module
+from app.services.sms_service import SmsService, twilio_client
+
+
+def test_twilio_client_prefers_api_key_credentials(app, monkeypatch):
+    calls = []
+    monkeypatch.setattr(sms_module, "Client", lambda *args: calls.append(args) or "client")
+    with app.app_context():
+        app.config.update(
+            TWILIO_ACCOUNT_SID="AC123",
+            TWILIO_API_KEY="SK123",
+            TWILIO_API_SECRET="secret",
+            TWILIO_AUTH_TOKEN="fallback",
+        )
+        assert twilio_client() == "client"
+    assert calls == [("SK123", "secret", "AC123")]
+
+
+def test_twilio_client_falls_back_to_auth_token(app, monkeypatch):
+    calls = []
+    monkeypatch.setattr(sms_module, "Client", lambda *args: calls.append(args) or "client")
+    with app.app_context():
+        app.config.update(
+            TWILIO_ACCOUNT_SID="AC123",
+            TWILIO_API_KEY=None,
+            TWILIO_API_SECRET=None,
+            TWILIO_AUTH_TOKEN="auth-token",
+        )
+        assert twilio_client() == "client"
+    assert calls == [("AC123", "auth-token")]
+
+
+@pytest.mark.parametrize(
+    ("config", "message"),
+    [
+        ({"TWILIO_ACCOUNT_SID": None}, "TWILIO_ACCOUNT_SID"),
+        (
+            {
+                "TWILIO_ACCOUNT_SID": "AC123",
+                "TWILIO_API_KEY": None,
+                "TWILIO_API_SECRET": None,
+                "TWILIO_AUTH_TOKEN": None,
+            },
+            "Set TWILIO_API_KEY",
+        ),
+    ],
+)
+def test_twilio_client_requires_credentials(app, config, message):
+    with app.app_context():
+        app.config.update(
+            TWILIO_ACCOUNT_SID="AC123",
+            TWILIO_API_KEY=None,
+            TWILIO_API_SECRET=None,
+            TWILIO_AUTH_TOKEN=None,
+        )
+        app.config.update(config)
+        with pytest.raises(RuntimeError, match=message):
+            twilio_client()
+
+
+def test_send_sms_uses_api_key_client(app, monkeypatch):
+    created = []
+
+    class Messages:
+        def create(self, **kwargs):
+            created.append(kwargs)
+            return type("Message", (), {"sid": "SM123", "status": "queued"})()
+
+    class FakeClient:
+        messages = Messages()
+
+    client_args = []
+    monkeypatch.setattr(
+        sms_module,
+        "Client",
+        lambda *args: client_args.append(args) or FakeClient(),
+    )
+    with app.app_context():
+        app.config.update(
+            TWILIO_ACCOUNT_SID="AC123",
+            TWILIO_API_KEY="SK123",
+            TWILIO_API_SECRET="secret",
+            TWILIO_AUTH_TOKEN=None,
+            TWILIO_FROM_NUMBER="+15550000000",
+        )
+        result = SmsService().send_sms("+15550000001", "Hello")
+
+    assert result.sid == "SM123"
+    assert client_args == [("SK123", "secret", "AC123")]
+    assert created == [{"body": "Hello", "from_": "+15550000000", "to": "+15550000001"}]
+
+
+def test_send_sms_uses_messaging_service_sid(app, monkeypatch):
+    created = []
+
+    class Messages:
+        def create(self, **kwargs):
+            created.append(kwargs)
+            return type("Message", (), {"sid": "SM123", "status": "queued"})()
+
+    class FakeClient:
+        messages = Messages()
+
+    monkeypatch.setattr(sms_module, "Client", lambda *args: FakeClient())
+    with app.app_context():
+        app.config.update(
+            TWILIO_ACCOUNT_SID="AC123",
+            TWILIO_API_KEY="SK123",
+            TWILIO_API_SECRET="secret",
+            TWILIO_AUTH_TOKEN=None,
+            TWILIO_FROM_NUMBER=None,
+            TWILIO_MESSAGING_SERVICE_SID="MG123",
+        )
+        SmsService().send_sms("+15550000001", "Hello")
+
+    assert created == [
+        {
+            "body": "Hello",
+            "to": "+15550000001",
+            "messaging_service_sid": "MG123",
+        }
+    ]

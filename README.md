@@ -129,12 +129,16 @@ JSON
 },
 "correct": "A"
 },
-"success_message": "Success",
-"failure_message": "Failure",
-"next_scene": "P13-E1-S2"
+"on_success": "Success",
+"on_failure": "Failure"
 }
 ]
 }
+Scenes progress in the order they appear in the `scenes` array. After a
+correct answer, the player receives `on_success` followed by the next scene's
+`message` in a single SMS. The final scene's `on_success` is sent before the
+adventure is marked complete.
+
 Services
 
 Create:
@@ -229,6 +233,10 @@ Plain Text
 The train is not ready for you.
  
 The next clue arrives in 10 minutes.
+
+While in PENALTY, replying `RESUME` clears the wait and resends the current
+scene immediately. The mistake count is retained.
+
 Scheduler
 
 Run every minute.

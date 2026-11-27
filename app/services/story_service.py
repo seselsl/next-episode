@@ -43,13 +43,11 @@ class StoryService:
                 raise StoryValidationError(f"Scene '{scene_id}' requires a message")
             if "question" not in scene:
                 raise StoryValidationError(f"Scene '{scene_id}' requires a question")
-
-        for scene in scenes:
-            next_scene = scene.get("next_scene")
-            if next_scene is not None and next_scene not in scene_ids:
-                raise StoryValidationError(
-                    f"Scene '{scene['scene_id']}' references missing scene '{next_scene}'"
-                )
+            for transition in ("on_success", "on_failure"):
+                if not isinstance(scene.get(transition), str) or not scene[transition]:
+                    raise StoryValidationError(
+                        f"Scene '{scene_id}' requires a non-empty {transition}"
+                    )
 
     def get_scene(self, episode_id, scene_id):
         episode = self.load_episode(episode_id)
@@ -66,8 +64,7 @@ class StoryService:
         episode = self.load_episode(episode_id)
         for index, scene in enumerate(episode["scenes"]):
             if scene["scene_id"] == current_scene_id:
-                next_scene_id = scene.get("next_scene")
-                if not next_scene_id:
+                if index + 1 == len(episode["scenes"]):
                     return None
-                return self.get_scene(episode_id, next_scene_id)
+                return episode["scenes"][index + 1]
         raise KeyError(f"Scene '{current_scene_id}' not found")
