@@ -1,9 +1,21 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, current_app, jsonify, request
+from twilio.twiml.messaging_response import MessagingResponse
 
 from app.models.adventure import AdventureStatus
 from app.services.adventure_service import AdventureService
 
 twilio_bp = Blueprint("twilio", __name__)
+
+
+@twilio_bp.post("/twilio/inbound")
+def inbound_sms():
+    sender = request.values.get("From", "unknown")
+    body = request.values.get("Body", "")
+    current_app.logger.info("Inbound SMS from %s: %s", sender, body)
+
+    twiml = MessagingResponse()
+    twiml.message(f"Thanks for your message: {body}" if body else "Send a message to begin.")
+    return Response(str(twiml), mimetype="text/xml")
 
 
 @twilio_bp.post("/twilio/reply")

@@ -365,3 +365,21 @@ The app will run at `http://127.0.0.1:5000`.
 - Admin: `GET /admin/adventures`
 - Start an adventure: `POST /api/adventures/start`
 - Twilio reply webhook: `POST /twilio/reply`
+- Inbound SMS echo test: `POST /twilio/inbound`
+
+For inbound SMS testing, configure your Twilio number's "A message comes in"
+webhook to `https://<public-host>/twilio/inbound` using `POST`. Twilio cannot
+reach a local `127.0.0.1` address; use a public deployment or HTTPS tunnel.
+The route logs the incoming message in the Flask console and responds with
+TwiML containing an acknowledgment.
+
+To send an opt-in real SMS integration test, set `TWILIO_TEST_TO_NUMBER` in
+your private `.env` using E.164 format, then run:
+
+```powershell
+$env:RUN_TWILIO_SMS_INTEGRATION = "1"
+.\.venv\Scripts\python.exe -m pytest tests\test_twilio_integration.py -q
+$env:RUN_TWILIO_SMS_INTEGRATION = $null
+```
+
+This sends a billable SMS. The test is skipped by default.

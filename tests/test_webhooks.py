@@ -20,6 +20,19 @@ def test_start_requires_phone(client):
     assert response.status_code == 400
 
 
+def test_twilio_inbound_logs_and_replies_with_twiml(client, caplog):
+    with caplog.at_level("INFO"):
+        response = client.post(
+            "/twilio/inbound",
+            data={"From": "+15550000017", "Body": "Hello Platform 13"},
+        )
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/xml"
+    assert "Thanks for your message: Hello Platform 13" in response.get_data(as_text=True)
+    assert "Hello Platform 13" in caplog.text
+
+
 def test_twilio_valid_reply(client, app):
     client.post("/api/adventures/start", json={"phone_number": "+15550000011"})
     response = client.post("/twilio/reply", data={"From": "+15550000011", "Body": "A"})

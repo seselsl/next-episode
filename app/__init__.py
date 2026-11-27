@@ -1,3 +1,5 @@
+import logging
+
 from flask import Flask
 
 from config import Config
@@ -6,6 +8,7 @@ from config import Config
 def create_app(config_object=None):
     app = Flask(__name__)
     app.config.from_object(config_object or Config)
+    app.logger.setLevel(logging.INFO)
 
     from app.extensions import db
     db.init_app(app)
