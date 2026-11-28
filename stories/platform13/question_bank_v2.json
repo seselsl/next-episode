@@ -1,0 +1,232 @@
+{
+  "question_bank_version": "2.0",
+  "categories": [
+    "story_choice",
+    "mensa_pattern",
+    "advanced_math",
+    "logic",
+    "vocabulary"
+  ],
+  "questions": [
+    {
+      "id": "SC_KEEP_TICKET",
+      "type": "story_choice",
+      "difficulty": 1,
+      "options": {
+        "A": "Keep Ticket",
+        "B": "Hand It In",
+        "C": "Leave It"
+      }
+    },
+
+    {
+      "id": "MP_SEQ_001",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "3, 8, 15, 24, ?",
+      "options": {
+        "A": "30",
+        "B": "35",
+        "C": "40"
+      },
+      "correct": "B",
+      "explanation": "+5,+7,+9,+11"
+    },
+
+    {
+      "id": "MATH_001",
+      "type": "advanced_math",
+      "difficulty": 1,
+      "question": "A train travels 90 miles at 45 mph. Journey time?",
+      "options": {
+        "A": "1 hour",
+        "B": "2 hours",
+        "C": "3 hours"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "LOGIC_DOOR_001",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "Door A says B safe. Door B says C safe. Door C says A safe. One statement true. Which door is safe?",
+      "options": {
+        "A": "Door A",
+        "B": "Door B",
+        "C": "Door C"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "VOCAB_ASTONISHING",
+      "type": "vocabulary",
+      "difficulty": 1,
+      "question": "Astonishing means:",
+      "options": {
+        "A": "Boring",
+        "B": "Surprising",
+        "C": "Ancient"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "MP_LETTER_001",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "A G L P S ?",
+      "options": {
+        "A": "T",
+        "B": "U",
+        "C": "V"
+      },
+      "correct": "C",
+      "explanation": "+6,+5,+4,+3,+2"
+    },
+
+    {
+      "id": "MATH_FUEL_001",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "120 miles at 60 mph. 10 gallons. 30 mpg. Tank empty. Leak rate?",
+      "options": {
+        "A": "2 gal/hr",
+        "B": "3 gal/hr",
+        "C": "4 gal/hr"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "LOGIC_ROUTE_001",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "A says B wrong. B says C wrong. C says A correct. Only one statement true. Which route?",
+      "options": {
+        "A": "Left",
+        "B": "Right",
+        "C": "Up"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "VOCAB_APPREHENSIVE",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "Apprehensive means:",
+      "options": {
+        "A": "Nervous",
+        "B": "Hungry",
+        "C": "Bored"
+      },
+      "correct": "A"
+    },
+
+    {
+      "id": "MP_SEQ_002",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "1, 5, 12, 34, ?",
+      "options": {
+        "A": "87",
+        "B": "92",
+        "C": "101"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "MATH_RATIO_001",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "72 tickets shared. Beth has twice Alex. Chris twice Beth. Alex has?",
+      "options": {
+        "A": "12",
+        "B": "18",
+        "C": "24"
+      },
+      "correct": "A"
+    },
+
+    {
+      "id": "LOGIC_JOURNEY_001",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "5, 12, 26, ?, 110. Gaps double. Missing number?",
+      "options": {
+        "A": "40",
+        "B": "54",
+        "C": "72"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "VOCAB_RELUCTANT",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "Reluctant means:",
+      "options": {
+        "A": "Unwilling",
+        "B": "Excited",
+        "C": "Confused"
+      },
+      "correct": "A"
+    },
+
+    {
+      "id": "MP_NUMBER_003",
+      "type": "mensa_pattern",
+      "difficulty": 4,
+      "question": "2, 3, 6, 9, 18, 27, ?, 81",
+      "options": {
+        "A": "45",
+        "B": "54",
+        "C": "63"
+      },
+      "correct": "B"
+    },
+
+    {
+      "id": "MATH_FUEL_002",
+      "type": "advanced_math",
+      "difficulty": 4,
+      "question": "180 miles at 60 mph. 12 gallons. 30 mpg. Tank empty. Leak rate?",
+      "options": {
+        "A": "2 gal/hr",
+        "B": "3 gal/hr",
+        "C": "4 gal/hr"
+      },
+      "correct": "A"
+    },
+
+    {
+      "id": "LOGIC_LETTER_001",
+      "type": "logic",
+      "difficulty": 4,
+      "question": "Z, X, U, Q, L, ?",
+      "options": {
+        "A": "G",
+        "B": "H",
+        "C": "I"
+      },
+      "correct": "A"
+    },
+
+    {
+      "id": "VOCAB_VIGILANT",
+      "type": "vocabulary",
+      "difficulty": 3,
+      "question": "Vigilant means:",
+      "options": {
+        "A": "Tired",
+        "B": "Watchful",
+        "C": "Confused"
+      },
+      "correct": "B"
+    }
+  ]
+}

@@ -116,24 +116,25 @@ JSON
 {
 "episode_id": "platform13_ep1",
 "title": "The Impossible Ticket",
+"trial_scene_count": 2,
 "scenes": [
 {
 "scene_id": "P13-E1-S1",
 "message": "Story text",
-"question": {
-"type": "multiple_choice",
-"options": {
-"A": "28",
-"B": "30",
-"C": "32"
-},
-"correct": "A"
-},
+"question_id": "P13-E1-Q1",
 "on_success": "Success",
 "on_failure": "Failure"
 }
 ]
 }
+Questions are stored in `stories/platform13/questions.json`, keyed by
+`question_id`. Episodes 1–3 use this format; Episodes 4–5 are deferred until
+their story content is available.
+
+After the configured trial scenes, the adventure pauses at a paywall. Replying
+`BUY` creates a Stripe Checkout session; a verified paid webhook unlocks the
+next scene. The checkout success redirect alone does not unlock content.
+
 Scenes progress in the order they appear in the `scenes` array. After a
 correct answer, the player receives `on_success` followed by the next scene's
 `message` in a single SMS. The final scene's `on_success` is sent before the
@@ -153,6 +154,15 @@ load_episode()
 get_scene()
  
 get_next_scene()
+
+QuestionService
+
+Methods:
+
+Python
+load_question()
+ 
+validate_answer()
 AdventureService
 
 Methods:
@@ -162,9 +172,13 @@ create_adventure()
  
 load_active_adventure()
  
-advance_scene()
+process_answer()
+ 
+load_next_scene()
  
 apply_penalty()
+ 
+resume_adventure()
  
 complete_adventure()
 SmsService
@@ -176,9 +190,15 @@ send_sms()
  
 send_scene()
  
-send_success()
+send_transition()
  
 send_failure()
+PaymentService
+
+Methods:
+
+Python
+create_checkout_session()
 Twilio Webhook
 
 Endpoint:
@@ -365,6 +385,7 @@ The app will run at `http://127.0.0.1:5000`.
 - Admin: `GET /admin/adventures`
 - Start an adventure: `POST /api/adventures/start`
 - Twilio reply webhook: `POST /twilio/reply`
+- Stripe webhook: `POST /stripe/webhook`
 - Inbound SMS echo test: `POST /twilio/inbound`
 
 For inbound SMS testing, configure your Twilio number's "A message comes in"
@@ -383,3 +404,8 @@ $env:RUN_TWILIO_SMS_INTEGRATION = $null
 ```
 
 This sends a billable SMS. The test is skipped by default.
+
+Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+`STRIPE_PRICE_ID`, and `PUBLIC_BASE_URL` in the private `.env`. Configure the
+Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
+`checkout.session.completed` and `checkout.session.async_payment_succeeded`.

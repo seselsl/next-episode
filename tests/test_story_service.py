@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from app.services.question_service import QuestionService
 from app.services.story_service import StoryService, StoryValidationError
 
 
@@ -10,11 +11,12 @@ def test_load_episode():
     episode = StoryService().load_episode("platform13_ep1")
     assert episode["episode_id"] == "platform13_ep1"
     assert len(episode["scenes"]) == 5
-    assert episode["scenes"][0]["question"]["correct"] == "A"
-    assert episode["scenes"][1]["question"]["correct"] == "C"
-    assert episode["scenes"][2]["question"]["correct"] == "B"
-    assert episode["scenes"][3]["question"]["correct"] == "B"
-    assert episode["scenes"][4]["question"]["correct"] == "NEXT"
+    assert episode["scenes"][0]["question_id"] == "P13-E1-Q1"
+    assert QuestionService().validate_answer("P13-E1-Q1", "A") == "correct"
+    assert QuestionService().validate_answer("P13-E1-Q2", "C") == "correct"
+    assert QuestionService().validate_answer("P13-E1-Q3", "B") == "correct"
+    assert QuestionService().validate_answer("P13-E1-Q4", "B") == "correct"
+    assert QuestionService().validate_answer("P13-E1-Q5", "NEXT") == "correct"
 
 
 def test_missing_transition_message(tmp_path):
@@ -27,9 +29,20 @@ def test_missing_transition_message(tmp_path):
             "scenes": [{
                 "scene_id": "S1",
                 "message": "Message",
-                "question": {"type": "multiple_choice", "options": {"A": "yes"}, "correct": "A"},
+                "question_id": "test-q",
                 "on_failure": "Try again",
             }],
+        }),
+        encoding="utf-8",
+    )
+    (stories / "questions.json").write_text(
+        json.dumps({
+            "questions": [{
+                "question_id": "test-q",
+                "type": "multiple_choice",
+                "options": {"A": "yes"},
+                "correct": "A",
+            }]
         }),
         encoding="utf-8",
     )
@@ -47,6 +60,13 @@ def test_load_episode_two_with_current_scene_schema():
     episode = StoryService().load_episode("platform13_ep2")
     assert episode["scenes"][0]["on_success"]
     assert episode["scenes"][0]["on_failure"]
+
+
+@pytest.mark.parametrize("episode_id", ["platform13_ep1", "platform13_ep2", "platform13_ep3"])
+def test_episodes_reference_questions_and_use_transition_schema(episode_id):
+    episode = StoryService().load_episode(episode_id)
+    assert all("question_id" in scene for scene in episode["scenes"])
+    assert all("on_success" in scene and "on_failure" in scene for scene in episode["scenes"])
 
 
 def test_missing_episode():

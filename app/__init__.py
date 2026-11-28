@@ -14,9 +14,11 @@ def create_app(config_object=None):
     db.init_app(app)
 
     from app.api.adventures import api_bp
+    from app.webhooks.stripe import stripe_bp
     from app.webhooks.twilio import twilio_bp
     app.register_blueprint(api_bp)
     app.register_blueprint(twilio_bp)
+    app.register_blueprint(stripe_bp)
 
     @app.get("/health")
     def health():

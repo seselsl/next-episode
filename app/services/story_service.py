@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from app.services.question_service import QuestionService, QuestionValidationError
+
 
 class StoryValidationError(ValueError):
     pass
@@ -9,6 +11,7 @@ class StoryValidationError(ValueError):
 class StoryService:
     def __init__(self, stories_dir=None):
         self.stories_dir = Path(stories_dir or Path(__file__).resolve().parents[2] / "stories")
+        self.question_service = QuestionService(self.stories_dir)
 
     def load_episode(self, episode_id):
         episode_file = next(self.stories_dir.glob(f"*/{episode_id}.json"), None)
@@ -41,8 +44,15 @@ class StoryService:
             scene_ids.add(scene_id)
             if not scene.get("message"):
                 raise StoryValidationError(f"Scene '{scene_id}' requires a message")
-            if "question" not in scene:
-                raise StoryValidationError(f"Scene '{scene_id}' requires a question")
+            question_id = scene.get("question_id")
+            if not isinstance(question_id, str) or not question_id:
+                raise StoryValidationError(f"Scene '{scene_id}' requires a question_id")
+            try:
+                self.question_service.load_question(question_id)
+            except (FileNotFoundError, KeyError, QuestionValidationError) as exc:
+                raise StoryValidationError(
+                    f"Scene '{scene_id}' references invalid question '{question_id}'"
+                ) from exc
             for transition in ("on_success", "on_failure"):
                 if not isinstance(scene.get(transition), str) or not scene[transition]:
                     raise StoryValidationError(

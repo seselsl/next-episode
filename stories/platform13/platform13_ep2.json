@@ -5,75 +5,35 @@
     {
       "scene_id": "P13-E2-S1",
       "message": "🚂 PLATFORM 13\n\nThe older version of you slowly folds the newspaper.\n\n\"You finally made it,\" they say.\n\nFor a moment neither of you speaks.\n\nThen they slide a brass token across the table.\n\nOne side reads:\n\nTRAVELLER 4517\n\nThe other side reads:\n\nDO NOT EXIT AT BLACKWOOD STATION\n\nYou ask:\n\n\"Why?\"\n\nFuture You looks away.\n\nWhat do you do?\n\nA) Demand an answer\nB) Examine the token\nC) Keep listening\n\nReply A-C.",
-      "question": {
-        "type": "story_choice",
-        "options": {
-          "A": "Demand an answer",
-          "B": "Examine the token",
-          "C": "Keep listening"
-        },
-        "correct": "B"
-      },
+      "question_id": "P13-E2-Q1",
       "on_success": "✅ Future You nods slightly.\n\n\"Good. The token matters more than you realise.\"\n\nA faint engraving begins to glow.",
       "on_failure": "⚠️ Future You says nothing.\n\nThe train hums softly.\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
     },
     {
       "scene_id": "P13-E2-S2",
       "message": "🚂 The token opens.\n\nInside is a folded railway report.\n\nThree statements are written:\n\n1. The train left at 7:10.\n\n2. The train arrived at 7:20.\n\n3. I boarded the train at 7:25.\n\nFuture You points at the report.\n\n\"One statement cannot be true.\"\n\nWhich one?\n\nA) Statement 1\nB) Statement 2\nC) Statement 3\n\nReply A-C.",
-      "question": {
-        "type": "detective",
-        "options": {
-          "A": "Statement 1",
-          "B": "Statement 2",
-          "C": "Statement 3"
-        },
-        "correct": "C"
-      },
+      "question_id": "P13-E2-Q2",
       "on_success": "✅ Future You smiles.\n\n\"Exactly. That's how I knew somebody changed the records.\"\n\nThe report crumbles into dust.",
       "on_failure": "❌ Future You shakes their head.\n\n\"Look more carefully. Timelines leave clues.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
     },
     {
       "scene_id": "P13-E2-S3",
       "message": "🚂 Numbers appear around the edge of the brass token.\n\n4\n8\n16\n32\n?\n\nFuture You says:\n\n\"The next number unlocks the map.\"\n\nA) 48\nB) 56\nC) 64\n\nReply A-C.",
-      "question": {
-        "type": "number_pattern",
-        "options": {
-          "A": "48",
-          "B": "56",
-          "C": "64"
-        },
-        "correct": "C"
-      },
+      "question_id": "P13-E2-Q3",
       "on_success": "✅ The token clicks open.\n\nA hidden railway map unfolds.\n\nOne location is circled in red:\n\nBLACKWOOD STATION.",
       "on_failure": "❌ The lock refuses to open.\n\n\"The train is not ready for you yet.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
     },
     {
       "scene_id": "P13-E2-S4",
       "message": "🗺 Three station signs point ahead.\n\nSign A:\nBLACKWOOD ←\n\nSign B:\nBLACKWOOD →\n\nSign C:\nBLACKWOOD ↑\n\nFuture You says:\n\n\"Two signs were altered by the Conductor.\nOne sign remains correct.\"\n\nSign A says:\n\"B is wrong.\"\n\nSign B says:\n\"C is wrong.\"\n\nSign C says:\n\"A is correct.\"\n\nOnly one sign tells the truth.\n\nWhich way should you go?\n\nA) Left\nB) Right\nC) Up\n\nReply A-C.",
-      "question": {
-        "type": "logic",
-        "options": {
-          "A": "Left",
-          "B": "Right",
-          "C": "Up"
-        },
-        "correct": "B"
-      },
+      "question_id": "P13-E2-Q4",
       "on_success": "✅ Future You studies the signs.\n\n\"Good. Never trust the obvious route.\"\n\nThe map redraws itself.\n\nA glowing path now leads towards Blackwood Station.",
       "on_failure": "❌ The signs flicker.\n\n\"The Conductor hopes travellers make that mistake.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
     },
     {
       "scene_id": "P13-E2-S5",
       "message": "🚂 A second train appears beside yours.\n\nIt moves silently through the darkness.\n\nFuture You suddenly becomes apprehensive.\n\nWhy?\n\nA) The approaching train worries them.\nB) They are hungry.\nC) They are bored.\n\nReply A-C.",
-      "question": {
-        "type": "vocabulary_context",
-        "options": {
-          "A": "The approaching train worries them",
-          "B": "They are hungry",
-          "C": "They are bored"
-        },
-        "correct": "A"
-      },
+      "question_id": "P13-E2-Q5",
       "on_success": "✅ Future You grips the edge of the table.\n\n\"You should be apprehensive too.\"\n\nA station announcement echoes through both trains.\n\nNEXT STOP:\nBLACKWOOD STATION\n\nThe train begins slowing.\n\nDozens of figures stand on the platform.\n\nAs the trains pass closer, you finally see them.\n\nEvery figure has your face.\n\nEvery figure is a different age.\n\nFuture You whispers:\n\n\"I told you not to come here.\"\n\nEND OF EPISODE 2\n\nReply NEXT when Episode 3 becomes available.",
       "on_failure": "❌ Future You stares at the approaching station.\n\n\"You still have much to learn.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
     }

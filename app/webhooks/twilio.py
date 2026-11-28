@@ -3,6 +3,8 @@ from twilio.twiml.messaging_response import MessagingResponse
 
 from app.models.adventure import AdventureStatus
 from app.services.adventure_service import AdventureService
+from app.services.payment_service import PaymentService
+from app.services.sms_service import SmsService
 
 twilio_bp = Blueprint("twilio", __name__)
 
@@ -36,15 +38,30 @@ def reply():
             adventure = service.resume_adventure(adventure)
             return jsonify(adventure.to_dict()), 200
         return jsonify(status="PENALTY", message="Next clue not available yet"), 200
+    if adventure.status == AdventureStatus.PAYWALL:
+        if body.strip().upper() == "BUY":
+            try:
+                session = PaymentService().create_checkout_session(adventure)
+            except RuntimeError as exc:
+                current_app.logger.warning("Stripe Checkout is not configured: %s", exc)
+                return jsonify(error=str(exc)), 503
+            SmsService().send_sms(
+                adventure.phone_number,
+                f"Complete your Episode 1 purchase: {session.url}",
+            )
+            return jsonify(
+                status=AdventureStatus.PAYWALL,
+                checkout_url=session.url,
+            ), 200
+        return jsonify(
+            status=AdventureStatus.PAYWALL,
+            message="Reply BUY to unlock the rest of Episode 1.",
+        ), 200
 
-    result = service.validate_answer(adventure, body)
+    result = service.process_answer(adventure, body)
     if result == "invalid":
         return jsonify(status="INVALID", message="Please reply with a valid answer"), 200
     if result == "wrong":
-        scene = service.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
-        adventure = service.apply_penalty(adventure, scene["on_failure"])
         return jsonify(adventure.to_dict()), 200
 
-    scene = service.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
-    adventure = service.advance_scene(adventure, scene["on_success"])
     return jsonify(adventure.to_dict()), 200

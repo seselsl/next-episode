@@ -15,6 +15,26 @@ def test_start_and_get_adventure(client):
     assert get_response.get_json()["episode_id"] == "platform13_ep1"
 
 
+def test_start_adventure_sends_episode_one_scene_one_message(client, monkeypatch):
+    from app.services.story_service import StoryService
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append((phone_number, body)),
+    )
+    phone_number = "+15550000019"
+
+    response = client.post(
+        "/api/adventures/start",
+        json={"phone_number": phone_number, "episode_id": "platform13_ep1"},
+    )
+
+    first_scene = StoryService().get_first_scene("platform13_ep1")
+    assert response.status_code == 201
+    assert sent == [(phone_number, first_scene["message"])]
+
+
 def test_start_requires_phone(client):
     response = client.post("/api/adventures/start", json={})
     assert response.status_code == 400
@@ -70,6 +90,65 @@ def test_twilio_wrong_answer(client):
     response = client.post("/twilio/reply", data={"From": "+15550000012", "Body": "C"})
     assert response.status_code == 200
     assert response.get_json()["status"] == AdventureStatus.PENALTY
+
+
+def test_buy_sends_checkout_url(client, app, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    sent = []
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000018"})
+    adventure_id = start.get_json()["id"]
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.status = AdventureStatus.PAYWALL
+        adventure.current_scene_id = "P13-E1-S2"
+        db.session.commit()
+
+    monkeypatch.setattr(
+        "app.webhooks.twilio.PaymentService.create_checkout_session",
+        lambda self, adventure: SimpleNamespace(url="https://checkout.example/session"),
+    )
+    monkeypatch.setattr(
+        "app.webhooks.twilio.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append((phone_number, body)),
+    )
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000018", "Body": "BUY"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["checkout_url"] == "https://checkout.example/session"
+    assert sent == [
+        (
+            "+15550000018",
+            "Complete your Episode 1 purchase: https://checkout.example/session",
+        )
+    ]
+
+
+def test_buy_reports_missing_stripe_configuration(client, app):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000021"})
+    adventure_id = start.get_json()["id"]
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.status = AdventureStatus.PAYWALL
+        adventure.current_scene_id = "P13-E1-S2"
+        db.session.commit()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000021", "Body": "BUY"},
+    )
+
+    assert response.status_code == 503
+    assert "STRIPE_PRICE_ID" in response.get_json()["error"]
 
 
 def test_resume_clears_penalty_and_resends_current_scene(client, app, monkeypatch):

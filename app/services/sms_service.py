@@ -3,6 +3,8 @@ import re
 from flask import current_app
 from twilio.rest import Client
 
+from app.services.question_service import QuestionService
+
 
 def twilio_client():
     account_sid = current_app.config.get("TWILIO_ACCOUNT_SID")
@@ -75,7 +77,8 @@ class SmsService:
     @staticmethod
     def format_scene(scene):
         message = scene["message"]
-        options = scene["question"].get("options", {})
+        question = QuestionService().load_question(scene["question_id"])
+        options = question.get("options", {})
         if options and not re.search(r"(?m)^\s*[A-Z][).]\s", message):
             message += "\n\n" + "\n".join(
                 f"{key}: {value}" for key, value in options.items()

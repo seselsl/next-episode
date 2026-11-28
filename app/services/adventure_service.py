@@ -4,16 +4,22 @@ from flask import current_app
 
 from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus
+from app.services.question_service import QuestionService
 from app.services.story_service import StoryService
 from app.services.sms_service import SmsService
 
 
 PENALTY_MINUTES = 10
+PAYWALL_MESSAGE = (
+    "🔒 Trial complete. You've reached the end of the free preview.\n\n"
+    "Reply BUY to unlock the rest of Episode 1."
+)
 
 
 class AdventureService:
     def __init__(self):
         self.story_service = StoryService()
+        self.question_service = QuestionService()
         self.sms_service = SmsService()
 
     def create_adventure(self, phone_number, episode_id="platform13_ep1"):
@@ -48,19 +54,55 @@ class AdventureService:
             query = query.filter_by(episode_id=episode_id)
         return query.first()
 
-    def advance_scene(self, adventure, on_success):
-        next_scene = self.story_service.get_next_scene(
-            adventure.episode_id, adventure.current_scene_id
+    def load_next_scene(self, adventure, on_success=None, bypass_paywall=False):
+        episode = self.story_service.load_episode(adventure.episode_id)
+        scene_index = next(
+            (index for index, scene in enumerate(episode["scenes"])
+             if scene["scene_id"] == adventure.current_scene_id),
+            None,
+        )
+        if scene_index is None:
+            raise KeyError(f"Scene '{adventure.current_scene_id}' not found")
+        next_scene = (
+            episode["scenes"][scene_index + 1]
+            if scene_index + 1 < len(episode["scenes"])
+            else None
         )
         if next_scene is None:
             return self.complete_adventure(adventure, on_success)
+
+        trial_scene_count = episode.get("trial_scene_count")
+        if (
+            not bypass_paywall
+            and trial_scene_count
+            and scene_index + 1 >= trial_scene_count
+        ):
+            adventure.status = AdventureStatus.PAYWALL
+            db.session.commit()
+            message = f"{on_success}\n\n{PAYWALL_MESSAGE}" if on_success else PAYWALL_MESSAGE
+            self.sms_service.send_sms(adventure.phone_number, message)
+            return adventure
 
         adventure.current_scene_id = next_scene["scene_id"]
         adventure.status = AdventureStatus.ACTIVE
         adventure.next_available_at = None
         db.session.commit()
-        self.sms_service.send_transition(adventure.phone_number, on_success, next_scene)
+        if on_success:
+            self.sms_service.send_transition(adventure.phone_number, on_success, next_scene)
+        else:
+            self.sms_service.send_scene(adventure.phone_number, next_scene)
         return adventure
+
+    def process_answer(self, adventure, answer):
+        if adventure.status == AdventureStatus.PAYWALL:
+            return "paywall"
+        scene = self.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
+        result = self.question_service.validate_answer(scene["question_id"], answer)
+        if result == "wrong":
+            self.apply_penalty(adventure, scene["on_failure"])
+        elif result == "correct":
+            self.load_next_scene(adventure, scene["on_success"])
+        return result
 
     def apply_penalty(self, adventure, on_failure):
         adventure.mistakes += 1
@@ -87,14 +129,3 @@ class AdventureService:
         db.session.commit()
         self.sms_service.send_sms(adventure.phone_number, on_success)
         return adventure
-
-    def validate_answer(self, adventure, answer):
-        scene = self.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
-        question = scene["question"]
-        normalized = str(answer).strip().upper()
-        valid_answers = set(str(key).upper() for key in question.get("options", {}).keys())
-        valid_answers.update({"GO", "NEXT"} if not question.get("options") else set())
-        if normalized not in valid_answers:
-            return "invalid"
-        correct = str(question["correct"]).strip().upper()
-        return "correct" if normalized == correct else "wrong"

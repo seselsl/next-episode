@@ -1,0 +1,152 @@
+{
+  "questions": [
+    {
+      "question_id": "P13-E1-Q1",
+      "type": "story_choice",
+      "options": {
+        "A": "Keep the ticket",
+        "B": "Hand it to station staff",
+        "C": "Leave it where it is"
+      },
+      "correct": "A"
+    },
+    {
+      "question_id": "P13-E1-Q2",
+      "type": "detective",
+      "options": {
+        "A": "Train A",
+        "B": "Train B",
+        "C": "The witness"
+      },
+      "correct": "C"
+    },
+    {
+      "question_id": "P13-E1-Q3",
+      "type": "number_pattern",
+      "options": {
+        "A": "30",
+        "B": "35",
+        "C": "40"
+      },
+      "correct": "B"
+    },
+    {
+      "question_id": "P13-E1-Q4",
+      "type": "logic",
+      "options": {
+        "A": "Door A",
+        "B": "Door B",
+        "C": "Door C"
+      },
+      "correct": "B"
+    },
+    {
+      "question_id": "P13-E1-Q5",
+      "type": "text",
+      "options": {
+        "NEXT": "Join Episode 2"
+      },
+      "correct": "NEXT"
+    },
+    {
+      "question_id": "P13-E2-Q1",
+      "type": "story_choice",
+      "options": {
+        "A": "Demand an answer",
+        "B": "Examine the token",
+        "C": "Keep listening"
+      },
+      "correct": "B"
+    },
+    {
+      "question_id": "P13-E2-Q2",
+      "type": "detective",
+      "options": {
+        "A": "Statement 1",
+        "B": "Statement 2",
+        "C": "Statement 3"
+      },
+      "correct": "C"
+    },
+    {
+      "question_id": "P13-E2-Q3",
+      "type": "number_pattern",
+      "options": {
+        "A": "48",
+        "B": "56",
+        "C": "64"
+      },
+      "correct": "C"
+    },
+    {
+      "question_id": "P13-E2-Q4",
+      "type": "logic",
+      "options": {
+        "A": "Left",
+        "B": "Right",
+        "C": "Up"
+      },
+      "correct": "B"
+    },
+    {
+      "question_id": "P13-E2-Q5",
+      "type": "vocabulary_context",
+      "options": {
+        "A": "The approaching train worries them",
+        "B": "They are hungry",
+        "C": "They are bored"
+      },
+      "correct": "A"
+    },
+    {
+      "question_id": "P13-E3-Q1",
+      "type": "story_choice",
+      "options": {
+        "A": "Trust Future You",
+        "B": "Talk to your double",
+        "C": "Walk away"
+      },
+      "correct": "B"
+    },
+    {
+      "question_id": "P13-E3-Q2",
+      "type": "detective",
+      "options": {
+        "A": "Journey 5",
+        "B": "Journey 12",
+        "C": "Journey 26"
+      },
+      "correct": "C"
+    },
+    {
+      "question_id": "P13-E3-Q3",
+      "type": "number_reasoning",
+      "options": {
+        "A": "40",
+        "B": "54",
+        "C": "72"
+      },
+      "correct": "B"
+    },
+    {
+      "question_id": "P13-E3-Q4",
+      "type": "brain_challenge",
+      "options": {
+        "A": "2 gallons per hour",
+        "B": "3 gallons per hour",
+        "C": "4 gallons per hour"
+      },
+      "correct": "B"
+    },
+    {
+      "question_id": "P13-E3-Q5",
+      "type": "vocabulary_context",
+      "options": {
+        "A": "Unwilling",
+        "B": "Excited",
+        "C": "Confused"
+      },
+      "correct": "A"
+    }
+  ]
+}

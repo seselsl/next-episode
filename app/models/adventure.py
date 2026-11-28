@@ -6,6 +6,7 @@ from app.extensions import db
 class AdventureStatus:
     ACTIVE = "ACTIVE"
     PENALTY = "PENALTY"
+    PAYWALL = "PAYWALL"
     COMPLETED = "COMPLETED"
 
 
