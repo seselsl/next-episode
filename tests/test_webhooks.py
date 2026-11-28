@@ -6,6 +6,63 @@ def test_health(client):
     assert client.get("/health").get_json() == {"status": "ok"}
 
 
+def test_list_episodes_returns_every_scene_message_and_outcome(client):
+    response = client.get("/api/episodes")
+
+    assert response.status_code == 200
+    episodes = response.get_json()["episodes"]
+    assert [episode["episode_id"] for episode in episodes] == [
+        "platform13_ep1",
+        "platform13_ep2",
+        "platform13_ep3",
+    ]
+    assert all(episode["scenes"] for episode in episodes)
+    first_scene = episodes[0]["scenes"][0]
+    assert first_scene["scene_id"] == "P13-E1-S1"
+    assert first_scene["message"].startswith("🚂 PLATFORM 13")
+    assert first_scene["correct_answer"] == {
+        "key": "A",
+        "text": "Keep the ticket",
+    }
+    assert first_scene["correct_message"].startswith("✅ The ticket")
+    assert first_scene["wrong_message"].startswith("⚠️ The ticket")
+
+
+def test_get_episode_scene_returns_message_and_outcomes(client):
+    response = client.get("/api/episodes/platform13_ep1/scenes/P13-E1-S2")
+
+    assert response.status_code == 200
+    scene = response.get_json()
+    assert scene["scene_id"] == "P13-E1-S2"
+    assert scene["correct_answer"] == {
+        "key": "C",
+        "text": "The witness",
+    }
+    assert "on success" not in scene
+    assert scene["correct_message"].startswith("✅ A hidden staircase")
+    assert scene["wrong_message"].startswith("❌ The porter")
+
+
+def test_get_episode_scene_by_scene_id_without_api_prefix(client):
+    response = client.get("/episodes/P13-E1-S1")
+
+    assert response.status_code == 200
+    scene = response.get_json()
+    assert scene["episode_id"] == "platform13_ep1"
+    assert scene["scene_id"] == "P13-E1-S1"
+    assert scene["message"].startswith("🚂 PLATFORM 13")
+    assert scene["correct_answer"]["key"] == "A"
+    assert scene["correct_message"]
+    assert scene["wrong_message"]
+
+
+def test_get_episode_scene_returns_not_found(client):
+    response = client.get("/api/episodes/platform13_ep1/scenes/missing")
+
+    assert response.status_code == 404
+    assert "missing" in response.get_json()["error"]
+
+
 def test_start_and_get_adventure(client):
     response = client.post("/api/adventures/start", json={"phone_number": "+15550000010"})
     assert response.status_code == 201

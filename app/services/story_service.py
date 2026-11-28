@@ -25,6 +25,13 @@ class StoryService:
         self._validate_episode(episode)
         return episode
 
+    def list_episodes(self):
+        episode_files = sorted(self.stories_dir.glob("**/*_ep*.json"))
+        return [
+            self.load_episode(episode_file.stem)
+            for episode_file in episode_files
+        ]
+
     def _validate_episode(self, episode):
         if not isinstance(episode, dict):
             raise StoryValidationError("Episode must be a JSON object")

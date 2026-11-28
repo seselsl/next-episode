@@ -341,6 +341,14 @@ POST /api/adventures/start
  
 GET /api/adventures/{id}
  
+GET /api/episodes
+ 
+GET /api/episodes/{episode_id}
+ 
+GET /api/episodes/{episode_id}/scenes/{scene_id}
+ 
+GET /episodes/{scene_id} (scene shortcut)
+ 
 POST /twilio/reply
  
 GET /health
