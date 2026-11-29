@@ -3,13 +3,46 @@ from twilio.request_validator import RequestValidator
 from twilio.twiml.messaging_response import MessagingResponse
 
 from app.extensions import db
-from app.models.adventure import SmsDelivery
-from app.models.adventure import AdventureStatus
+from app.models.adventure import Adventure, AdventureStatus, SmsDelivery
 from app.services.adventure_service import AdventureService
 from app.services.payment_service import PaymentService
 from app.services.sms_service import SmsService
 
 twilio_bp = Blueprint("twilio", __name__)
+
+
+def handle_keyword(phone_number, body):
+    keyword = str(body or "").strip().upper()
+    if keyword in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}:
+        adventures = Adventure.query.filter_by(phone_number=phone_number).filter(
+            Adventure.status.notin_([
+                AdventureStatus.COMPLETED,
+                AdventureStatus.OPTED_OUT,
+            ])
+        ).all()
+        for adventure in adventures:
+            adventure.status = AdventureStatus.OPTED_OUT
+            adventure.sms_consent = False
+            adventure.opted_out_at = AdventureService._utc_now()
+            adventure.next_available_at = None
+        db.session.commit()
+        current_app.logger.info(
+            "SMS opt-out processed for destination %s (%s adventure(s))",
+            SmsService.destination_hint(phone_number),
+            len(adventures),
+        )
+        return (
+            "You have been unsubscribed from Next Episode messages. "
+            "No further story texts will be sent. Contact "
+            "support@mockmate.org.uk if you need help."
+        )
+    if keyword in {"HELP", "INFO"}:
+        return (
+            "Next Episode: automated interactive story messages. "
+            "Reply STOP to unsubscribe. For support, email "
+            "support@mockmate.org.uk."
+        )
+    return None
 
 
 @twilio_bp.post("/twilio/inbound")
@@ -18,8 +51,16 @@ def inbound_sms():
     body = request.values.get("Body", "")
     current_app.logger.info("Inbound SMS from %s: %s", sender, body)
 
+    keyword_response = handle_keyword(sender, body)
     twiml = MessagingResponse()
-    twiml.message(f"Thanks for your message: {body}" if body else "Send a message to begin.")
+    twiml.message(
+        keyword_response
+        or (
+            f"Thanks for your message: {body}"
+            if body
+            else "Send a message to begin."
+        )
+    )
     return Response(str(twiml), mimetype="text/xml")
 
 
@@ -71,6 +112,17 @@ def reply():
     body = request.values.get("Body", "")
     if not phone_number:
         return jsonify(error="From is required"), 400
+
+    keyword_response = handle_keyword(phone_number, body)
+    if keyword_response:
+        try:
+            SmsService().send_sms(phone_number, keyword_response)
+        except Exception:
+            current_app.logger.exception(
+                "Could not send keyword response to destination %s",
+                SmsService.destination_hint(phone_number),
+            )
+        return jsonify(status="KEYWORD", message=keyword_response), 200
 
     service = AdventureService()
     adventure = service.load_active_adventure(phone_number)

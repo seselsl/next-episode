@@ -4,7 +4,10 @@ from app.models.adventure import Adventure, AdventureStatus
 
 def test_paid_checkout_unlocks_next_scene(client, app, monkeypatch):
     app.config["STRIPE_WEBHOOK_SECRET"] = "whsec_test"
-    start = client.post("/api/adventures/start", json={"phone_number": "+15550000019"})
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000019", "sms_consent": True},
+    )
     adventure_id = start.get_json()["id"]
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)
@@ -43,7 +46,10 @@ def test_paid_checkout_unlocks_next_scene(client, app, monkeypatch):
 
 def test_unpaid_checkout_does_not_unlock(client, app, monkeypatch):
     app.config["STRIPE_WEBHOOK_SECRET"] = "whsec_test"
-    start = client.post("/api/adventures/start", json={"phone_number": "+15550000020"})
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000020", "sms_consent": True},
+    )
     adventure_id = start.get_json()["id"]
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)

@@ -86,18 +86,46 @@
                   Include the country code. Standard SMS rates may apply.
                 </div>
               </div>
+              <div class="form-check mb-4">
+                <input
+                  class="form-check-input"
+                  id="sms_consent"
+                  name="sms_consent"
+                  type="checkbox"
+                  value="yes"
+                  required
+                >
+                <label class="form-check-label small" for="sms_consent">
+                  I agree to receive automated SMS story messages from Next
+                  Episode at this number. Message frequency varies with my
+                  choices, approximately 5-10 texts per episode. Standard
+                  message and data rates may apply. Reply STOP to end or HELP
+                  for help. View our
+                  <a href="{{ url_for('public.terms') }}">Terms</a> and
+                  <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>.
+                </label>
+              </div>
               <button class="btn btn-start w-100 rounded-3" type="submit">
                 Start my adventure
               </button>
             </form>
             <p class="small text-secondary mt-3 mb-0">
-              If no message arrives, the confirmation above will identify a
-              skipped, reused or rejected Twilio delivery.
+              Didn't get a text? Check that your number includes the country
+              code, or contact
+              <a href="mailto:support@mockmate.org.uk">support@mockmate.org.uk</a>.
             </p>
           </div>
         </div>
       </section>
     </div>
   </main>
+  <footer class="text-center pb-4 small text-secondary">
+    For players aged 16+.
+    <a href="{{ url_for('public.terms') }}">Terms</a>
+    <span aria-hidden="true"> | </span>
+    <a href="{{ url_for('public.privacy') }}">Privacy</a>
+    <span aria-hidden="true"> | </span>
+    <a href="mailto:support@mockmate.org.uk">Support</a>
+  </footer>
 </body>
 </html>

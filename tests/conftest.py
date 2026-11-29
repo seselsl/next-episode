@@ -16,6 +16,7 @@ class TestConfig:
     TWILIO_FROM_NUMBER = None
     TWILIO_MESSAGING_SERVICE_SID = None
     TWILIO_SMS_TEST_MODE = True
+    TWILIO_STATUS_CALLBACK_URL = None
 
 
 @pytest.fixture

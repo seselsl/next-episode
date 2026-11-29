@@ -21,10 +21,21 @@ def home():
     return render_template("public/home.html")
 
 
+@public_bp.get("/terms")
+def terms():
+    return render_template("public/terms.html")
+
+
+@public_bp.get("/privacy")
+def privacy():
+    return render_template("public/privacy.html")
+
+
 @public_bp.post("/start")
 def quick_start():
     name = str(request.form.get("name", "")).strip()
     phone_number = normalize_phone_number(request.form.get("phone_number"))
+    sms_consent = request.form.get("sms_consent") == "yes"
     if (
         not name
         or len(name) > 80
@@ -41,10 +52,17 @@ def quick_start():
             "danger",
         )
         return redirect(url_for("public.home"))
+    if not sms_consent:
+        flash(
+            "You must confirm SMS consent before starting the adventure.",
+            "danger",
+        )
+        return redirect(url_for("public.home"))
     try:
         adventure = AdventureService().create_adventure(
             phone_number,
             player_name=name,
+            sms_consent=True,
         )
     except FileNotFoundError:
         flash("The opening episode is temporarily unavailable.", "danger")

@@ -53,6 +53,9 @@ def create_app(config_object=None):
                 "current_question_id": "VARCHAR(64)",
                 "purchased": "BOOLEAN NOT NULL DEFAULT 0",
                 "player_name": "VARCHAR(80)",
+                "sms_consent": "BOOLEAN NOT NULL DEFAULT 0",
+                "consented_at": "DATETIME",
+                "opted_out_at": "DATETIME",
             }
             for name, definition in additions.items():
                 if name not in columns:

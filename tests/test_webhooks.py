@@ -53,6 +53,30 @@ def test_home_renders_quick_start_form(client):
     assert b"Start my adventure" in response.data
     assert b'name="name"' in response.data
     assert b'name="phone_number"' in response.data
+    assert b'name="sms_consent"' in response.data
+    assert b"Reply STOP to end or HELP" in response.data
+    assert b"/privacy" in response.data
+    assert b"/terms" in response.data
+
+
+def test_terms_and_privacy_pages_publish_sms_disclosures(client):
+    terms = client.get("/terms")
+    privacy = client.get("/privacy")
+
+    assert b"Reply STOP" in terms.data
+    assert b"aged 16 and over" in terms.data
+    assert b"will not be shared or sold to third parties for marketing" in privacy.data
+    assert b"support@mockmate.org.uk" in privacy.data
+
+
+def test_quick_start_requires_consent(client):
+    response = client.post(
+        "/start",
+        data={"name": "Alex", "phone_number": "+447700900123"},
+        follow_redirects=True,
+    )
+
+    assert b"You must confirm SMS consent" in response.data
 
 
 def test_quick_start_creates_personalized_adventure(client, monkeypatch):
@@ -67,7 +91,11 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
 
     response = client.post(
         "/start",
-        data={"name": "Alex Smith", "phone_number": "+44 7700 900123"},
+        data={
+            "name": "Alex Smith",
+            "phone_number": "+44 7700 900123",
+            "sms_consent": "yes",
+        },
     )
 
     assert response.status_code == 302
@@ -82,7 +110,11 @@ def test_quick_start_reports_skipped_twilio_delivery(client):
     client.application.config["TWILIO_SMS_TEST_MODE"] = False
     response = client.post(
         "/start",
-        data={"name": "Alex", "phone_number": "+447700900123"},
+        data={
+            "name": "Alex",
+            "phone_number": "+447700900123",
+            "sms_consent": "yes",
+        },
         follow_redirects=True,
     )
 
@@ -96,7 +128,11 @@ def test_quick_start_reports_active_adventure_reuse(client, monkeypatch):
             "Message", (), {"sid": "SM123", "status": "queued"}
         )(),
     )
-    form = {"name": "Alex", "phone_number": "+447700900123"}
+    form = {
+        "name": "Alex",
+        "phone_number": "+447700900123",
+        "sms_consent": "yes",
+    }
     client.post("/start", data=form)
 
     response = client.post("/start", data=form, follow_redirects=True)
@@ -121,7 +157,11 @@ def test_quick_start_twilio_rejection_does_not_leave_active_adventure(
 
     response = client.post(
         "/start",
-        data={"name": "Alex", "phone_number": "+447700900123"},
+        data={
+            "name": "Alex",
+            "phone_number": "+447700900123",
+            "sms_consent": "yes",
+        },
         follow_redirects=True,
     )
 
@@ -133,7 +173,11 @@ def test_quick_start_twilio_rejection_does_not_leave_active_adventure(
 def test_quick_start_rejects_invalid_phone(client):
     response = client.post(
         "/start",
-        data={"name": "Alex", "phone_number": "07700"},
+        data={
+            "name": "Alex",
+            "phone_number": "07700",
+            "sms_consent": "yes",
+        },
         follow_redirects=True,
     )
 
@@ -199,7 +243,10 @@ def test_get_episode_scene_returns_not_found(client):
 
 
 def test_start_and_get_adventure(client):
-    response = client.post("/api/adventures/start", json={"phone_number": "+15550000010"})
+    response = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000010", "sms_consent": True},
+    )
     assert response.status_code == 201
     adventure_id = response.get_json()["id"]
     get_response = client.get(f"/api/adventures/{adventure_id}")
@@ -219,7 +266,11 @@ def test_start_adventure_sends_episode_one_scene_one_message(client, monkeypatch
 
     response = client.post(
         "/api/adventures/start",
-        json={"phone_number": phone_number, "episode_id": "platform13_ep1"},
+        json={
+            "phone_number": phone_number,
+            "episode_id": "platform13_ep1",
+            "sms_consent": True,
+        },
     )
 
     first_scene = StoryService().get_first_scene("platform13_ep1")
@@ -233,6 +284,55 @@ def test_start_adventure_sends_episode_one_scene_one_message(client, monkeypatch
 def test_start_requires_phone(client):
     response = client.post("/api/adventures/start", json={})
     assert response.status_code == 400
+
+
+def test_start_api_requires_sms_consent(client):
+    response = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000010"},
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "sms_consent must be true"
+
+
+def test_stop_keyword_opts_player_out(client):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000022", "sms_consent": True},
+    )
+    adventure_id = start.get_json()["id"]
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000022", "Body": "STOP"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "KEYWORD"
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        assert adventure.status == AdventureStatus.OPTED_OUT
+        assert adventure.sms_consent is False
+        assert adventure.opted_out_at is not None
+
+
+def test_help_keyword_does_not_change_adventure(client):
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000023", "sms_consent": True},
+    )
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000023", "Body": "HELP"},
+    )
+
+    assert response.status_code == 200
+    assert "support@mockmate.org.uk" in response.get_json()["message"]
 
 
 def test_twilio_inbound_logs_and_replies_with_twiml(client, caplog):
@@ -249,7 +349,10 @@ def test_twilio_inbound_logs_and_replies_with_twiml(client, caplog):
 
 
 def test_twilio_valid_reply(client, app):
-    client.post("/api/adventures/start", json={"phone_number": "+15550000011"})
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000011", "sms_consent": True},
+    )
     response = client.post("/twilio/reply", data={"From": "+15550000011", "Body": "A"})
     assert response.status_code == 200
     assert response.get_json()["current_scene_id"] == "P13-E1-S2"
@@ -261,7 +364,10 @@ def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monk
         "app.services.sms_service.SmsService.send_sms",
         lambda self, phone_number, body: sent.append((phone_number, body)),
     )
-    client.post("/api/adventures/start", json={"phone_number": "+15550000013"})
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000013", "sms_consent": True},
+    )
     sent.clear()
 
     response = client.post(
@@ -284,7 +390,10 @@ def test_twilio_wrong_answer_returns_retry(client):
     from app.extensions import db
     from app.models.adventure import Adventure
 
-    client.post("/api/adventures/start", json={"phone_number": "+15550000012"})
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000012", "sms_consent": True},
+    )
     client.post("/twilio/reply", data={"From": "+15550000012", "Body": "A"})
     with client.application.app_context():
         adventure = Adventure.query.filter_by(phone_number="+15550000012").one()
@@ -308,7 +417,10 @@ def test_buy_sends_checkout_url(client, app, monkeypatch):
     from app.models.adventure import Adventure
 
     sent = []
-    start = client.post("/api/adventures/start", json={"phone_number": "+15550000018"})
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000018", "sms_consent": True},
+    )
     adventure_id = start.get_json()["id"]
     with client.application.app_context():
         adventure = db.session.get(Adventure, adventure_id)
@@ -343,7 +455,10 @@ def test_buy_reports_missing_stripe_configuration(client, app):
     from app.extensions import db
     from app.models.adventure import Adventure
 
-    start = client.post("/api/adventures/start", json={"phone_number": "+15550000021"})
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000021", "sms_consent": True},
+    )
     adventure_id = start.get_json()["id"]
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)
@@ -364,7 +479,10 @@ def test_resume_reply_is_not_a_question_in_new_flow(client, app):
     from app.extensions import db
     from app.models.adventure import Adventure
 
-    start = client.post("/api/adventures/start", json={"phone_number": "+15550000015"})
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000015", "sms_consent": True},
+    )
 
     response = client.post(
         "/twilio/reply",
@@ -378,7 +496,10 @@ def test_other_reply_does_not_clear_penalty(client, app):
     from app.extensions import db
     from app.models.adventure import Adventure
 
-    start = client.post("/api/adventures/start", json={"phone_number": "+15550000016"})
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000016", "sms_consent": True},
+    )
     adventure_id = start.get_json()["id"]
     response = client.post(
         "/twilio/reply",
@@ -397,7 +518,10 @@ def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
         "app.services.sms_service.SmsService.send_sms",
         lambda self, phone_number, body: sent.append(body),
     )
-    start = client.post("/api/adventures/start", json={"phone_number": "+15550000014"})
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000014", "sms_consent": True},
+    )
     adventure_id = start.get_json()["id"]
     with client.application.app_context():
         adventure = db.session.get(Adventure, adventure_id)

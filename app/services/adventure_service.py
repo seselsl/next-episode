@@ -27,7 +27,8 @@ class AdventureService:
         return datetime.now(timezone.utc).replace(tzinfo=None)
 
     def create_adventure(
-        self, phone_number, episode_id="platform13_ep1", player_name=None
+        self, phone_number, episode_id="platform13_ep1", player_name=None,
+        sms_consent=False
     ):
         episode = self.story_service.load_episode(episode_id)
         active = self.load_active_adventure(phone_number, episode_id)
@@ -45,6 +46,8 @@ class AdventureService:
         adventure = Adventure(
             phone_number=phone_number,
             player_name=player_name,
+            sms_consent=sms_consent,
+            consented_at=self._utc_now() if sms_consent else None,
             episode_id=episode_id,
             current_scene_id=first_scene["scene_id"],
             status=AdventureStatus.ACTIVE,
@@ -84,7 +87,10 @@ class AdventureService:
 
     def load_active_adventure(self, phone_number, episode_id=None):
         query = Adventure.query.filter_by(phone_number=phone_number).filter(
-            Adventure.status != AdventureStatus.COMPLETED
+            Adventure.status.notin_([
+                AdventureStatus.COMPLETED,
+                AdventureStatus.OPTED_OUT,
+            ])
         )
         if episode_id:
             query = query.filter_by(episode_id=episode_id)
