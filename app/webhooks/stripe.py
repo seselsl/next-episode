@@ -2,7 +2,11 @@ import stripe
 from flask import Blueprint, Response, current_app, jsonify, request
 
 from app.extensions import db
-from app.models.adventure import Adventure, AdventureStatus
+from app.models.adventure import (
+    Adventure,
+    AdventureStatus,
+    SeasonPurchase,
+)
 from app.services.adventure_service import AdventureService
 
 stripe_bp = Blueprint("stripe", __name__, url_prefix="/stripe")
@@ -46,12 +50,28 @@ def stripe_webhook():
             adventure_id,
         )
         return jsonify(error="Adventure not found"), 404
-    if adventure.status != AdventureStatus.PAYWALL:
+    if adventure.purchased:
         return jsonify(status="already_processed"), 200
 
     adventure.purchased = True
+    episode = AdventureService().story_service.load_episode(adventure.episode_id)
+    access = SeasonPurchase.query.filter_by(
+        phone_number=adventure.phone_number,
+        world=episode.get("world"),
+        season=episode.get("season"),
+    ).first()
+    if access is None:
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world=episode.get("world"),
+                season=episode.get("season"),
+                stripe_session_id=checkout_session.get("id"),
+            )
+        )
     db.session.commit()
-    AdventureService().load_next_scene(adventure, bypass_paywall=True)
+    if adventure.status == AdventureStatus.PAYWALL:
+        AdventureService().load_next_scene(adventure, bypass_paywall=True)
     current_app.logger.info("Payment completed; unlocked adventure %s", adventure_id)
     return jsonify(status="unlocked"), 200
 
@@ -67,6 +87,6 @@ def checkout_success():
 @stripe_bp.get("/checkout/cancel")
 def checkout_cancel():
     return Response(
-        "Checkout cancelled. Reply BUY when you are ready to try again.",
+        "Checkout cancelled. Reply BUY or NEXT when you are ready to try again.",
         mimetype="text/plain",
     )

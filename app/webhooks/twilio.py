@@ -11,6 +11,15 @@ from app.services.sms_service import SmsService
 twilio_bp = Blueprint("twilio", __name__)
 
 
+def reply_response(payload, status=200):
+    if request.values.get("MessageSid") or request.values.get("SmsSid"):
+        twiml = MessagingResponse()
+        if status >= 400 and payload.get("error"):
+            twiml.message(payload["error"])
+        return Response(str(twiml), mimetype="text/xml")
+    return jsonify(payload), status
+
+
 def handle_keyword(phone_number, body):
     keyword = str(body or "").strip().upper()
     if keyword in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}:
@@ -112,7 +121,7 @@ def reply():
     phone_number = request.values.get("From")
     body = request.values.get("Body", "")
     if not phone_number:
-        return jsonify(error="From is required"), 400
+        return reply_response({"error": "From is required"}, 400)
 
     keyword_response = handle_keyword(phone_number, body)
     if keyword_response:
@@ -123,40 +132,56 @@ def reply():
                 "Could not send keyword response to destination %s",
                 SmsService.destination_hint(phone_number),
             )
-        return jsonify(status="KEYWORD", message=keyword_response), 200
+        return reply_response({"status": "KEYWORD", "message": keyword_response})
 
     service = AdventureService()
     adventure = service.load_active_adventure(phone_number)
-    if adventure is None:
-        return jsonify(error="Unknown phone number"), 404
-    if adventure.status == AdventureStatus.COMPLETED:
-        return jsonify(error="Adventure already completed"), 409
-    if adventure.status == AdventureStatus.PAYWALL:
-        if body.strip().upper() == "BUY":
-            try:
-                session = PaymentService().create_checkout_session(adventure)
-            except RuntimeError as exc:
-                current_app.logger.warning("Stripe Checkout is not configured: %s", exc)
-                return jsonify(error=str(exc)), 503
-            SmsService().send_sms(
-                adventure.phone_number,
-                f"Complete your Episode 1 purchase: {session.url}",
+    if body.strip().upper() in {"BUY", "NEXT"}:
+        if adventure is None:
+            adventure = (
+                Adventure.query.filter_by(phone_number=phone_number)
+                .order_by(Adventure.started_at.desc())
+                .first()
             )
-            return jsonify(
-                status=AdventureStatus.PAYWALL,
-                checkout_url=session.url,
-            ), 200
-        return jsonify(
-            status=AdventureStatus.PAYWALL,
-            message="Reply BUY to unlock the rest of Episode 1.",
-        ), 200
+        if adventure is None:
+            return reply_response({"error": "Unknown phone number"}, 404)
+        episode = service.story_service.load_episode(adventure.episode_id)
+        season = episode.get("season", 1)
+        try:
+            session = PaymentService().create_checkout_session(adventure)
+        except RuntimeError as exc:
+            current_app.logger.warning("Stripe Checkout is not configured: %s", exc)
+            return reply_response({"error": str(exc)}, 503)
+        SmsService().send_sms(
+            adventure.phone_number,
+            (
+                f"Unlock Platform 13 Season {season} for 1.99 pounds: "
+                f"{session.url}\n\n"
+                "You will receive the current season's remaining story after payment."
+            ),
+        )
+        return reply_response({
+            "status": "CHECKOUT",
+            "checkout_url": session.url,
+            "season": season,
+        })
+    if adventure is None:
+        return reply_response({"error": "Unknown phone number"}, 404)
+    if adventure.status == AdventureStatus.COMPLETED:
+        return reply_response({"error": "Adventure already completed"}, 409)
+    if adventure.status == AdventureStatus.PAYWALL:
+        return reply_response({
+            "status": AdventureStatus.PAYWALL,
+            "message": "Reply BUY or NEXT to unlock the current season for 1.99 pounds.",
+        })
 
     result = service.process_answer(adventure, body)
     if result == "invalid":
-        return jsonify(status="INVALID", message="Please reply with a valid answer"), 200
-    return jsonify(
-        {
-            **adventure.to_dict(),
-            "answer_result": result,
-        }
-    ), 200
+        return reply_response({
+            "status": "INVALID",
+            "message": "Please reply with a valid answer",
+        })
+    return reply_response({
+        **adventure.to_dict(),
+        "answer_result": result,
+    })

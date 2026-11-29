@@ -1,3 +1,5 @@
+import pytest
+
 from app.models.adventure import AdventureStatus
 from app.services.adventure_service import AdventureService
 
@@ -100,7 +102,7 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
 
     assert response.status_code == 302
     assert sent[0][0] == "+447700900123"
-    assert "Passenger:\nAlex Smith" in sent[0][1]
+    assert "Passenger:\n\nAlex Smith" in sent[0][1]
 
     follow_up = client.get(response.headers["Location"])
     assert b"Twilio accepted the Platform 13 opening message" in follow_up.data
@@ -202,7 +204,7 @@ def test_list_episodes_returns_every_scene_message_and_outcome(client):
     assert all(episode["scenes"] for episode in episodes)
     first_scene = episodes[0]["scenes"][0]
     assert first_scene["scene_id"] == "P13-E1-S1"
-    assert first_scene["message"].startswith("PLATFORM 13")
+    assert first_scene["message"].startswith("[PLATFORM 13]")
     assert first_scene["correct_answer"] is None
     assert first_scene["correct_message"].startswith("The ticket feels warm")
     assert first_scene["wrong_message"] is None
@@ -229,7 +231,7 @@ def test_get_episode_scene_by_scene_id_without_api_prefix(client):
     scene = response.get_json()
     assert scene["episode_id"] == "platform13_ep1"
     assert scene["scene_id"] == "P13-E1-S1"
-    assert scene["message"].startswith("PLATFORM 13")
+    assert scene["message"].startswith("[PLATFORM 13]")
     assert scene["correct_answer"] is None
     assert scene["correct_message"]
     assert scene["wrong_message"] is None
@@ -373,6 +375,26 @@ def test_sms_alias_receives_twilio_reply(client):
     assert response.get_json()["current_scene_id"] == "P13-E1-S2"
 
 
+def test_twilio_originated_reply_returns_valid_twiml(client):
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000025", "sms_consent": True},
+    )
+
+    response = client.post(
+        "/twilio/reply",
+        data={
+            "From": "+15550000025",
+            "Body": "A",
+            "MessageSid": "SM123",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/xml"
+    assert "<Response" in response.get_data(as_text=True)
+
+
 def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monkeypatch):
     sent = []
     monkeypatch.setattr(
@@ -425,7 +447,8 @@ def test_twilio_wrong_answer_returns_retry(client):
     assert response.get_json()["status"] == AdventureStatus.ACTIVE
 
 
-def test_buy_sends_checkout_url(client, app, monkeypatch):
+@pytest.mark.parametrize("command", ["BUY", "NEXT"])
+def test_purchase_command_sends_checkout_url(client, app, monkeypatch, command):
     from types import SimpleNamespace
 
     from app.extensions import db
@@ -453,7 +476,7 @@ def test_buy_sends_checkout_url(client, app, monkeypatch):
     )
     response = client.post(
         "/twilio/reply",
-        data={"From": "+15550000018", "Body": "BUY"},
+        data={"From": "+15550000018", "Body": command},
     )
 
     assert response.status_code == 200
@@ -461,7 +484,11 @@ def test_buy_sends_checkout_url(client, app, monkeypatch):
     assert sent == [
         (
             "+15550000018",
-            "Complete your Episode 1 purchase: https://checkout.example/session",
+            (
+                "Unlock Platform 13 Season 1 for 1.99 pounds: "
+                "https://checkout.example/session\n\n"
+                "You will receive the current season's remaining story after payment."
+            ),
         )
     ]
 
@@ -487,7 +514,7 @@ def test_buy_reports_missing_stripe_configuration(client, app):
     )
 
     assert response.status_code == 503
-    assert "STRIPE_PRICE_ID" in response.get_json()["error"]
+    assert "STRIPE_SECRET_KEY" in response.get_json()["error"]
 
 
 def test_resume_reply_is_not_a_question_in_new_flow(client, app):

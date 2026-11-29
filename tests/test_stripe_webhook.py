@@ -1,5 +1,5 @@
 from app.extensions import db
-from app.models.adventure import Adventure, AdventureStatus
+from app.models.adventure import Adventure, AdventureStatus, SeasonPurchase
 
 
 def test_paid_checkout_unlocks_next_scene(client, app, monkeypatch):
@@ -42,6 +42,12 @@ def test_paid_checkout_unlocks_next_scene(client, app, monkeypatch):
         assert adventure.status == AdventureStatus.ACTIVE
         assert adventure.current_scene_id == "P13-E1-S3"
         assert adventure.purchased is True
+        purchase = SeasonPurchase.query.filter_by(
+            phone_number="+15550000019",
+            world="platform13",
+            season=1,
+        ).one()
+        assert purchase.stripe_session_id is None
 
 
 def test_unpaid_checkout_does_not_unlock(client, app, monkeypatch):

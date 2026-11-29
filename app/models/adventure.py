@@ -81,3 +81,21 @@ class SmsDelivery(db.Model):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+
+
+class SeasonPurchase(db.Model):
+    __tablename__ = "season_purchases"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "phone_number", "world", "season", name="uq_season_purchase"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    phone_number = db.Column(db.String(32), nullable=False, index=True)
+    world = db.Column(db.String(64), nullable=False)
+    season = db.Column(db.Integer, nullable=False)
+    stripe_session_id = db.Column(db.String(128), nullable=True, unique=True)
+    purchased_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )

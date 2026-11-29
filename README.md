@@ -414,8 +414,9 @@ For final delivery tracking, set `TWILIO_STATUS_CALLBACK_URL` to the public
 HTTPS URL of `/twilio/status` and keep `TWILIO_AUTH_TOKEN` configured. The app
 verifies Twilio callback signatures and records queued/delivered/failed states.
 
-Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
-`STRIPE_PRICE_ID`, and `PUBLIC_BASE_URL` in the private `.env`. Configure the
+Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
+`PUBLIC_BASE_URL` in the private `.env`. The season checkout is created at the
+fixed GBP amount of 1.99 per current season. Configure the
 Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
 

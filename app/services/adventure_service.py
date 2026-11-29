@@ -3,7 +3,12 @@ from datetime import datetime, timedelta, timezone
 from flask import current_app
 
 from app.extensions import db
-from app.models.adventure import Adventure, AdventureStatus, QuestionUsage
+from app.models.adventure import (
+    Adventure,
+    AdventureStatus,
+    QuestionUsage,
+    SeasonPurchase,
+)
 from app.services.question_service import QuestionService
 from app.services.sms_service import SmsService
 from app.services.story_service import StoryService
@@ -12,7 +17,7 @@ from app.services.story_service import StoryService
 REMINDER_MINUTES = 10
 PAYWALL_MESSAGE = (
     "Trial complete. You have reached the end of the free preview.\n\n"
-    "Reply BUY to unlock the rest of Episode 1."
+    "Reply BUY or NEXT to unlock the current season for 1.99 pounds."
 )
 
 
@@ -96,6 +101,17 @@ class AdventureService:
             query = query.filter_by(episode_id=episode_id)
         return query.first()
 
+    def has_season_access(self, phone_number, episode_id):
+        episode = self.story_service.load_episode(episode_id)
+        return (
+            SeasonPurchase.query.filter_by(
+                phone_number=phone_number,
+                world=episode.get("world"),
+                season=episode.get("season"),
+            ).first()
+            is not None
+        )
+
     def select_scene_question(self, adventure, scene):
         if scene.get("reveal"):
             adventure.current_question_id = None
@@ -159,6 +175,9 @@ class AdventureService:
         if (
             not bypass_paywall
             and not adventure.purchased
+            and not self.has_season_access(
+                adventure.phone_number, adventure.episode_id
+            )
             and trial_scene_count
             and scene_index + 1 >= trial_scene_count
         ):
