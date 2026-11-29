@@ -1,6 +1,9 @@
 from flask import Blueprint, Response, current_app, jsonify, request
+from twilio.request_validator import RequestValidator
 from twilio.twiml.messaging_response import MessagingResponse
 
+from app.extensions import db
+from app.models.adventure import SmsDelivery
 from app.models.adventure import AdventureStatus
 from app.services.adventure_service import AdventureService
 from app.services.payment_service import PaymentService
@@ -18,6 +21,48 @@ def inbound_sms():
     twiml = MessagingResponse()
     twiml.message(f"Thanks for your message: {body}" if body else "Send a message to begin.")
     return Response(str(twiml), mimetype="text/xml")
+
+
+@twilio_bp.post("/twilio/status")
+def message_status():
+    auth_token = current_app.config.get("TWILIO_AUTH_TOKEN")
+    signature = request.headers.get("X-Twilio-Signature", "")
+    callback_url = current_app.config.get("TWILIO_STATUS_CALLBACK_URL")
+    if not auth_token or not callback_url:
+        current_app.logger.error(
+            "Twilio status callback rejected: auth token or callback URL is missing"
+        )
+        return jsonify(error="Twilio status callback is not configured"), 503
+    if not RequestValidator(auth_token).validate(
+        callback_url, request.form.to_dict(flat=True), signature
+    ):
+        current_app.logger.warning(
+            "Twilio status callback rejected for invalid signature"
+        )
+        return jsonify(error="Invalid Twilio signature"), 403
+
+    message_sid = request.form.get("MessageSid")
+    if not message_sid:
+        return jsonify(error="MessageSid is required"), 400
+    delivery = SmsDelivery.query.filter_by(twilio_sid=message_sid).first()
+    if delivery is None:
+        current_app.logger.warning(
+            "Twilio status callback referenced unknown message %s", message_sid
+        )
+        return jsonify(status="ignored"), 200
+
+    delivery.status = request.form.get("MessageStatus", delivery.status)
+    raw_error_code = request.form.get("ErrorCode")
+    delivery.error_code = int(raw_error_code) if raw_error_code else None
+    delivery.error_message = request.form.get("ErrorMessage")
+    db.session.commit()
+    current_app.logger.info(
+        "Twilio delivery updated (sid=%s, status=%s, error_code=%s)",
+        delivery.twilio_sid,
+        delivery.status,
+        delivery.error_code,
+    )
+    return jsonify(status="recorded"), 200
 
 
 @twilio_bp.post("/twilio/reply")

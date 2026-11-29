@@ -388,6 +388,7 @@ The app will run at `http://127.0.0.1:5000`.
 - Admin: `GET /admin/adventures`
 - Start an adventure: `POST /api/adventures/start`
 - Twilio reply webhook: `POST /twilio/reply`
+- Twilio delivery status webhook: `POST /twilio/status`
 - Stripe webhook: `POST /stripe/webhook`
 - Inbound SMS echo test: `POST /twilio/inbound`
 
@@ -408,7 +409,31 @@ $env:RUN_TWILIO_SMS_INTEGRATION = $null
 
 This sends a billable SMS. The test is skipped by default.
 
+For final delivery tracking, set `TWILIO_STATUS_CALLBACK_URL` to the public
+HTTPS URL of `/twilio/status` and keep `TWILIO_AUTH_TOKEN` configured. The app
+verifies Twilio callback signatures and records queued/delivered/failed states.
+
 Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
 `STRIPE_PRICE_ID`, and `PUBLIC_BASE_URL` in the private `.env`. Configure the
 Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+Season 1
+
+The Mystery of Traveller 4517
+
+Season 2
+
+The Memory Thief
+
+Season 3
+
+The Twelve Hidden Platforms
+
+Season 4
+
+The Archivist's War
+
+Season 5
+
+The Final Departure

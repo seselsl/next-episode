@@ -6,6 +6,46 @@ def test_health(client):
     assert client.get("/health").get_json() == {"status": "ok"}
 
 
+def test_twilio_status_callback_updates_delivery(client, app, monkeypatch):
+    from app.extensions import db
+    from app.models.adventure import SmsDelivery
+
+    with app.app_context():
+        db.session.add(
+            SmsDelivery(
+                twilio_sid="SM123",
+                phone_number="+447700900123",
+                status="queued",
+            )
+        )
+        db.session.commit()
+    app.config.update(
+        TWILIO_AUTH_TOKEN="auth-token",
+        TWILIO_STATUS_CALLBACK_URL="https://example.test/twilio/status",
+    )
+    monkeypatch.setattr(
+        "app.webhooks.twilio.RequestValidator.validate",
+        lambda self, url, params, signature: True,
+    )
+
+    response = client.post(
+        "/twilio/status",
+        data={
+            "MessageSid": "SM123",
+            "MessageStatus": "undelivered",
+            "ErrorCode": "30003",
+            "ErrorMessage": "Unreachable destination",
+        },
+        headers={"X-Twilio-Signature": "valid"},
+    )
+
+    assert response.status_code == 200
+    with app.app_context():
+        delivery = SmsDelivery.query.filter_by(twilio_sid="SM123").one()
+        assert delivery.status == "undelivered"
+        assert delivery.error_code == 30003
+
+
 def test_home_renders_quick_start_form(client):
     response = client.get("/")
 
@@ -39,13 +79,14 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
 
 
 def test_quick_start_reports_skipped_twilio_delivery(client):
+    client.application.config["TWILIO_SMS_TEST_MODE"] = False
     response = client.post(
         "/start",
         data={"name": "Alex", "phone_number": "+447700900123"},
         follow_redirects=True,
     )
 
-    assert b"Twilio SMS delivery is not configured" in response.data
+    assert b"Twilio SMS is not configured" in response.data
 
 
 def test_quick_start_reports_active_adventure_reuse(client, monkeypatch):

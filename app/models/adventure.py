@@ -56,3 +56,21 @@ class QuestionUsage(db.Model):
     adventure_id = db.Column(db.Integer, db.ForeignKey("adventures.id"), nullable=False)
     question_id = db.Column(db.String(64), nullable=False)
     used_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class SmsDelivery(db.Model):
+    __tablename__ = "sms_deliveries"
+
+    id = db.Column(db.Integer, primary_key=True)
+    twilio_sid = db.Column(db.String(64), nullable=False, unique=True, index=True)
+    phone_number = db.Column(db.String(32), nullable=False)
+    status = db.Column(db.String(32), nullable=False)
+    error_code = db.Column(db.Integer, nullable=True)
+    error_message = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )

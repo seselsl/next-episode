@@ -150,3 +150,25 @@ def test_scheduler_sends_question_only_without_story_or_hint(app, monkeypatch):
         assert "Hint:" not in sent[0]
         assert scene["message"] not in sent[0]
         assert adventure.next_available_at is None
+
+
+def test_scheduler_reschedules_reminder_when_sms_fails(app, monkeypatch):
+    from app.scheduler.jobs import send_reminders
+
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure("+15550000009")
+        adventure.next_available_at = service._utc_now()
+        db.session.commit()
+        monkeypatch.setattr(
+            "app.services.sms_service.SmsService.send_sms",
+            lambda self, phone_number, body: (_ for _ in ()).throw(
+                RuntimeError("provider unavailable")
+            ),
+        )
+
+        send_reminders(app)
+
+        db.session.refresh(adventure)
+        assert adventure.next_available_at is not None
+        assert adventure.next_available_at > service._utc_now()

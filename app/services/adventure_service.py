@@ -1,7 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
 from flask import current_app
-from twilio.base.exceptions import TwilioRestException
 
 from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus, QuestionUsage
@@ -66,11 +65,11 @@ class AdventureService:
             message = self.sms_service.send_scene(
                 phone_number, personalized_scene, question
             )
-        except TwilioRestException:
+        except Exception:
             db.session.rollback()
             raise
         db.session.commit()
-        adventure.opening_message_status = "sent" if message else "skipped"
+        adventure.opening_message_status = "sent"
         return adventure
 
     @staticmethod
@@ -249,10 +248,22 @@ class AdventureService:
 
     def resend_question_only(self, adventure):
         question = self.load_current_question(adventure)
+        if question:
+            try:
+                self.sms_service.send_question_only(
+                    adventure.phone_number, question
+                )
+            except Exception:
+                db.session.rollback()
+                self._schedule_reminder(adventure)
+                db.session.commit()
+                current_app.logger.exception(
+                    "Reminder SMS failed for adventure %s; retry scheduled",
+                    adventure.id,
+                )
+                return adventure
         adventure.next_available_at = None
         db.session.commit()
-        if question:
-            self.sms_service.send_question_only(adventure.phone_number, question)
         return adventure
 
     def complete_adventure(self, adventure, on_success):

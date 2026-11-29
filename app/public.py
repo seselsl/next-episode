@@ -4,6 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from twilio.base.exceptions import TwilioRestException
 
 from app.services.adventure_service import AdventureService
+from app.services.sms_service import SmsConfigurationError
 
 public_bp = Blueprint("public", __name__)
 
@@ -55,19 +56,15 @@ def quick_start():
             "danger",
         )
         return redirect(url_for("public.home"))
+    except SmsConfigurationError as exc:
+        flash(str(exc), "danger")
+        return redirect(url_for("public.home"))
     delivery_status = getattr(adventure, "opening_message_status", "unknown")
     if delivery_status == "reused":
         flash(
             "You already have an active adventure for this phone number, "
             "so the opening message was not resent. Reply to your latest message "
             "or ask an administrator to reset the adventure.",
-            "warning",
-        )
-        return redirect(url_for("public.home", adventure=adventure.id))
-    if delivery_status == "skipped":
-        flash(
-            "The adventure was created, but Twilio SMS delivery is not configured. "
-            "Review the server logs and set the Twilio credentials and sender.",
             "warning",
         )
         return redirect(url_for("public.home", adventure=adventure.id))

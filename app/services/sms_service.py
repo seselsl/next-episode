@@ -5,6 +5,10 @@ from twilio.rest import Client
 from app.services.question_service import QuestionService
 
 
+class SmsConfigurationError(RuntimeError):
+    pass
+
+
 def twilio_client():
     account_sid = current_app.config.get("TWILIO_ACCOUNT_SID")
     api_key = current_app.config.get("TWILIO_API_KEY")
@@ -22,6 +26,19 @@ def twilio_client():
 
 class SmsService:
     def send_sms(self, to_number, body):
+        if current_app.config.get("TWILIO_SMS_TEST_MODE"):
+            from types import SimpleNamespace
+
+            current_app.logger.info(
+                "Twilio SMS simulated in test mode for destination %s",
+                self.destination_hint(to_number),
+            )
+            return SimpleNamespace(
+                sid="SM_TEST",
+                status="queued",
+                error_code=None,
+                error_message=None,
+            )
         account_sid = current_app.config.get("TWILIO_ACCOUNT_SID")
         api_key = current_app.config.get("TWILIO_API_KEY")
         api_secret = current_app.config.get("TWILIO_API_SECRET")
@@ -33,17 +50,20 @@ class SmsService:
         missing = []
         if not account_sid:
             missing.append("TWILIO_ACCOUNT_SID")
-        if not any((api_key, api_secret, auth_token)):
-            missing.append("Twilio API credentials")
+        has_valid_credentials = bool(auth_token or (api_key and api_secret))
+        if not has_valid_credentials:
+            missing.append("TWILIO_API_KEY + TWILIO_API_SECRET, or TWILIO_AUTH_TOKEN")
         if not from_number and not messaging_service_sid:
             missing.append("TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID")
         if missing:
-            current_app.logger.warning(
-                "Twilio SMS skipped for destination %s: missing configuration (%s)",
+            current_app.logger.error(
+                "Twilio SMS cannot be sent to destination %s: missing configuration (%s)",
                 self.destination_hint(to_number),
                 ", ".join(missing),
             )
-            return None
+            raise SmsConfigurationError(
+                "Twilio SMS is not configured: " + ", ".join(missing)
+            )
 
         sender_type = "Messaging Service" if messaging_service_sid else "From number"
         current_app.logger.info(
@@ -58,6 +78,9 @@ class SmsService:
             message_args["messaging_service_sid"] = messaging_service_sid
         else:
             message_args["from_"] = from_number
+        status_callback_url = current_app.config.get("TWILIO_STATUS_CALLBACK_URL")
+        if status_callback_url:
+            message_args["status_callback"] = status_callback_url
         try:
             message = client.messages.create(**message_args)
         except TwilioRestException as exc:
@@ -86,7 +109,23 @@ class SmsService:
             getattr(message, "error_code", None),
             getattr(message, "error_message", None),
         )
+        self._record_delivery(message, to_number)
         return message
+
+    @staticmethod
+    def _record_delivery(message, to_number):
+        from app.extensions import db
+        from app.models.adventure import SmsDelivery
+
+        delivery = SmsDelivery(
+            twilio_sid=message.sid,
+            phone_number=to_number,
+            status=message.status,
+            error_code=getattr(message, "error_code", None),
+            error_message=getattr(message, "error_message", None),
+        )
+        db.session.add(delivery)
+        db.session.flush()
 
     @staticmethod
     def destination_hint(phone_number):
