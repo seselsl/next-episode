@@ -229,9 +229,12 @@ def start_adventure():
     phone_number = data.get("phone_number")
     if not phone_number:
         return jsonify(error="phone_number is required"), 400
+    player_name = str(data.get("name", "")).strip() or None
     episode_id = data.get("episode_id", "platform13_ep1")
     try:
-        adventure = AdventureService().create_adventure(phone_number, episode_id)
+        adventure = AdventureService().create_adventure(
+            phone_number, episode_id, player_name
+        )
     except FileNotFoundError as exc:
         return jsonify(error=str(exc)), 404
     return jsonify(adventure.to_dict()), 201

@@ -383,6 +383,7 @@ copy .env.example .env
 
 The app will run at `http://127.0.0.1:5000`.
 
+- Quick start page: `GET /`
 - Health: `GET /health`
 - Admin: `GET /admin/adventures`
 - Start an adventure: `POST /api/adventures/start`

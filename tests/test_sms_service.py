@@ -122,3 +122,45 @@ def test_send_sms_uses_messaging_service_sid(app, monkeypatch):
             "messaging_service_sid": "MG123",
         }
     ]
+
+
+def test_send_sms_logs_missing_configuration_without_full_number(app, caplog):
+    with app.app_context(), caplog.at_level("WARNING"):
+        result = SmsService().send_sms("+447700900123", "Hello")
+
+    assert result is None
+    assert "Twilio SMS skipped for destination ending in 0123" in caplog.text
+    assert "+447700900123" not in caplog.text
+
+
+def test_send_sms_logs_twilio_acceptance_and_message_status(app, monkeypatch, caplog):
+    class Messages:
+        def create(self, **kwargs):
+            return type(
+                "Message",
+                (),
+                {
+                    "sid": "SM123",
+                    "status": "queued",
+                    "error_code": None,
+                    "error_message": None,
+                },
+            )()
+
+    class FakeClient:
+        messages = Messages()
+
+    monkeypatch.setattr(sms_module, "Client", lambda *args: FakeClient())
+    with app.app_context(), caplog.at_level("INFO"):
+        app.config.update(
+            TWILIO_ACCOUNT_SID="AC123",
+            TWILIO_API_KEY="SK123",
+            TWILIO_API_SECRET="secret",
+            TWILIO_AUTH_TOKEN=None,
+            TWILIO_FROM_NUMBER="+15550000000",
+        )
+        SmsService().send_sms("+447700900123", "Hello")
+
+    assert "Twilio accepted SMS for destination ending in 0123" in caplog.text
+    assert "SM123" in caplog.text
+    assert "+447700900123" not in caplog.text

@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from flask import current_app
+from twilio.base.exceptions import TwilioRestException
 
 from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus, QuestionUsage
@@ -26,19 +27,25 @@ class AdventureService:
     def _utc_now():
         return datetime.now(timezone.utc).replace(tzinfo=None)
 
-    def create_adventure(self, phone_number, episode_id="platform13_ep1"):
+    def create_adventure(
+        self, phone_number, episode_id="platform13_ep1", player_name=None
+    ):
         episode = self.story_service.load_episode(episode_id)
         active = self.load_active_adventure(phone_number, episode_id)
         if active:
             current_app.logger.info(
-                "Reusing active adventure %s; the opening scene will not be resent",
+                "Quick start reused active adventure %s for destination ending in %s; "
+                "the opening scene was not resent",
                 active.id,
+                self.sms_service.destination_hint(phone_number),
             )
+            active.opening_message_status = "reused"
             return active
 
         first_scene = episode["scenes"][0]
         adventure = Adventure(
             phone_number=phone_number,
+            player_name=player_name,
             episode_id=episode_id,
             current_scene_id=first_scene["scene_id"],
             status=AdventureStatus.ACTIVE,
@@ -48,12 +55,33 @@ class AdventureService:
         db.session.flush()
         question = self.select_scene_question(adventure, first_scene)
         self._schedule_reminder(adventure)
-        db.session.commit()
         current_app.logger.info(
-            "Starting adventure %s and sending its opening scene", adventure.id
+            "Starting adventure %s for destination %s and sending scene %s",
+            adventure.id,
+            self.sms_service.destination_hint(phone_number),
+            first_scene["scene_id"],
         )
-        self.sms_service.send_scene(phone_number, first_scene, question)
+        personalized_scene = self.personalize_scene(first_scene, player_name)
+        try:
+            message = self.sms_service.send_scene(
+                phone_number, personalized_scene, question
+            )
+        except TwilioRestException:
+            db.session.rollback()
+            raise
+        db.session.commit()
+        adventure.opening_message_status = "sent" if message else "skipped"
         return adventure
+
+    @staticmethod
+    def personalize_scene(scene, player_name):
+        if not player_name:
+            return scene
+        personalized = dict(scene)
+        personalized["message"] = scene["message"].replace(
+            "[YOUR NAME]", player_name
+        )
+        return personalized
 
     def load_active_adventure(self, phone_number, episode_id=None):
         query = Adventure.query.filter_by(phone_number=phone_number).filter(

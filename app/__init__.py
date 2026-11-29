@@ -39,6 +39,8 @@ def create_app(config_object=None):
 
     from app.admin import admin_bp
     app.register_blueprint(admin_bp)
+    from app.public import public_bp
+    app.register_blueprint(public_bp)
 
     with app.app_context():
         db.create_all()
@@ -50,6 +52,7 @@ def create_app(config_object=None):
                 "questions_answered": "INTEGER NOT NULL DEFAULT 0",
                 "current_question_id": "VARCHAR(64)",
                 "purchased": "BOOLEAN NOT NULL DEFAULT 0",
+                "player_name": "VARCHAR(80)",
             }
             for name, definition in additions.items():
                 if name not in columns:

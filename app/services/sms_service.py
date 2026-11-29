@@ -1,4 +1,5 @@
 from flask import current_app
+from twilio.base.exceptions import TwilioRestException
 from twilio.rest import Client
 
 from app.services.question_service import QuestionService
@@ -38,18 +39,18 @@ class SmsService:
             missing.append("TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID")
         if missing:
             current_app.logger.warning(
-                "Twilio SMS skipped: missing configuration (%s)", ", ".join(missing)
+                "Twilio SMS skipped for destination %s: missing configuration (%s)",
+                self.destination_hint(to_number),
+                ", ".join(missing),
             )
             return None
 
-        destination_hint = (
-            f"ending in {to_number[-4:]}" if len(to_number) >= 4 else "unknown"
-        )
         sender_type = "Messaging Service" if messaging_service_sid else "From number"
-        current_app.logger.debug(
-            "Sending Twilio SMS to destination %s via %s",
-            destination_hint,
+        current_app.logger.info(
+            "Sending Twilio SMS to destination %s via %s (body length=%s)",
+            self.destination_hint(to_number),
             sender_type,
+            len(body),
         )
         client = twilio_client()
         message_args = {"body": body, "to": to_number}
@@ -59,15 +60,38 @@ class SmsService:
             message_args["from_"] = from_number
         try:
             message = client.messages.create(**message_args)
+        except TwilioRestException as exc:
+            current_app.logger.error(
+                "Twilio rejected SMS for destination %s "
+                "(code=%s, status=%s, message=%s, more_info=%s)",
+                self.destination_hint(to_number),
+                exc.code,
+                exc.status,
+                exc.msg,
+                exc.uri,
+            )
+            raise
         except Exception:
-            current_app.logger.exception("Twilio SMS request failed")
+            current_app.logger.exception(
+                "Unexpected Twilio SMS failure for destination %s",
+                self.destination_hint(to_number),
+            )
             raise
         current_app.logger.info(
-            "Twilio accepted SMS (sid=%s, status=%s)",
+            "Twilio accepted SMS for destination %s "
+            "(sid=%s, status=%s, error_code=%s, error_message=%s)",
+            self.destination_hint(to_number),
             message.sid,
             message.status,
+            getattr(message, "error_code", None),
+            getattr(message, "error_message", None),
         )
         return message
+
+    @staticmethod
+    def destination_hint(phone_number):
+        value = str(phone_number or "")
+        return f"ending in {value[-4:]}" if len(value) >= 4 else "unknown"
 
     def send_scene(self, phone_number, scene, question=None):
         return self.send_sms(phone_number, self.format_scene(scene, question))

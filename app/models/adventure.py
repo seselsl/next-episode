@@ -14,6 +14,7 @@ class Adventure(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     phone_number = db.Column(db.String(32), nullable=False, index=True)
+    player_name = db.Column(db.String(80), nullable=True)
     episode_id = db.Column(db.String(64), nullable=False)
     current_scene_id = db.Column(db.String(64), nullable=True)
     status = db.Column(db.String(16), nullable=False, default=AdventureStatus.ACTIVE)
@@ -31,6 +32,7 @@ class Adventure(db.Model):
         return {
             "id": self.id,
             "phone_number": self.phone_number,
+            "player_name": self.player_name,
             "episode_id": self.episode_id,
             "current_scene_id": self.current_scene_id,
             "status": self.status,

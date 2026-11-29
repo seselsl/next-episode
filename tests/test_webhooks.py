@@ -6,6 +6,100 @@ def test_health(client):
     assert client.get("/health").get_json() == {"status": "ok"}
 
 
+def test_home_renders_quick_start_form(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert b"Start my adventure" in response.data
+    assert b'name="name"' in response.data
+    assert b'name="phone_number"' in response.data
+
+
+def test_quick_start_creates_personalized_adventure(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: (
+            sent.append((phone_number, body))
+            or type("Message", (), {"sid": "SM123", "status": "queued"})()
+        ),
+    )
+
+    response = client.post(
+        "/start",
+        data={"name": "Alex Smith", "phone_number": "+44 7700 900123"},
+    )
+
+    assert response.status_code == 302
+    assert sent[0][0] == "+447700900123"
+    assert "Passenger: Alex Smith" in sent[0][1]
+
+    follow_up = client.get(response.headers["Location"])
+    assert b"Twilio accepted the Platform 13 opening message" in follow_up.data
+
+
+def test_quick_start_reports_skipped_twilio_delivery(client):
+    response = client.post(
+        "/start",
+        data={"name": "Alex", "phone_number": "+447700900123"},
+        follow_redirects=True,
+    )
+
+    assert b"Twilio SMS delivery is not configured" in response.data
+
+
+def test_quick_start_reports_active_adventure_reuse(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: type(
+            "Message", (), {"sid": "SM123", "status": "queued"}
+        )(),
+    )
+    form = {"name": "Alex", "phone_number": "+447700900123"}
+    client.post("/start", data=form)
+
+    response = client.post("/start", data=form, follow_redirects=True)
+
+    assert b"already have an active adventure" in response.data
+
+
+def test_quick_start_twilio_rejection_does_not_leave_active_adventure(
+    client, monkeypatch
+):
+    from twilio.base.exceptions import TwilioRestException
+
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: (_ for _ in ()).throw(
+            TwilioRestException(400, "https://example.invalid", "rejected", 21614)
+        ),
+    )
+
+    response = client.post(
+        "/start",
+        data={"name": "Alex", "phone_number": "+447700900123"},
+        follow_redirects=True,
+    )
+
+    assert b"Twilio could not send" in response.data
+    with client.application.app_context():
+        assert db.session.query(Adventure).count() == 0
+
+
+def test_quick_start_rejects_invalid_phone(client):
+    response = client.post(
+        "/start",
+        data={"name": "Alex", "phone_number": "07700"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"valid mobile number" in response.data
+
+
 def test_list_episodes_returns_every_scene_message_and_outcome(client):
     response = client.get("/api/episodes")
 
