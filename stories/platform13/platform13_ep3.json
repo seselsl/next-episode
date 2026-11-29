@@ -14,32 +14,28 @@
     {
       "scene_id": "P13-E3-S2",
       "message": "The ticket lists several missing journeys.\n\nTraveller 4517 has marked the next number in their notebook.",
-      "question_type": "mensa_pattern",
-      "difficulty": 2,
+      "question_id": "MP_DOUBLE_001",
       "on_success": "The missing page points to Journey 54.\n\nAcross the top it says: DO NOT REMEMBER.",
       "on_failure": "The notebook closes over the unfinished sequence."
     },
     {
       "scene_id": "P13-E3-S3",
       "message": "Your double opens Traveller 4517's notebook.\n\nMost pages have been torn out.\n\nAn engineer's note describes a journey, a fuel total and a hidden loss.\n\nYou must complete the calculation.",
-      "question_type": "advanced_math",
-      "difficulty": 2,
+      "question_id": "MATH_RATIO_001",
       "on_success": "One line becomes visible:\n\nMEMORIES CANNOT DISAPPEAR BY THEMSELVES.",
       "on_failure": "The engineer's figures fade."
     },
     {
       "scene_id": "P13-E3-S4",
       "message": "Your double opens an old engineer's notebook.\n\nA puzzle is written beside a sketch of a railway cart.",
-      "question_type": "logic",
-      "difficulty": 3,
+      "question_id": "LOGIC_CLOCK_001",
       "on_success": "Your double nods.\n\n\"Journey 54. That's the one nobody talks about.\"\n\nThe notebook trembles.\n\nA folded page slips out.\n\nAcross the top, written in red ink:\n\nDO NOT REMEMBER JOURNEY 54.",
       "on_failure": "The records rearrange themselves."
     },
     {
       "scene_id": "P13-E3-S5",
       "message": "Your double hesitates before handing you the traveller's notebook.",
-      "question_type": "vocabulary",
-      "difficulty": 2,
+      "question_id": "VOCAB_ASTONISHING_001",
       "on_success": "Your double opens the notebook.\n\nA station bell begins ringing.",
       "on_failure": "Your double waits for you to understand."
     },

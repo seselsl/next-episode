@@ -32,7 +32,7 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
 
     assert response.status_code == 302
     assert sent[0][0] == "+447700900123"
-    assert "Passenger: Alex Smith" in sent[0][1]
+    assert "Passenger:\nAlex Smith" in sent[0][1]
 
     follow_up = client.get(response.headers["Location"])
     assert b"Twilio accepted the Platform 13 opening message" in follow_up.data
@@ -127,8 +127,9 @@ def test_get_episode_scene_returns_message_and_outcomes(client):
     assert response.status_code == 200
     scene = response.get_json()
     assert scene["scene_id"] == "P13-E1-S2"
-    assert scene["randomized"] is True
-    assert scene["correct_answer"]["key"] in scene["options"]
+    assert scene["randomized"] is False
+    assert scene["question_id"] == "MP_LETTER_001"
+    assert scene["correct_answer"]["key"] == "C"
     assert "on success" not in scene
     assert scene["correct_message"].startswith("The porter unlocks")
     assert scene["wrong_message"].startswith("The porter turns")

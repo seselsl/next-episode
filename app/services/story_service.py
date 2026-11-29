@@ -75,7 +75,7 @@ class StoryService:
                     except (FileNotFoundError, KeyError, QuestionValidationError) as exc:
                         raise StoryValidationError(
                             f"Scene '{scene_id}' references invalid question "
-                            f"'{question_id}'"
+                            f"'{question_id}': {exc}"
                         ) from exc
                 elif not isinstance(question_type, str) or not question_type:
                     raise StoryValidationError(

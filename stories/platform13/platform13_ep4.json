@@ -14,32 +14,28 @@
     {
       "scene_id": "P13-E4-S2",
       "message": "The timetable room has a door lock that responds only to the correct pattern.",
-      "question_type": "mensa_pattern",
-      "difficulty": 3,
+      "question_id": "MP_NUMBER_001",
       "on_success": "The lock opens.\n\nInside, every journey has been removed from the timetable.",
       "on_failure": "The lock returns to the first symbol."
     },
     {
       "scene_id": "P13-E4-S3",
       "message": "The conductor's ledger contains one unfinished calculation for the missing timetable.",
-      "question_type": "advanced_math",
-      "difficulty": 3,
+      "question_id": "MATH_DELAY_001",
       "on_success": "The correct calculation restores the departure times.",
       "on_failure": "The ledger reverses the calculation."
     },
     {
       "scene_id": "P13-E4-S4",
       "message": "The restored timetable lists three future departure times.\n\nOnly one timing matches the conductor's hidden schedule.\n\nTo identify it, you must solve the station clock puzzle.",
-      "question_type": "logic",
-      "difficulty": 3,
+      "question_id": "LOGIC_LETTER_001",
       "on_success": "One route remains lit: Platform 13, 20 years ahead.",
       "on_failure": "All three routes briefly disappear."
     },
     {
       "scene_id": "P13-E4-S5",
       "message": "Future You reads a warning in the conductor's ledger.\n\nThe final word determines whether you understand it.",
-      "question_type": "vocabulary",
-      "difficulty": 3,
+      "question_id": "VOCAB_AUDIBLE_001",
       "on_success": "The conductor closes the ledger.\n\nYou now understand what was taken.",
       "on_failure": "Future You waits beside the warning."
     },

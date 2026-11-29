@@ -8,6 +8,7 @@
     "vocabulary"
   ],
   "questions": [
+    
     {
       "id": "SC_KEEP_TICKET",
       "type": "story_choice",
@@ -50,13 +51,13 @@
       "id": "LOGIC_DOOR_001",
       "type": "logic",
       "difficulty": 2,
-      "question": "Door A says B safe. Door B says C safe. Door C says A safe. One statement true. Which door is safe?",
+      "question": "Three doors state: A says B is safe; B says A is not safe; C says B is safe. Exactly one statement is true. Which door is safe?",
       "options": {
         "A": "Door A",
         "B": "Door B",
         "C": "Door C"
       },
-      "correct": "B"
+      "correct": "C"
     },
 
     {
@@ -129,11 +130,11 @@
       "id": "MP_SEQ_002",
       "type": "mensa_pattern",
       "difficulty": 3,
-      "question": "1, 5, 12, 34, ?",
+      "question": "1, 4, 10, 22, 46, ?",
       "options": {
-        "A": "87",
-        "B": "92",
-        "C": "101"
+        "A": "82",
+        "B": "94",
+        "C": "102"
       },
       "correct": "B"
     },
@@ -142,7 +143,7 @@
       "id": "MATH_RATIO_001",
       "type": "advanced_math",
       "difficulty": 3,
-      "question": "72 tickets shared. Beth has twice Alex. Chris twice Beth. Alex has?",
+      "question": "84 tickets shared. Beth has twice Alex. Chris twice Beth. Alex has?",
       "options": {
         "A": "12",
         "B": "18",
@@ -152,8 +153,8 @@
     },
 
     {
-      "id": "LOGIC_JOURNEY_001",
-      "type": "logic",
+      "id": "MP_JOURNEY_001",
+      "type": "mensa_pattern",
       "difficulty": 3,
       "question": "5, 12, 26, ?, 110. Gaps double. Missing number?",
       "options": {
@@ -189,19 +190,19 @@
       },
       "correct": "B"
     },
-
-    {
-      "id": "MATH_FUEL_002",
-      "type": "advanced_math",
-      "difficulty": 4,
-      "question": "180 miles at 60 mph. 12 gallons. 30 mpg. Tank empty. Leak rate?",
-      "options": {
-        "A": "2 gal/hr",
-        "B": "3 gal/hr",
-        "C": "4 gal/hr"
-      },
-      "correct": "A"
-    },
+{
+  "id": "MATH_FARE_002",
+  "type": "advanced_math",
+  "difficulty": 4,
+  "question": "A train ticket costs £80. A 25% discount is applied, then a 20% service fee is added to the discounted price. What is the final price?",
+  "options": {
+    "A": "£72",
+    "B": "£76",
+    "C": "£80"
+  },
+  "correct": "A"
+},
+    
 
     {
       "id": "LOGIC_LETTER_001",

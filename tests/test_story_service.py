@@ -78,11 +78,18 @@ def test_episodes_have_planned_six_scene_structure(episode_id):
     episode = StoryService().load_episode(episode_id)
     scenes = episode["scenes"]
     assert len(scenes) == 6
-    assert scenes[0]["question_type"] if scenes[0].get("question_type") else scenes[0]["question_id"]
-    assert scenes[1]["question_type"] == "mensa_pattern"
-    assert scenes[2]["question_type"] == "advanced_math"
-    assert scenes[3]["question_type"] == "logic"
-    assert scenes[4]["question_type"] == "vocabulary"
+    expected_types = [
+        "story_choice",
+        "mensa_pattern",
+        "advanced_math",
+        "logic",
+        "vocabulary",
+    ]
+    for scene, expected_type in zip(scenes[:5], expected_types):
+        question = StoryService().question_service_for_episode(
+            episode_id
+        ).load_question(scene["question_id"])
+        assert question["type"] == expected_type
     assert scenes[5]["reveal"] is True
 
 
@@ -164,3 +171,19 @@ def test_episode_uses_question_bank_from_its_story_world(tmp_path):
     assert service.question_service_for_episode(
         "world_s2_ep1"
     ).load_question("WORLD-CHOICE") == question
+
+
+def test_platform13_season_does_not_reuse_puzzle_questions():
+    service = StoryService()
+    usages = {}
+    for episode in service.list_episodes():
+        for scene in episode["scenes"][1:5]:
+            question_id = scene["question_id"]
+            usages.setdefault(question_id, []).append(scene["scene_id"])
+
+    duplicates = {
+        question_id: scenes
+        for question_id, scenes in usages.items()
+        if len(scenes) > 1
+    }
+    assert duplicates == {}

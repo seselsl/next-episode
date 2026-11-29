@@ -239,6 +239,58 @@
       "options": {"A": "Unavoidable", "B": "Unlikely", "C": "Temporary"},
       "correct": "A",
       "hint": "Nothing the travellers do can prevent this event."
-    }
+    },
+    {
+  "question_id": "VOCAB_ASTONISHING_001",
+  "type": "vocabulary",
+  "difficulty": 1,
+  "question": "Astonishing means:",
+  "options": {
+    "A": "Boring",
+    "B": "Surprising",
+    "C": "Ancient"
+  },
+  "correct": "B",
+  "hint": "Think of the strongest word for something unexpectedly impressive."
+},
+{
+  "question_id": "MP_SEQ_002",
+  "type": "mensa_pattern",
+  "difficulty": 3,
+  "question": "1, 4, 10, 22, 46, ?",
+  "options": {
+    "A": "82",
+    "B": "94",
+    "C": "102"
+  },
+  "correct": "B",
+  "hint": "Find how each value is produced from the previous term."
+},
+{
+  "question_id": "LOGIC_LETTER_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "Z, X, U, Q, L, ?",
+  "options": {
+    "A": "G",
+    "B": "H",
+    "C": "I"
+  },
+  "correct": "A",
+  "hint": "Count backwards through the alphabet and compare each step."
+},
+{
+  "question_id": "MATH_FARE_002",
+  "type": "advanced_math",
+  "difficulty": 4,
+  "question": "A train ticket costs 80 pounds. A 25% discount is applied, then a 20% service fee is added to the discounted price. What is the final price?",
+  "options": {
+    "A": "72 pounds",
+    "B": "76 pounds",
+    "C": "80 pounds"
+  },
+  "correct": "A",
+  "hint": "Apply the service fee to the discounted price, not the original fare."
+}
   ]
 }

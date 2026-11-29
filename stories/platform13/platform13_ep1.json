@@ -15,32 +15,28 @@
     {
       "scene_id": "P13-E1-S2",
       "message": "The next evening, you return.\n\nPlatforms 8 and 9 are crowded.\n\nNobody seems interested in you.\n\nThen you notice something strange.\n\nA narrow staircase appears between Platforms 8 and 9.\n\nA porter blocks the gate and holds up a pattern card.",
-      "question_type": "mensa_pattern",
-      "difficulty": 1,
+      "question_id": "MP_LETTER_001",
       "on_success": "The porter unlocks the gate.\n\nAt last. Someone who can see.",
       "on_failure": "The porter turns the pattern card towards you."
     },
     {
       "scene_id": "P13-E1-S3",
       "message": "Beyond the staircase is a silver train hidden in fog.\n\nNo engine noise.\n\nNo passengers.\n\nA locked compartment displays a railway calculation.",
-      "question_type": "advanced_math",
-      "difficulty": 1,
+      "question_id": "MATH_SPEED_001",
       "on_success": "The lock clicks open.\n\nInside the compartment hangs a photograph of you beside the same train.",
       "on_failure": "The compartment lock remains closed."
     },
     {
       "scene_id": "P13-E1-S4",
       "message": "Behind the photograph, three doors guard the carriage.\n\nA note asks you to identify the only safe route.",
-      "question_type": "logic",
-      "difficulty": 1,
+      "question_id": "LOGIC_TIME_001",
       "on_success": "The safe door slides open.\n\nAn old newspaper falls to the floor.",
       "on_failure": "The doors reset and wait for another answer."
     },
     {
       "scene_id": "P13-E1-S5",
       "message": "A voice behind the safe door speaks in warning.\n\nFuture You uses a word you must understand before the train can leave.",
-      "question_type": "vocabulary",
-      "difficulty": 1,
+      "question_id": "VOCAB_APPREHENSIVE_001",
       "on_success": "Future You nods.\n\nWords matter on Platform 13.",
       "on_failure": "Future You watches the newspaper unfold."
     },

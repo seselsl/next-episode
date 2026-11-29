@@ -14,32 +14,28 @@
     {
       "scene_id": "P13-E2-S2",
       "message": "The token opens and reveals a railway record card.\n\nNumbers and letters around its edge form a pattern.",
-      "question_type": "mensa_pattern",
-      "difficulty": 1,
+      "question_id": "MP_SEQ_002",
       "on_success": "The record card folds into a hidden map.\n\nBlackwood Station is circled.",
       "on_failure": "The engraving flickers but remains unreadable."
     },
     {
       "scene_id": "P13-E2-S3",
       "message": "The map demands a total fuel-loss calculation before it will show the route.",
-      "question_type": "advanced_math",
-      "difficulty": 2,
+      "question_id": "MATH_FUEL_001",
       "on_success": "A line appears on the map and leads towards Blackwood Station.",
       "on_failure": "The map restores its blank grid."
     },
     {
       "scene_id": "P13-E2-S4",
       "message": "Three altered station signs point towards the same destination.\n\nOnly careful reasoning can identify the route.",
-      "question_type": "logic",
-      "difficulty": 2,
+      "question_id": "LOGIC_DOOR_001",
       "on_success": "Future You studies the signs.\n\n\"Good. Never trust the obvious route.\"\n\nThe map redraws itself.\n\nA glowing path now leads towards Blackwood Station.",
       "on_failure": "The signs blink out in sequence."
     },
     {
       "scene_id": "P13-E2-S5",
       "message": "Future You sees figures waiting on the second train and chooses their words carefully.",
-      "question_type": "vocabulary",
-      "difficulty": 2,
+      "question_id": "VOCAB_RELUCTANT_001",
       "on_success": "Future You grips the table.\n\nNEXT STOP: BLACKWOOD STATION.",
       "on_failure": "Future You looks back at the approaching train."
     },
