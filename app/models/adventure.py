@@ -1,0 +1,76 @@
+from datetime import datetime, timezone
+
+from app.extensions import db
+
+
+class AdventureStatus:
+    ACTIVE = "ACTIVE"
+    PAYWALL = "PAYWALL"
+    COMPLETED = "COMPLETED"
+
+
+class Adventure(db.Model):
+    __tablename__ = "adventures"
+
+    id = db.Column(db.Integer, primary_key=True)
+    phone_number = db.Column(db.String(32), nullable=False, index=True)
+    player_name = db.Column(db.String(80), nullable=True)
+    episode_id = db.Column(db.String(64), nullable=False)
+    current_scene_id = db.Column(db.String(64), nullable=True)
+    status = db.Column(db.String(16), nullable=False, default=AdventureStatus.ACTIVE)
+    mistakes = db.Column(db.Integer, nullable=False, default=0)
+    question_attempts = db.Column(db.Integer, nullable=False, default=0)
+    hints_used = db.Column(db.Integer, nullable=False, default=0)
+    questions_answered = db.Column(db.Integer, nullable=False, default=0)
+    current_question_id = db.Column(db.String(64), nullable=True)
+    purchased = db.Column(db.Boolean, nullable=False, default=False)
+    next_available_at = db.Column(db.DateTime, nullable=True)
+    started_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    completed_at = db.Column(db.DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "phone_number": self.phone_number,
+            "player_name": self.player_name,
+            "episode_id": self.episode_id,
+            "current_scene_id": self.current_scene_id,
+            "status": self.status,
+            "mistakes": self.mistakes,
+            "question_attempts": self.question_attempts,
+            "hints_used": self.hints_used,
+            "questions_answered": self.questions_answered,
+            "current_question_id": self.current_question_id,
+            "purchased": self.purchased,
+            "next_available_at": self.next_available_at.isoformat() if self.next_available_at else None,
+            "started_at": self.started_at.isoformat() if self.started_at else None,
+            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+        }
+
+
+class QuestionUsage(db.Model):
+    __tablename__ = "question_usage"
+
+    id = db.Column(db.Integer, primary_key=True)
+    phone_number = db.Column(db.String(32), nullable=False, index=True)
+    adventure_id = db.Column(db.Integer, db.ForeignKey("adventures.id"), nullable=False)
+    question_id = db.Column(db.String(64), nullable=False)
+    used_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class SmsDelivery(db.Model):
+    __tablename__ = "sms_deliveries"
+
+    id = db.Column(db.Integer, primary_key=True)
+    twilio_sid = db.Column(db.String(64), nullable=False, unique=True, index=True)
+    phone_number = db.Column(db.String(32), nullable=False)
+    status = db.Column(db.String(32), nullable=False)
+    error_code = db.Column(db.Integer, nullable=True)
+    error_message = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )

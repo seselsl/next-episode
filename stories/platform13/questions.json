@@ -1,0 +1,656 @@
+{
+  "questions": [
+    {
+      "question_id": "P13-E1-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "What do you do with the impossible ticket?",
+      "options": {
+        "A": "Keep the ticket",
+        "B": "Hand it to station staff",
+        "C": "Leave it on the bench"
+      },
+      "hint": "Every choice leads deeper into the station."
+    },
+    {
+      "question_id": "P13-E2-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "How do you approach the warning token?",
+      "options": {
+        "A": "Demand an answer",
+        "B": "Examine the token",
+        "C": "Keep listening"
+      },
+      "hint": "Every choice keeps the journey moving."
+    },
+    {
+      "question_id": "P13-E3-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Who do you trust at Blackwood Station?",
+      "options": {
+        "A": "Trust Future You",
+        "B": "Talk to your double",
+        "C": "Walk away"
+      },
+      "hint": "Every choice reveals part of the truth."
+    },
+    {
+      "question_id": "P13-E4-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Where do you follow the conductor?",
+      "options": {
+        "A": "The timetable room",
+        "B": "The empty carriage",
+        "C": "The clock tower"
+      },
+      "hint": "All three routes lead to the conductor."
+    },
+    {
+      "question_id": "P13-E5-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "How will you face the final departure?",
+      "options": {
+        "A": "Challenge the timetable",
+        "B": "Trust the conductor",
+        "C": "Protect the other travellers"
+      },
+      "hint": "Your resolve matters more than the route."
+    },
+    {
+      "question_id": "MP_LETTER_001",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "A G L P S ?",
+      "options": {"A": "T", "B": "U", "C": "V"},
+      "correct": "C",
+      "hint": "The gaps between the letters become smaller."
+    },
+    {
+      "question_id": "MP_SEQ_001",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "3, 8, 15, 24, ?",
+      "options": {"A": "30", "B": "35", "C": "40"},
+      "correct": "B",
+      "hint": "Look at the difference between neighbouring numbers."
+    },
+    {
+      "question_id": "MP_DOUBLE_001",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "4, 8, 16, 32, ?",
+      "options": {"A": "48", "B": "56", "C": "64"},
+      "correct": "C",
+      "hint": "Each number is produced by the same multiplication."
+    },
+    {
+      "question_id": "MP_JOURNEY_001",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "5, 12, 26, ?, 110",
+      "options": {"A": "40", "B": "54", "C": "72"},
+      "correct": "B",
+      "hint": "The size of each gap doubles."
+    },
+    {
+      "question_id": "MP_NUMBER_001",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "2, 3, 6, 9, 18, 27, ?, 81",
+      "options": {"A": "45", "B": "54", "C": "63"},
+      "correct": "B",
+      "hint": "Pairs follow alternating multiplication steps."
+    },
+    {
+      "question_id": "MATH_SPEED_001",
+      "type": "advanced_math",
+      "difficulty": 1,
+      "question": "A train travels 90 miles at 45 mph. Journey time?",
+      "options": {"A": "1 hour", "B": "2 hours", "C": "3 hours"},
+      "correct": "B",
+      "hint": "Time equals distance divided by speed."
+    },
+    {
+      "question_id": "MATH_RATIO_001",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "84 tickets are shared. Beth has twice Alex. Chris has twice Beth. How many does Alex have?",
+      "options": {"A": "12", "B": "14", "C": "10"},
+      "correct": "A",
+      "hint": "Write Alex's share as x, Beth's as 2x, and Chris's as 4x."
+    },
+    {
+      "question_id": "MATH_FUEL_001",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "A train travels 120 miles in 2 hours and uses 4 gallons plus a leak of 1 gallon. What is the total fuel loss?",
+      "options": {"A": "4 gallons", "B": "5 gallons", "C": "6 gallons"},
+      "correct": "B",
+      "hint": "Separate fuel used for travel from fuel lost through the leak."
+    },
+    {
+      "question_id": "MATH_DELAY_001",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "Three trains leave 18 minutes apart. The first leaves at 6:12 PM. When does the third leave?",
+      "options": {"A": "6:48 PM", "B": "6:30 PM", "C": "6:42 PM"},
+      "correct": "A",
+      "hint": "The third train leaves two intervals after the first."
+    },
+    {
+      "question_id": "MATH_FARE_001",
+      "type": "advanced_math",
+      "difficulty": 4,
+      "question": "A fare falls 20 percent from 25 pounds, then rises 25 percent. What is the final fare?",
+      "options": {"A": "25 pounds", "B": "20 pounds", "C": "30 pounds"},
+      "correct": "A",
+      "hint": "Calculate each percentage change from the latest price."
+    },
+    {
+      "question_id": "LOGIC_TIME_001",
+      "type": "logic",
+      "difficulty": 1,
+      "question": "The report says the train arrived at 7:20, but a witness boarded at 7:25. Which claim reveals a contradiction?",
+      "options": {"A": "The departure", "B": "The arrival", "C": "Boarding after arrival"},
+      "correct": "C",
+      "hint": "Compare the boarding time with the train's departure."
+    },
+    {
+      "question_id": "LOGIC_DOOR_001",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "Three doors state: A says B is safe; B says A is not safe; C says B is safe. Exactly one statement is true. Which door is safe?",
+      "options": {"A": "Door A", "B": "Door B", "C": "Door C"},
+      "correct": "C",
+      "hint": "Test each possible safe door against the number of true statements."
+    },
+    {
+      "question_id": "LOGIC_ROUTE_001",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "A says B is wrong. B says C is wrong. C says A is correct. Only one statement is true. Which route is indicated?",
+      "options": {"A": "Left", "B": "Right", "C": "Up"},
+      "correct": "B",
+      "hint": "Test each route as the answer and count true statements."
+    },
+    {
+      "question_id": "LOGIC_CLOCK_001",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "A clock shows 3:00. The minute and hour hands will overlap again in about how many minutes?",
+      "options": {"A": "16 minutes", "B": "33 minutes", "C": "55 minutes"},
+      "correct": "A",
+      "hint": "The hands start 90 degrees apart, and the minute hand catches up at 5.5 degrees per minute."
+    },
+    {
+      "question_id": "LOGIC_PASSENGER_001",
+      "type": "logic",
+      "difficulty": 4,
+      "question": "Five passengers occupy seats 1-5. Maya sits immediately after Leo, and Leo is not first. Which seat can Maya not occupy?",
+      "options": {"A": "Seat 2", "B": "Seat 3", "C": "Seat 6"},
+      "correct": "C",
+      "hint": "There are only five seats and Maya needs a preceding seat."
+    },
+    {
+      "question_id": "VOCAB_APPREHENSIVE_001",
+      "type": "vocabulary",
+      "difficulty": 1,
+      "question": "Future You becomes apprehensive. What does apprehensive mean?",
+      "options": {"A": "Nervous", "B": "Hungry", "C": "Bored"},
+      "correct": "A",
+      "hint": "Use the warning scene to infer the speaker's feeling."
+    },
+    {
+      "question_id": "VOCAB_RELUCTANT_001",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "Your double is reluctant to continue. What does reluctant mean?",
+      "options": {"A": "Unwilling", "B": "Excited", "C": "Confused"},
+      "correct": "A",
+      "hint": "The double does not want to take the next step."
+    },
+    {
+      "question_id": "VOCAB_VIGILANT_001",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "The conductor tells you to stay vigilant. What does vigilant mean?",
+      "options": {"A": "Tired", "B": "Watchful", "C": "Careless"},
+      "correct": "B",
+      "hint": "Think about what a dangerous station requires from a traveller."
+    },
+    {
+      "question_id": "VOCAB_AUDIBLE_001",
+      "type": "vocabulary",
+      "difficulty": 3,
+      "question": "The station bell becomes barely audible. What does audible mean?",
+      "options": {"A": "Able to be heard", "B": "Able to be seen", "C": "Able to be changed"},
+      "correct": "A",
+      "hint": "The clue concerns the station bell and sound."
+    },
+    {
+      "question_id": "VOCAB_INEVITABLE_001",
+      "type": "vocabulary",
+      "difficulty": 4,
+      "question": "The conductor calls the final departure inevitable. What does inevitable mean?",
+      "options": {"A": "Unavoidable", "B": "Unlikely", "C": "Temporary"},
+      "correct": "A",
+      "hint": "Nothing the travellers do can prevent this event."
+    },
+    {
+  "question_id": "VOCAB_ASTONISHING_001",
+  "type": "vocabulary",
+  "difficulty": 1,
+  "question": "Astonishing means:",
+  "options": {
+    "A": "Boring",
+    "B": "Surprising",
+    "C": "Ancient"
+  },
+  "correct": "B",
+  "hint": "Think of the strongest word for something unexpectedly impressive."
+},
+{
+  "question_id": "MP_SEQ_002",
+  "type": "mensa_pattern",
+  "difficulty": 3,
+  "question": "1, 4, 10, 22, 46, ?",
+  "options": {
+    "A": "82",
+    "B": "94",
+    "C": "102"
+  },
+  "correct": "B",
+  "hint": "Find how each value is produced from the previous term."
+},
+{
+  "question_id": "LOGIC_LETTER_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "Z, X, U, Q, L, ?",
+  "options": {
+    "A": "G",
+    "B": "H",
+    "C": "I"
+  },
+  "correct": "A",
+  "hint": "Count backwards through the alphabet and compare each step."
+},
+{
+  "question_id": "MATH_FARE_002",
+  "type": "advanced_math",
+  "difficulty": 4,
+  "question": "A train ticket costs 80 pounds. A 25% discount is applied, then a 20% service fee is added to the discounted price. What is the final price?",
+  "options": {
+    "A": "72 pounds",
+    "B": "76 pounds",
+    "C": "80 pounds"
+  },
+  "correct": "A",
+  "hint": "Apply the service fee to the discounted price, not the original fare."
+},
+{
+  "question_id": "MP_SEQ_003",
+  "type": "mensa_pattern",
+  "difficulty": 2,
+  "question": "2, 6, 12, 20, 30, ?",
+  "options": {"A": "40", "B": "42", "C": "44"},
+  "correct": "B",
+  "hint": "Add consecutive even numbers."
+},
+{
+  "question_id": "MP_SEQ_004",
+  "type": "mensa_pattern",
+  "difficulty": 2,
+  "question": "7, 14, 28, 56, ?",
+  "options": {"A": "98", "B": "112", "C": "126"},
+  "correct": "B",
+  "hint": "Each number is twice the previous number."
+},
+{
+  "question_id": "MP_LETTER_002",
+  "type": "mensa_pattern",
+  "difficulty": 2,
+  "question": "B E I N T ?",
+  "options": {"A": "Y", "B": "Z", "C": "A"},
+  "correct": "A",
+  "hint": "The letter gaps are 3, 4, 5, 6, then 7."
+},
+{
+  "question_id": "MP_SEQ_005",
+  "type": "mensa_pattern",
+  "difficulty": 3,
+  "question": "1, 3, 7, 15, 31, ?",
+  "options": {"A": "47", "B": "63", "C": "65"},
+  "correct": "B",
+  "hint": "Double the previous number and add one."
+},
+{
+  "question_id": "MP_NUMBER_004",
+  "type": "mensa_pattern",
+  "difficulty": 3,
+  "question": "81, 27, 9, 3, ?",
+  "options": {"A": "1", "B": "2", "C": "0"},
+  "correct": "A",
+  "hint": "Divide each number by three."
+},
+{
+  "question_id": "MP_SEQ_006",
+  "type": "mensa_pattern",
+  "difficulty": 3,
+  "question": "4, 9, 19, 39, ?",
+  "options": {"A": "69", "B": "79", "C": "89"},
+  "correct": "B",
+  "hint": "Double the previous number and add one."
+},
+{
+  "question_id": "MP_LETTER_003",
+  "type": "mensa_pattern",
+  "difficulty": 4,
+  "question": "Z, W, S, N, ?",
+  "options": {"A": "H", "B": "I", "C": "J"},
+  "correct": "A",
+  "hint": "Move four, five, and then larger steps backward."
+},
+{
+  "question_id": "MP_SEQ_007",
+  "type": "mensa_pattern",
+  "difficulty": 4,
+  "question": "3, 7, 15, 31, 63, ?",
+  "options": {"A": "95", "B": "127", "C": "135"},
+  "correct": "B",
+  "hint": "Double each number and add one."
+},
+{
+  "question_id": "MP_SEQ_008",
+  "type": "mensa_pattern",
+  "difficulty": 4,
+  "question": "100, 95, 85, 70, ?",
+  "options": {"A": "55", "B": "50", "C": "45"},
+  "correct": "B",
+  "hint": "Subtract 5, then 10, then 15, increasing by five."
+},
+{
+  "question_id": "MP_SEQ_009",
+  "type": "mensa_pattern",
+  "difficulty": 5,
+  "question": "2, 5, 11, 23, 47, ?",
+  "options": {"A": "89", "B": "95", "C": "99"},
+  "correct": "B",
+  "hint": "Double each number and add one."
+},
+{
+  "question_id": "MATH_002",
+  "type": "advanced_math",
+  "difficulty": 2,
+  "question": "A train travels 180 miles at 60 mph. Journey time?",
+  "options": {"A": "2 hours", "B": "3 hours", "C": "4 hours"},
+  "correct": "B",
+  "hint": "Divide distance by speed."
+},
+{
+  "question_id": "MATH_PERCENT_001",
+  "type": "advanced_math",
+  "difficulty": 2,
+  "question": "A 100-pound ticket receives a 10% discount. Final price?",
+  "options": {"A": "90", "B": "95", "C": "80"},
+  "correct": "A",
+  "hint": "A 10% discount leaves 90% of the original price."
+},
+{
+  "question_id": "MATH_RATIO_002",
+  "type": "advanced_math",
+  "difficulty": 3,
+  "question": "Passengers are split in the ratio 2:3:5. Total 100. Largest group?",
+  "options": {"A": "40", "B": "50", "C": "60"},
+  "correct": "B",
+  "hint": "Add the ratio parts, then calculate five tenths of 100."
+},
+{
+  "question_id": "MATH_SEATS_001",
+  "type": "advanced_math",
+  "difficulty": 3,
+  "question": "8 carriages have 50 seats each. Half are occupied. Empty seats?",
+  "options": {"A": "150", "B": "200", "C": "250"},
+  "correct": "B",
+  "hint": "Calculate all seats, then find the unused half."
+},
+{
+  "question_id": "MATH_SPEED_002",
+  "type": "advanced_math",
+  "difficulty": 3,
+  "question": "240 miles at 80 mph. Journey time?",
+  "options": {"A": "2 hours", "B": "3 hours", "C": "4 hours"},
+  "correct": "B",
+  "hint": "Divide 240 miles by 80 miles per hour."
+},
+{
+  "question_id": "MATH_FARE_003",
+  "type": "advanced_math",
+  "difficulty": 4,
+  "question": "A 60-pound ticket rises by 25%. New price?",
+  "options": {"A": "70", "B": "75", "C": "80"},
+  "correct": "B",
+  "hint": "Add one quarter of 60 to the original price."
+},
+{
+  "question_id": "MATH_PROFIT_001",
+  "type": "advanced_math",
+  "difficulty": 4,
+  "question": "A ticket costs 40 pounds and sells for 50 pounds. Profit percentage?",
+  "options": {"A": "20%", "B": "25%", "C": "30%"},
+  "correct": "B",
+  "hint": "Profit percentage is profit divided by cost, multiplied by 100."
+},
+{
+  "question_id": "MATH_DISTANCE_001",
+  "type": "advanced_math",
+  "difficulty": 4,
+  "question": "A train travels at 75 mph for 4 hours. Distance?",
+  "options": {"A": "250", "B": "275", "C": "300"},
+  "correct": "C",
+  "hint": "Distance equals speed multiplied by time."
+},
+{
+  "question_id": "MATH_PERCENT_002",
+  "type": "advanced_math",
+  "difficulty": 5,
+  "question": "Price 200 pounds. Discount 15%, then tax 10%. Final price?",
+  "options": {"A": "187", "B": "190", "C": "200"},
+  "correct": "A",
+  "hint": "Apply the 10% tax to the discounted 170-pound price."
+},
+{
+  "question_id": "MATH_RATIO_003",
+  "type": "advanced_math",
+  "difficulty": 5,
+  "question": "Three travellers share 180 tickets in ratio 1:2:3. Largest share?",
+  "options": {"A": "60", "B": "80", "C": "90"},
+  "correct": "C",
+  "hint": "There are six ratio parts in total."
+},
+{
+  "question_id": "LOGIC_ROUTE_002",
+  "type": "logic",
+  "difficulty": 2,
+  "question": "A says Left. B says Right. Exactly one is true. Which route?",
+  "options": {"A": "Left", "B": "Right", "C": "Unknown"},
+  "correct": "C",
+  "hint": "There is no evidence linking either person's statement to reality."
+},
+{
+  "question_id": "LOGIC_CLOCK_002",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "A clock shows 6:00. When do the hands next overlap approximately?",
+  "options": {"A": "32 min", "B": "65 min", "C": "90 min"},
+  "correct": "B",
+  "hint": "Clock hands overlap about every 65 and 5/11 minutes."
+},
+{
+  "question_id": "LOGIC_SEAT_002",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "Five seats numbered 1-5. Sarah sits after Tom. Tom is not first. Which seat can't Sarah occupy?",
+  "options": {"A": "2", "B": "5", "C": "4"},
+  "correct": "A",
+  "hint": "If Tom is not first, find the earliest seat Sarah could have."
+},
+{
+  "question_id": "LOGIC_LETTER_002",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "A, C, F, J, ?",
+  "options": {"A": "M", "B": "N", "C": "O"},
+  "correct": "C",
+  "hint": "The letter gaps increase by one each time."
+},
+{
+  "question_id": "LOGIC_CODE_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "If TRAIN = 53142, what is RAIN?",
+  "options": {"A": "3142", "B": "3412", "C": "1342"},
+  "correct": "A",
+  "hint": "Remove the digit representing T from the code."
+},
+{
+  "question_id": "LOGIC_ORDER_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "Amy is taller than Ben. Ben is taller than Chris. Who is shortest?",
+  "options": {"A": "Amy", "B": "Ben", "C": "Chris"},
+  "correct": "C",
+  "hint": "Order the three people from tallest to shortest."
+},
+{
+  "question_id": "LOGIC_ROUTE_003",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "Only one sign tells the truth. Left sign points Right. Right sign points Left. Which way?",
+  "options": {"A": "Left", "B": "Right", "C": "Cannot determine"},
+  "correct": "C",
+  "hint": "Check whether the statements define any unique direction."
+},
+{
+  "question_id": "LOGIC_NUMBER_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "Every even-numbered carriage is blue. Carriage 18 is what colour?",
+  "options": {"A": "Blue", "B": "Red", "C": "Unknown"},
+  "correct": "A",
+  "hint": "Eighteen is even."
+},
+{
+  "question_id": "LOGIC_SEQUENCE_001",
+  "type": "logic",
+  "difficulty": 5,
+  "question": "Three statements. Exactly two are true. Which statement is false?",
+  "options": {"A": "A", "B": "B", "C": "Cannot determine"},
+  "correct": "C",
+  "hint": "No statement content is supplied, so the false statement cannot be identified."
+},
+{
+  "question_id": "LOGIC_PASSENGER_002",
+  "type": "logic",
+  "difficulty": 5,
+  "question": "Only one traveller is lying. Alice says Bob lied. Bob says Chris lied. Chris says Alice lied. Who lied?",
+  "options": {"A": "Alice", "B": "Bob", "C": "Chris"},
+  "correct": "B",
+  "hint": "Try each named liar and count the statements that remain true."
+},
+{
+  "question_id": "VOCAB_CAUTIOUS",
+  "type": "vocabulary",
+  "difficulty": 1,
+  "question": "Cautious means:",
+  "options": {"A": "Careful", "B": "Fast", "C": "Angry"},
+  "correct": "A",
+  "hint": "Think of someone avoiding unnecessary risk."
+},
+{
+  "question_id": "VOCAB_BRISK",
+  "type": "vocabulary",
+  "difficulty": 1,
+  "question": "Brisk means:",
+  "options": {"A": "Slow", "B": "Quick", "C": "Silent"},
+  "correct": "B",
+  "hint": "A brisk walk is energetic and fast."
+},
+{
+  "question_id": "VOCAB_DIM",
+  "type": "vocabulary",
+  "difficulty": 2,
+  "question": "Dim means:",
+  "options": {"A": "Bright", "B": "Quietly lit", "C": "Broken"},
+  "correct": "B",
+  "hint": "Dim light is weak rather than bright."
+},
+{
+  "question_id": "VOCAB_ANXIOUS",
+  "type": "vocabulary",
+  "difficulty": 2,
+  "question": "Anxious means:",
+  "options": {"A": "Worried", "B": "Tired", "C": "Amused"},
+  "correct": "A",
+  "hint": "An anxious person is uneasy about what may happen."
+},
+{
+  "question_id": "VOCAB_OBSCURE",
+  "type": "vocabulary",
+  "difficulty": 3,
+  "question": "Obscure means:",
+  "options": {"A": "Hidden", "B": "Friendly", "C": "Dangerous"},
+  "correct": "A",
+  "hint": "Something obscure is not clearly known or seen."
+},
+{
+  "question_id": "VOCAB_DISTANT",
+  "type": "vocabulary",
+  "difficulty": 3,
+  "question": "Distant means:",
+  "options": {"A": "Nearby", "B": "Far away", "C": "Forgotten"},
+  "correct": "B",
+  "hint": "Distance describes separation in space."
+},
+{
+  "question_id": "VOCAB_IMMINENT",
+  "type": "vocabulary",
+  "difficulty": 4,
+  "question": "Imminent means:",
+  "options": {"A": "About to happen", "B": "Impossible", "C": "Temporary"},
+  "correct": "A",
+  "hint": "An imminent event is very close in time."
+},
+{
+  "question_id": "VOCAB_ELUSIVE",
+  "type": "vocabulary",
+  "difficulty": 4,
+  "question": "Elusive means:",
+  "options": {"A": "Easy to find", "B": "Difficult to catch", "C": "Friendly"},
+  "correct": "B",
+  "hint": "An elusive passenger avoids being found or caught."
+},
+{
+  "question_id": "VOCAB_PERPLEXED",
+  "type": "vocabulary",
+  "difficulty": 5,
+  "question": "Perplexed means:",
+  "options": {"A": "Confused", "B": "Excited", "C": "Calm"},
+  "correct": "A",
+  "hint": "A perplexing problem makes someone puzzled."
+},
+{
+  "question_id": "VOCAB_TRANSIENT",
+  "type": "vocabulary",
+  "difficulty": 5,
+  "question": "Transient means:",
+  "options": {"A": "Permanent", "B": "Temporary", "C": "Unusual"},
+  "correct": "B",
+  "hint": "A transient condition does not last long."
+}
+  ]
+}

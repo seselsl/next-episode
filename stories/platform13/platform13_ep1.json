@@ -1,0 +1,49 @@
+{
+  "episode_id": "platform13_ep1",
+  "title": "The Impossible Ticket",
+  "world": "platform13",
+  "season": 1,
+  "trial_scene_count": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S1",
+      "message": "PLATFORM 13\nWhile waiting for your train, you notice an old ticket protruding from beneath a station bench.\nPassenger:\n[YOUR NAME]\nDeparture:\nPlatform 13\n7:13 PM\nThe station map shows Platforms 1-12.\nNo Platform 13.\nWritten on the back:\n\"Come alone.\"\n",
+      "question_id": "P13-E1-CHOICE",
+      "on_success": "The ticket feels warm. New writing appears:\nLook between Platforms 8 and 9 tomorrow at 7:13 PM.",
+      "on_failure": "The ticket waits beneath the station lights."
+    },
+    {
+      "scene_id": "P13-E1-S2",
+      "message": "The next evening, you return.\nPlatforms 8 and 9 are crowded.\nNobody seems interested in you.\nThen you notice something strange.\nA narrow staircase appears between Platforms 8 and 9.\nA porter blocks the gate and holds up a pattern card.",
+      "question_id": "MP_LETTER_001",
+      "on_success": "The porter unlocks the gate.\nAt last. Someone who can see.",
+      "on_failure": "The porter turns the pattern card towards you."
+    },
+    {
+      "scene_id": "P13-E1-S3",
+      "message": "Beyond the staircase is a silver train hidden in fog.\nNo engine noise.\nNo passengers.\nA locked compartment displays a railway calculation.",
+      "question_id": "MATH_SPEED_001",
+      "on_success": "The lock clicks open.\nInside the compartment hangs a photograph of you beside the same train.",
+      "on_failure": "The compartment lock remains closed."
+    },
+    {
+      "scene_id": "P13-E1-S4",
+      "message": "Behind the photograph, three doors guard the carriage.\nA note asks you to identify the only safe route.",
+      "question_id": "LOGIC_TIME_001",
+      "on_success": "The safe door slides open.\nAn old newspaper falls to the floor.",
+      "on_failure": "The doors reset and wait for another answer."
+    },
+    {
+      "scene_id": "P13-E1-S5",
+      "message": "A voice behind the safe door speaks in warning.\nFuture You uses a word you must understand before the train can leave.",
+      "question_id": "VOCAB_APPREHENSIVE_001",
+      "on_success": "Future You nods.\nWords matter on Platform 13.",
+      "on_failure": "Future You watches the newspaper unfold."
+    },
+    {
+      "scene_id": "P13-E1-S6",
+      "message": "FRONT PAGE\nLOCAL TRAVELLER SAVES PLATFORM 13\nThe newspaper contains your photograph and events that have not happened yet.\nYou turn around.\nThe speaker is you, twenty years older.\nYou finally made it.\nEND OF EPISODE 1",
+      "reveal": true
+    }
+  ]
+}

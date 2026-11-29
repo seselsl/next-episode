@@ -1,1 +1,439 @@
-# next-episode
+Next Episode - Bootstrap Agent
+
+You are a senior Python architect.
+
+Build an MVP called Next Episode.
+
+Objective
+
+Create an SMS-based interactive adventure platform.
+
+The first story is:
+
+Plain Text
+Platform 13
+Episode 1: The Impossible Ticket
+
+Users receive story messages by SMS.
+
+Users reply with answers.
+
+Correct answers unlock the next scene immediately.
+
+Players have two opportunities per question. The first wrong answer returns a
+hint and the same question immediately. A second wrong answer reveals the
+correct answer and continues the story. Story-choice scenes accept every valid
+choice and all paths converge.
+
+The platform must support future stories and episodes.
+
+Tech Stack
+Plain Text
+Python 3.13
+ 
+Flask
+ 
+SQLAlchemy
+ 
+SQLite (initially)
+ 
+Twilio
+ 
+Bootstrap 5
+ 
+APScheduler
+ 
+Pytest
+Architecture
+
+Use:
+
+Plain Text
+Story Definition
+→ JSON Files
+ 
+Player Progress
+→ Database
+Repository Structure
+Plain Text
+next-episode/
+ 
+├── app/
+│ ├── api/
+│ ├── services/
+│ ├── models/
+│ ├── webhooks/
+│ ├── scheduler/
+│ └── templates/
+│
+├── stories/
+│ └── platform13/
+│ └── episode1.json
+│
+├── migrations/
+│
+├── tests/
+│
+├── config.py
+│
+├── app.py
+│
+└── requirements.txt
+ 
+Database
+
+Create:
+
+Adventure
+Python
+id
+ 
+phone_number
+ 
+episode_id
+ 
+current_scene_id
+ 
+status
+ 
+mistakes
+ 
+next_available_at
+ 
+started_at
+ 
+completed_at
+Adventure Status
+Plain Text
+ACTIVE
+ 
+PAYWALL
+ 
+COMPLETED
+ 
+Story Format
+
+Create:
+
+JSON
+{
+"episode_id": "platform13_ep1",
+"title": "The Impossible Ticket",
+"trial_scene_count": 2,
+"scenes": [
+{
+"scene_id": "P13-E1-S1",
+"message": "Story text",
+"question_id": "P13-E1-Q1",
+"on_success": "Success",
+"on_failure": "Failure"
+}
+]
+}
+Questions are stored in `stories/platform13/questions.json`, keyed by
+`question_id`. Every question has a category, difficulty, question text,
+options and hint. Platform 13 Season 1 contains Episodes 1-5, with six scenes
+per episode: story choice, pattern puzzle, advanced maths, logic, vocabulary,
+and story reveal.
+
+After the configured trial scenes, the adventure pauses at a paywall. Replying
+`BUY` creates a Stripe Checkout session; a verified paid webhook unlocks the
+next scene. The checkout success redirect alone does not unlock content.
+
+Scenes progress in the order they appear in the `scenes` array. Puzzle scenes
+declare a `question_type` and `difficulty`; the engine randomizes a question
+without repeating one the player has already used. Story choices use a fixed
+`question_id`. A reveal scene has no question and completes the episode.
+
+Services
+
+Create:
+
+StoryService
+
+Methods:
+
+Python
+load_episode()
+ 
+get_scene()
+ 
+get_next_scene()
+
+QuestionService
+
+Methods:
+
+Python
+load_question()
+ 
+validate_answer()
+AdventureService
+
+Methods:
+
+Python
+create_adventure()
+ 
+load_active_adventure()
+ 
+process_answer()
+ 
+load_next_scene()
+ 
+complete_adventure()
+SmsService
+
+Methods:
+
+Python
+send_sms()
+ 
+send_scene()
+ 
+send_transition()
+PaymentService
+
+Methods:
+
+Python
+create_checkout_session()
+Twilio Webhook
+
+Endpoint:
+
+Plain Text
+POST /twilio/reply
+
+Input:
+
+Plain Text
+A
+B
+C
+GO
+NEXT
+
+Flow:
+
+Plain Text
+Find Adventure
+↓
+Load Current Scene
+↓
+Check Answer
+↓
+Correct?
+YES → Next Scene
+NO → Hint + Retry
+Hint Flow
+
+Correct Answer:
+
+Plain Text
+Send next scene immediately
+
+Wrong Answer:
+
+Plain Text
+First wrong answer: send hint + same question, then retry immediately.
+
+Second wrong answer: send the correct answer + story continuation, then move
+to the next scene.
+
+There are no penalties, locks or RESUME waits.
+
+Scheduler
+
+Run every minute.
+
+Check:
+
+Python
+Adventure.status == ACTIVE
+and
+next_available_at <= now
+
+If true:
+
+Python
+Set next_available_at = null
+ 
+Send question only
+
+The reminder deliberately excludes story text and hints.
+Admin UI
+
+Route:
+
+Plain Text
+/admin/adventures
+
+Display:
+
+Plain Text
+Phone
+ 
+Episode
+ 
+Current Scene
+ 
+Mistakes
+ 
+Status
+Platform 13 Season 1
+
+Episodes 1-5 each contain six scenes and use the shared question bank.
+
+The five episodes are stored as `platform13_ep1.json` through
+`platform13_ep5.json`.
+
+For Season 2 or another world, add a story folder under `stories/` containing
+its own `questions.json` and episode JSON files. `StoryService` discovers the
+episodes and binds each episode to the question bank in the same folder, so
+the API and adventure engine do not require code changes for new worlds.
+
+Tests
+
+Create tests for:
+
+Story Loading
+Plain Text
+JSON parsing
+ 
+Missing scene
+ 
+Invalid structure
+Answer Validation
+Plain Text
+Correct answer
+ 
+Wrong answer
+ 
+Invalid answer
+Answer Flow
+Plain Text
+Hint on first wrong answer
+ 
+Immediate retry
+ 
+Continuation after second wrong answer
+ 
+Question-only reminder after 10 minutes
+Twilio Webhook
+Plain Text
+Valid reply
+ 
+Unknown phone number
+ 
+Completed story
+API Routes
+Plain Text
+POST /api/adventures/start
+ 
+GET /api/adventures/{id}
+ 
+GET /api/episodes
+ 
+GET /api/episodes/{episode_id}
+ 
+GET /api/episodes/{episode_id}/scenes/{scene_id}
+ 
+GET /episodes/{scene_id} (scene shortcut)
+ 
+GET /api/metrics
+ 
+POST /twilio/reply
+ 
+GET /health
+Definition Of Done
+
+A user can:
+
+Plain Text
+Start Adventure
+↓
+Receive Scene 1
+↓
+Reply A/B/C
+↓
+Progress Through 5 Scenes
+↓
+Receive Episode Complete
+
+Wrong answer behavior:
+
+Plain Text
+Hint sent
+↓
+Immediate retry
+↓
+Second miss reveals answer and continues
+
+Generate all code, models, migrations, tests, configuration, and project structure required to run locally.
+
+## Run Locally
+
+```powershell
+uv venv .venv --python 3.15
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+copy .env.example .env
+.\.venv\Scripts\python.exe app.py
+```
+
+The app will run at `http://127.0.0.1:5000`.
+
+- Quick start page: `GET /`
+- Health: `GET /health`
+- Admin: `GET /admin/adventures`
+- Start an adventure: `POST /api/adventures/start`
+- Twilio reply webhook: `POST /twilio/reply`
+- Twilio delivery status webhook: `POST /twilio/status`
+- Stripe webhook: `POST /stripe/webhook`
+- Inbound SMS echo test: `POST /twilio/inbound`
+
+For inbound SMS testing, configure your Twilio number's "A message comes in"
+webhook to `https://<public-host>/twilio/inbound` using `POST`. Twilio cannot
+reach a local `127.0.0.1` address; use a public deployment or HTTPS tunnel.
+The route logs the incoming message in the Flask console and responds with
+TwiML containing an acknowledgment.
+
+To send an opt-in real SMS integration test, set `TWILIO_TEST_TO_NUMBER` in
+your private `.env` using E.164 format, then run:
+
+```powershell
+$env:RUN_TWILIO_SMS_INTEGRATION = "1"
+.\.venv\Scripts\python.exe -m pytest tests\test_twilio_integration.py -q
+$env:RUN_TWILIO_SMS_INTEGRATION = $null
+```
+
+This sends a billable SMS. The test is skipped by default.
+
+For final delivery tracking, set `TWILIO_STATUS_CALLBACK_URL` to the public
+HTTPS URL of `/twilio/status` and keep `TWILIO_AUTH_TOKEN` configured. The app
+verifies Twilio callback signatures and records queued/delivered/failed states.
+
+Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+`STRIPE_PRICE_ID`, and `PUBLIC_BASE_URL` in the private `.env`. Configure the
+Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
+`checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+Season 1
+
+The Mystery of Traveller 4517
+
+Season 2
+
+The Memory Thief
+
+Season 3
+
+The Twelve Hidden Platforms
+
+Season 4
+
+The Archivist's War
+
+Season 5
+
+The Final Departure

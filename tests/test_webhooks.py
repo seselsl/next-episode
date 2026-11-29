@@ -1,0 +1,430 @@
+from app.models.adventure import AdventureStatus
+from app.services.adventure_service import AdventureService
+
+
+def test_health(client):
+    assert client.get("/health").get_json() == {"status": "ok"}
+
+
+def test_twilio_status_callback_updates_delivery(client, app, monkeypatch):
+    from app.extensions import db
+    from app.models.adventure import SmsDelivery
+
+    with app.app_context():
+        db.session.add(
+            SmsDelivery(
+                twilio_sid="SM123",
+                phone_number="+447700900123",
+                status="queued",
+            )
+        )
+        db.session.commit()
+    app.config.update(
+        TWILIO_AUTH_TOKEN="auth-token",
+        TWILIO_STATUS_CALLBACK_URL="https://example.test/twilio/status",
+    )
+    monkeypatch.setattr(
+        "app.webhooks.twilio.RequestValidator.validate",
+        lambda self, url, params, signature: True,
+    )
+
+    response = client.post(
+        "/twilio/status",
+        data={
+            "MessageSid": "SM123",
+            "MessageStatus": "undelivered",
+            "ErrorCode": "30003",
+            "ErrorMessage": "Unreachable destination",
+        },
+        headers={"X-Twilio-Signature": "valid"},
+    )
+
+    assert response.status_code == 200
+    with app.app_context():
+        delivery = SmsDelivery.query.filter_by(twilio_sid="SM123").one()
+        assert delivery.status == "undelivered"
+        assert delivery.error_code == 30003
+
+
+def test_home_renders_quick_start_form(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert b"Start my adventure" in response.data
+    assert b'name="name"' in response.data
+    assert b'name="phone_number"' in response.data
+
+
+def test_quick_start_creates_personalized_adventure(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: (
+            sent.append((phone_number, body))
+            or type("Message", (), {"sid": "SM123", "status": "queued"})()
+        ),
+    )
+
+    response = client.post(
+        "/start",
+        data={"name": "Alex Smith", "phone_number": "+44 7700 900123"},
+    )
+
+    assert response.status_code == 302
+    assert sent[0][0] == "+447700900123"
+    assert "Passenger:\nAlex Smith" in sent[0][1]
+
+    follow_up = client.get(response.headers["Location"])
+    assert b"Twilio accepted the Platform 13 opening message" in follow_up.data
+
+
+def test_quick_start_reports_skipped_twilio_delivery(client):
+    client.application.config["TWILIO_SMS_TEST_MODE"] = False
+    response = client.post(
+        "/start",
+        data={"name": "Alex", "phone_number": "+447700900123"},
+        follow_redirects=True,
+    )
+
+    assert b"Twilio SMS is not configured" in response.data
+
+
+def test_quick_start_reports_active_adventure_reuse(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: type(
+            "Message", (), {"sid": "SM123", "status": "queued"}
+        )(),
+    )
+    form = {"name": "Alex", "phone_number": "+447700900123"}
+    client.post("/start", data=form)
+
+    response = client.post("/start", data=form, follow_redirects=True)
+
+    assert b"already have an active adventure" in response.data
+
+
+def test_quick_start_twilio_rejection_does_not_leave_active_adventure(
+    client, monkeypatch
+):
+    from twilio.base.exceptions import TwilioRestException
+
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: (_ for _ in ()).throw(
+            TwilioRestException(400, "https://example.invalid", "rejected", 21614)
+        ),
+    )
+
+    response = client.post(
+        "/start",
+        data={"name": "Alex", "phone_number": "+447700900123"},
+        follow_redirects=True,
+    )
+
+    assert b"Twilio could not send" in response.data
+    with client.application.app_context():
+        assert db.session.query(Adventure).count() == 0
+
+
+def test_quick_start_rejects_invalid_phone(client):
+    response = client.post(
+        "/start",
+        data={"name": "Alex", "phone_number": "07700"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"valid mobile number" in response.data
+
+
+def test_list_episodes_returns_every_scene_message_and_outcome(client):
+    response = client.get("/api/episodes")
+
+    assert response.status_code == 200
+    episodes = response.get_json()["episodes"]
+    assert [episode["episode_id"] for episode in episodes] == [
+        "platform13_ep1",
+        "platform13_ep2",
+        "platform13_ep3",
+        "platform13_ep4",
+        "platform13_ep5",
+    ]
+    assert all(episode["scenes"] for episode in episodes)
+    first_scene = episodes[0]["scenes"][0]
+    assert first_scene["scene_id"] == "P13-E1-S1"
+    assert first_scene["message"].startswith("PLATFORM 13")
+    assert first_scene["correct_answer"] is None
+    assert first_scene["correct_message"].startswith("The ticket feels warm")
+    assert first_scene["wrong_message"] is None
+
+
+def test_get_episode_scene_returns_message_and_outcomes(client):
+    response = client.get("/api/episodes/platform13_ep1/scenes/P13-E1-S2")
+
+    assert response.status_code == 200
+    scene = response.get_json()
+    assert scene["scene_id"] == "P13-E1-S2"
+    assert scene["randomized"] is False
+    assert scene["question_id"] == "MP_LETTER_001"
+    assert scene["correct_answer"]["key"] == "C"
+    assert "on success" not in scene
+    assert scene["correct_message"].startswith("The porter unlocks")
+    assert scene["wrong_message"].startswith("The porter turns")
+
+
+def test_get_episode_scene_by_scene_id_without_api_prefix(client):
+    response = client.get("/episodes/P13-E1-S1")
+
+    assert response.status_code == 200
+    scene = response.get_json()
+    assert scene["episode_id"] == "platform13_ep1"
+    assert scene["scene_id"] == "P13-E1-S1"
+    assert scene["message"].startswith("PLATFORM 13")
+    assert scene["correct_answer"] is None
+    assert scene["correct_message"]
+    assert scene["wrong_message"] is None
+
+
+def test_get_episode_scene_returns_not_found(client):
+    response = client.get("/api/episodes/platform13_ep1/scenes/missing")
+
+    assert response.status_code == 404
+    assert "missing" in response.get_json()["error"]
+
+
+def test_start_and_get_adventure(client):
+    response = client.post("/api/adventures/start", json={"phone_number": "+15550000010"})
+    assert response.status_code == 201
+    adventure_id = response.get_json()["id"]
+    get_response = client.get(f"/api/adventures/{adventure_id}")
+    assert get_response.status_code == 200
+    assert get_response.get_json()["episode_id"] == "platform13_ep1"
+
+
+def test_start_adventure_sends_episode_one_scene_one_message(client, monkeypatch):
+    from app.services.story_service import StoryService
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append((phone_number, body)),
+    )
+    phone_number = "+15550000019"
+
+    response = client.post(
+        "/api/adventures/start",
+        json={"phone_number": phone_number, "episode_id": "platform13_ep1"},
+    )
+
+    first_scene = StoryService().get_first_scene("platform13_ep1")
+    assert response.status_code == 201
+    assert len(sent) == 1
+    assert sent[0][0] == phone_number
+    assert sent[0][1].startswith(first_scene["message"])
+    assert "Reply A/B/C" in sent[0][1]
+
+
+def test_start_requires_phone(client):
+    response = client.post("/api/adventures/start", json={})
+    assert response.status_code == 400
+
+
+def test_twilio_inbound_logs_and_replies_with_twiml(client, caplog):
+    with caplog.at_level("INFO"):
+        response = client.post(
+            "/twilio/inbound",
+            data={"From": "+15550000017", "Body": "Hello Platform 13"},
+        )
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/xml"
+    assert "Thanks for your message: Hello Platform 13" in response.get_data(as_text=True)
+    assert "Hello Platform 13" in caplog.text
+
+
+def test_twilio_valid_reply(client, app):
+    client.post("/api/adventures/start", json={"phone_number": "+15550000011"})
+    response = client.post("/twilio/reply", data={"From": "+15550000011", "Body": "A"})
+    assert response.status_code == 200
+    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+
+
+def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append((phone_number, body)),
+    )
+    client.post("/api/adventures/start", json={"phone_number": "+15550000013"})
+    sent.clear()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000013", "Body": "A"},
+    )
+
+    assert response.status_code == 200
+    assert len(sent) == 1
+    assert "The ticket feels warm." in sent[0][1]
+    assert "The next evening" in sent[0][1]
+
+
+def test_twilio_unknown_phone(client):
+    response = client.post("/twilio/reply", data={"From": "+15550009999", "Body": "A"})
+    assert response.status_code == 404
+
+
+def test_twilio_wrong_answer_returns_retry(client):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    client.post("/api/adventures/start", json={"phone_number": "+15550000012"})
+    client.post("/twilio/reply", data={"From": "+15550000012", "Body": "A"})
+    with client.application.app_context():
+        adventure = Adventure.query.filter_by(phone_number="+15550000012").one()
+        question = AdventureService().load_current_question(adventure)
+        wrong = next(
+            key for key in question["options"] if key != question["correct"]
+        )
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000012", "Body": wrong},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["answer_result"] == "retry"
+    assert response.get_json()["status"] == AdventureStatus.ACTIVE
+
+
+def test_buy_sends_checkout_url(client, app, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    sent = []
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000018"})
+    adventure_id = start.get_json()["id"]
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.status = AdventureStatus.PAYWALL
+        adventure.current_scene_id = "P13-E1-S2"
+        db.session.commit()
+
+    monkeypatch.setattr(
+        "app.webhooks.twilio.PaymentService.create_checkout_session",
+        lambda self, adventure: SimpleNamespace(url="https://checkout.example/session"),
+    )
+    monkeypatch.setattr(
+        "app.webhooks.twilio.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append((phone_number, body)),
+    )
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000018", "Body": "BUY"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["checkout_url"] == "https://checkout.example/session"
+    assert sent == [
+        (
+            "+15550000018",
+            "Complete your Episode 1 purchase: https://checkout.example/session",
+        )
+    ]
+
+
+def test_buy_reports_missing_stripe_configuration(client, app):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000021"})
+    adventure_id = start.get_json()["id"]
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.status = AdventureStatus.PAYWALL
+        adventure.current_scene_id = "P13-E1-S2"
+        db.session.commit()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000021", "Body": "BUY"},
+    )
+
+    assert response.status_code == 503
+    assert "STRIPE_PRICE_ID" in response.get_json()["error"]
+
+
+def test_resume_reply_is_not_a_question_in_new_flow(client, app):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000015"})
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000015", "Body": " resume "},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "INVALID"
+
+
+def test_other_reply_does_not_clear_penalty(client, app):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000016"})
+    adventure_id = start.get_json()["id"]
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000016", "Body": "A"},
+    )
+
+    assert response.get_json()["answer_result"] == "correct"
+
+
+def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    start = client.post("/api/adventures/start", json={"phone_number": "+15550000014"})
+    adventure_id = start.get_json()["id"]
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.current_scene_id = "P13-E1-S5"
+        adventure.purchased = True
+        scene = AdventureService().story_service.get_scene(
+            adventure.episode_id, adventure.current_scene_id
+        )
+        question = AdventureService().select_scene_question(adventure, scene)
+        db.session.commit()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000014", "Body": question["correct"]},
+    )
+
+    assert response.get_json()["status"] == AdventureStatus.COMPLETED
+    assert "FRONT PAGE" in sent[-1]
+
+
+def test_metrics_expose_plan_success_rates(client):
+    response = client.get("/api/metrics")
+
+    assert response.status_code == 200
+    metrics = response.get_json()
+    assert {
+        "episode_completion_rate",
+        "question_completion_rate",
+        "hint_usage_rate",
+        "season_completion_rate",
+        "purchase_conversion_rate",
+    }.issubset(metrics)
