@@ -6,14 +6,14 @@
   "scenes": [
     {
       "scene_id": "P13-E5-S1",
-      "message": "FINAL DEPARTURE\nThe silver train waits beneath Platform 13's silent clock.\nFuture You, the conductor and every missing traveller wait for your first move.",
+      "message": "FINAL DEPARTURE\n\nThe silver train waits beneath Platform 13's silent clock.\n\nFuture You, the conductor and every missing traveller wait for your first move.",
       "question_id": "P13-E5-CHOICE",
       "on_success": "Every possible route leads to the same departure board.",
       "on_failure": "The platform clock waits."
     },
     {
       "scene_id": "P13-E5-S2",
-      "message": "The final departure board has one incomplete sequence.\nSolve it before the clock advances.",
+      "message": "The final departure board has one incomplete sequence.\n\nSolve it before the clock advances.",
       "question_id": "MP_JOURNEY_001",
       "on_success": "The departure board reveals a single ticket number: 4517.",
       "on_failure": "The clock hands stop at 7:12."
@@ -22,12 +22,12 @@
       "scene_id": "P13-E5-S3",
       "message": "Ticket 4517 must be balanced between the stolen memories and the remaining journeys.",
       "question_id": "MATH_FARE_002",
-      "on_success": "The train doors unlock.\nEvery stolen memory is accounted for.",
+      "on_success": "The train doors unlock.\n\nEvery stolen memory is accounted for.",
       "on_failure": "The ledger returns to its previous total."
     },
     {
       "scene_id": "P13-E5-S4",
-      "message": "Before the final departure, the conductor reveals the last passenger manifest.\nOne seat assignment is impossible.\nFind the contradiction and the final boarding sequence will be unlocked.",
+      "message": "Before the final departure, the conductor reveals the last passenger manifest.\n\nOne seat assignment is impossible.\n\nFind the contradiction and the final boarding sequence will be unlocked.",
       "question_id": "LOGIC_PASSENGER_001",
       "on_success": "The conductor steps away from the controls.",
       "on_failure": "The contradictory route resets."
@@ -36,12 +36,12 @@
       "scene_id": "P13-E5-S5",
       "message": "The conductor announces that the final departure cannot be prevented unless the warning is understood.",
       "question_id": "VOCAB_INEVITABLE_001",
-      "on_success": "You write one sentence on the departure board.\nTHE STATION BELONGS TO THE TRAVELLERS.",
+      "on_success": "You write one sentence on the departure board.\n\nTHE STATION BELONGS TO THE TRAVELLERS.",
       "on_failure": "The conductor waits for the final answer."
     },
     {
       "scene_id": "P13-E5-S6",
-      "message": "The clock reaches 7:13 PM.\n\nThe station falls silent.\n\nFor a moment, nothing happens.\n\nThen lights begin appearing across the departure board.\nOne by one.\nHundreds of missing journeys return.\n\nThe conductor opens the ledger.\nEvery missing name reappears.\nEvery stolen record is restored.\n\nAcross Platform 13, travellers begin recognising one another.\nConversations resume.\nForgotten reunions finally happen.\n\nTraveller 4517's final ticket rises into the air.\nThe silver train answers with a long whistle.\n\nFuture You smiles.\n\n\"You found the truth,\" they say.\n\nThe outline of their body begins to fade.\n\n\"And this time, you remembered.\"\n\nYou try to ask what happens next.\n\nFuture You simply places your old ticket into your hand.\n\n\"You'll need this.\"\n\nA moment later, they are gone.\n\nThe station clock begins moving again.\n\n7:14 PM.\n\nFor the first time since you arrived, Platform 13 feels alive.\n\nThe conductor closes the ledger and tips their hat.\n\n\"You saved tomorrow's departures,\" they say.\n\nThe silver train slowly pulls away.\n\nThe platform grows quiet.\n\nYou look down at the old ticket.\n\nThe paper feels warm.\n\nNew words begin appearing.\n\nMEMORY MISSING.\nREPORT TO PLATFORM 13.\n\nYou blink.\n\nThe message wasn't there before.\n\nThe conductor's smile disappears.\n\nThey take a step forward.\n\n\"No.\"\n\nThey read the ticket again.\n\n\"That warning hasn't appeared for years.\"\n\nA cold wind passes through the station.\n\nSeveral lanterns suddenly go dark.\n\nThe conductor stares towards the tunnel leading to Blackwood Station.\n\n\"It can't be happening again.\"\n\nFrom somewhere deep inside the darkness, a train whistle sounds.\n\nNot the silver train.\n\nA different train.\n\nOne that is not on any timetable.\n\nThe ticket grows hotter.\n\nThe final words appear.\n\nMEMORY EXTRACTION DETECTED.\n\nAnd then the ink stops.\n\nThe conductor looks at you.\n\n\"If that message is real,\" they whisper,\n\"someone has started stealing memories again.\"\n\nEND OF SEASON 1",
+      "message": "The clock reaches 7:13 PM.\n\nThe station falls silent.\n\nFor a moment, nothing happens.\n\nThen lights begin appearing across the departure board.\n\nOne by one.\n\nHundreds of missing journeys return.\n\n\n\nThe conductor opens the ledger.\n\nEvery missing name reappears.\n\nEvery stolen record is restored.\n\n\n\nAcross Platform 13, travellers begin recognising one another.\n\nConversations resume.\n\nForgotten reunions finally happen.\n\n\n\nTraveller 4517's final ticket rises into the air.\n\nThe silver train answers with a long whistle.\n\n\n\nFuture You smiles.\n\n\n\n\"You found the truth,\" they say.\n\n\n\nThe outline of their body begins to fade.\n\n\n\n\"And this time, you remembered.\"\n\n\n\nYou try to ask what happens next.\n\n\n\nFuture You simply places your old ticket into your hand.\n\n\n\n\"You'll need this.\"\n\n\n\nA moment later, they are gone.\n\n\n\nThe station clock begins moving again.\n\n\n\n7:14 PM.\n\n\n\nFor the first time since you arrived, Platform 13 feels alive.\n\n\n\nThe conductor closes the ledger and tips their hat.\n\n\n\n\"You saved tomorrow's departures,\" they say.\n\n\n\nThe silver train slowly pulls away.\n\n\n\nThe platform grows quiet.\n\n\n\nYou look down at the old ticket.\n\n\n\nThe paper feels warm.\n\n\n\nNew words begin appearing.\n\n\n\nMEMORY MISSING.\n\nREPORT TO PLATFORM 13.\n\n\n\nYou blink.\n\n\n\nThe message wasn't there before.\n\n\n\nThe conductor's smile disappears.\n\n\n\nThey take a step forward.\n\n\n\n\"No.\"\n\n\n\nThey read the ticket again.\n\n\n\n\"That warning hasn't appeared for years.\"\n\n\n\nA cold wind passes through the station.\n\n\n\nSeveral lanterns suddenly go dark.\n\n\n\nThe conductor stares towards the tunnel leading to Blackwood Station.\n\n\n\n\"It can't be happening again.\"\n\n\n\nFrom somewhere deep inside the darkness, a train whistle sounds.\n\n\n\nNot the silver train.\n\n\n\nA different train.\n\n\n\nOne that is not on any timetable.\n\n\n\nThe ticket grows hotter.\n\n\n\nThe final words appear.\n\n\n\nMEMORY EXTRACTION DETECTED.\n\n\n\nAnd then the ink stops.\n\n\n\nThe conductor looks at you.\n\n\n\n\"If that message is real,\" they whisper,\n\n\"someone has started stealing memories again.\"\n\n\n\nEND OF SEASON 1",
       "reveal": true
     }
   ]
