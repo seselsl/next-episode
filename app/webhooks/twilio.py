@@ -106,6 +106,7 @@ def message_status():
     return jsonify(status="recorded"), 200
 
 
+@twilio_bp.post("/sms")
 @twilio_bp.post("/twilio/reply")
 def reply():
     phone_number = request.values.get("From")

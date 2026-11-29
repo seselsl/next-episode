@@ -388,6 +388,7 @@ The app will run at `http://127.0.0.1:5000`.
 - Admin: `GET /admin/adventures`
 - Start an adventure: `POST /api/adventures/start`
 - Twilio reply webhook: `POST /twilio/reply`
+- Twilio-compatible reply alias: `POST /sms`
 - Twilio delivery status webhook: `POST /twilio/status`
 - Stripe webhook: `POST /stripe/webhook`
 - Inbound SMS echo test: `POST /twilio/inbound`

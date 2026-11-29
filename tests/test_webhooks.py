@@ -358,6 +358,21 @@ def test_twilio_valid_reply(client, app):
     assert response.get_json()["current_scene_id"] == "P13-E1-S2"
 
 
+def test_sms_alias_receives_twilio_reply(client):
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000024", "sms_consent": True},
+    )
+
+    response = client.post(
+        "/sms",
+        data={"From": "+15550000024", "Body": "A"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+
+
 def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monkeypatch):
     sent = []
     monkeypatch.setattr(
