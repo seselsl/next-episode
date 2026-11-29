@@ -6,16 +6,16 @@
   "scenes": [
     {
       "scene_id": "P13-E2-S1",
-      "message": "PLATFORM 13\n\nThe older version of you slowly folds the newspaper.\n\n\"You finally made it,\" they say.\n\nFor a moment neither of you speaks.\n\nThen they slide a brass token across the table.\n\nOne side reads:\n\nTRAVELLER 4517\n\nThe other side reads:\n\nDO NOT EXIT AT BLACKWOOD STATION\n\nYou ask:\n\n\"Why?\"\n\nFuture You looks away.",
+      "message": "PLATFORM 13\nThe older version of you slowly folds the newspaper.\n\"You finally made it,\" they say.\nFor a moment neither of you speaks.\nThen they slide a brass token across the table.\nOne side reads:\nTRAVELLER 4517\nThe other side reads:\nDO NOT EXIT AT BLACKWOOD STATION\nYou ask:\n\"Why?\"\nFuture You looks away.",
       "question_id": "P13-E2-CHOICE",
-      "on_success": "Future you nods slightly.\n\nThe token matters more than you realise.\n\nYou study it closely.\n\nThe engraving reveals a hidden message.\n\nYou trace the letters with your finger.\n\nA faint engraving begins to glow on the token.",
+      "on_success": "Future you nods slightly.\nThe token matters more than you realise.\nYou study it closely.\nThe engraving reveals a hidden message.\nYou trace the letters with your finger.\nA faint engraving begins to glow on the token.",
       "on_failure": "Future You keeps the token within reach."
     },
     {
       "scene_id": "P13-E2-S2",
-      "message": "The token opens and reveals a railway record card.\n\nNumbers and letters around its edge form a pattern.",
+      "message": "The token opens and reveals a railway record card.\nNumbers and letters around its edge form a pattern.",
       "question_id": "MP_SEQ_002",
-      "on_success": "The record card folds into a hidden map.\n\nBlackwood Station is circled.",
+      "on_success": "The record card folds into a hidden map.\nBlackwood Station is circled.",
       "on_failure": "The engraving flickers but remains unreadable."
     },
     {
@@ -27,21 +27,21 @@
     },
     {
       "scene_id": "P13-E2-S4",
-      "message": "Three altered station signs point towards the same destination.\n\nOnly careful reasoning can identify the route.",
+      "message": "Three altered station signs point towards the same destination.\nOnly careful reasoning can identify the route.",
       "question_id": "LOGIC_DOOR_001",
-      "on_success": "Future You studies the signs.\n\n\"Good. Never trust the obvious route.\"\n\nThe map redraws itself.\n\nA glowing path now leads towards Blackwood Station.",
+      "on_success": "Future You studies the signs.\n\"Good. Never trust the obvious route.\"\nThe map redraws itself.\nA glowing path now leads towards Blackwood Station.",
       "on_failure": "The signs blink out in sequence."
     },
     {
       "scene_id": "P13-E2-S5",
       "message": "Future You sees figures waiting on the second train and chooses their words carefully.",
       "question_id": "VOCAB_RELUCTANT_001",
-      "on_success": "Future You grips the table.\n\nNEXT STOP: BLACKWOOD STATION.",
+      "on_success": "Future You grips the table.\nNEXT STOP: BLACKWOOD STATION.",
       "on_failure": "Future You looks back at the approaching train."
     },
     {
       "scene_id": "P13-E2-S6",
-      "message": "Future You grips the edge of the table.\n\n\"You should be apprehensive too.\"\n\nA station announcement echoes through both trains.\n\nNEXT STOP:\nBLACKWOOD STATION\n\nThe train begins slowing.\n\nDozens of figures stand on the platform.\n\nAs the trains pass closer, you finally see them.\n\nEvery figure has your face.\n\nEvery figure is a different age.\n\nFuture You whispers:\n\n\"I told you not to come here.\"\n\nEND OF EPISODE 2\n\n ",
+      "message": "Future You grips the edge of the table.\n\"You should be apprehensive too.\"\nA station announcement echoes through both trains.\nNEXT STOP:\nBLACKWOOD STATION\nThe train begins slowing.\nDozens of figures stand on the platform.\nAs the trains pass closer, you finally see them.\nEvery figure has your face.\nEvery figure is a different age.\nFuture You whispers:\n\"I told you not to come here.\"\nEND OF EPISODE 2\n ",
       "reveal": true
     }
   ]
