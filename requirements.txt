@@ -5,3 +5,4 @@ twilio==9.8.8
 stripe>=11,<14
 pytest==9.0.1
 python-dotenv==1.2.1
+gunicorn==21.2.0
