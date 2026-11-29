@@ -27,7 +27,7 @@
     },
     {
       "scene_id": "P13-E4-S4",
-      "message": "The restored timetable lists three future departure times.\n\nOnly one timing matches the conductor's hidden schedule.\n\nTo identify it, you must solve the station clock puzzle.",
+      "message": "The restored timetable lists three future departure times.\n\nOnly one timing matches the conductor's hidden schedule.\n\nA coded sequence appears beside the timetable.",
       "question_id": "LOGIC_LETTER_001",
       "on_success": "One route remains lit: Platform 13, 20 years ahead.",
       "on_failure": "All three routes briefly disappear."
