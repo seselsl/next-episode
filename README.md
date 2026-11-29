@@ -386,6 +386,8 @@ The app will run at `http://127.0.0.1:5000`.
 - Quick start page: `GET /`
 - Health: `GET /health`
 - Admin: `GET /admin/adventures`
+- Admin CRUD: `GET/POST /api/admin/adventures`,
+  `PATCH/DELETE /api/admin/adventures/{id}` using the `X-Admin-Key` header
 - Start an adventure: `POST /api/adventures/start`
 - Twilio reply webhook: `POST /twilio/reply`
 - Twilio-compatible reply alias: `POST /sms`
