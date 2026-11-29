@@ -1,0 +1,48 @@
+{
+  "episode_id": "platform13_ep7",
+  "title": "The Forgotten Carriage",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E2-S1",
+      "message": "THE FORGOTTEN CARRIAGE\n\nThe conductor studies the torn photograph.\n\n'If Traveller 4517 sent this passenger, there may still be hope.'\n\nThey lead you beyond the active tracks.\n\nDust-covered rails disappear into darkness.\n\nAt the end of the line sits a carriage with no number.\n\nNo record of its existence remains in the station archive.\n\nThe conductor stops.\n\n'Nobody has entered this carriage for years.'",
+      "question_id": "P13-S2-E2-CHOICE",
+      "on_success": "The carriage door unlocks with a metallic click.",
+      "on_failure": "The carriage remains silent."
+    },
+    {
+      "scene_id": "P13-S2-E2-S2",
+      "message": "Inside, every seat is covered in dust.\n\nExcept one.\n\nA notebook lies open on the table beside it.\n\nThe first page contains a sequence.\n\nSomeone was trying to leave a message.",
+      "question_id": "MP_CARRIAGE_001",
+      "on_success": "The final number reveals a compartment number hidden in the notebook.",
+      "on_failure": "The page refuses to reveal its secret."
+    },
+    {
+      "scene_id": "P13-S2-E2-S3",
+      "message": "The hidden compartment contains dozens of luggage tags.\n\nEach belongs to a different traveller.\n\nMany names have been crossed out.\n\nA maintenance record has been left behind.\n\nThe calculation could reveal when the carriage was last used.",
+      "question_id": "MATH_LUGGAGE_001",
+      "on_success": "A date appears beside several incomplete traveller records.",
+      "on_failure": "The maintenance records remain unreadable."
+    },
+    {
+      "scene_id": "P13-S2-E2-S4",
+      "message": "The dates form a pattern.\n\nEvery affected traveller entered the carriage.\n\nEvery affected traveller left with missing memories.\n\nOne final record remains.\n\nIt identifies the last known passenger to enter before the carriage was sealed.",
+      "question_id": "LOGIC_RECORD_001",
+      "on_success": "The final record unlocks and displays a familiar identifier.",
+      "on_failure": "The archive record closes."
+    },
+    {
+      "scene_id": "P13-S2-E2-S5",
+      "message": "Scratched into the carriage wall are three words.\n\nMEMORIES ARE FRAGILE.\n\nThe conductor points to the final word.\n\n'Understanding that word may explain why the memories were stolen.'",
+      "question_id": "VOCAB_FRAGILE_001",
+      "on_success": "The warning becomes fully visible.",
+      "on_failure": "The final word remains unclear."
+    },
+    {
+      "scene_id": "P13-S2-E2-S6",
+      "message": "The final record unlocks.\n\nPassenger:\nTRAVELLER 4517\n\nThe Empty Passenger stares at the name.\n\n'I've seen it before.'\n\nHidden beneath the record is a second file.\n\nACCESS RESTRICTED\n\nThe conductor forces it open.\n\nA photograph slides out.\n\nSeveral travellers stand in a queue beside the carriage.\n\nEach is holding a numbered token.\n\nAt the far end of the queue stands a figure carrying a black case.\n\nThe face has been deliberately removed from the photograph.\n\nOnly a title remains.\n\nTHE COLLECTOR\n\nThe conductor's expression hardens.\n\n'We've been chasing the wrong person.'\n\nThe Empty Passenger looks at the photograph.\n\n'I remember that case.'\n\nA new memory surfaces.\n\n'The Collector worked for someone.'\n\nEND OF EPISODE 2",
+      "reveal": true
+    }
+  ]
+}

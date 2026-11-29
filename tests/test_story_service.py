@@ -173,7 +173,7 @@ def test_episode_uses_question_bank_from_its_story_world(tmp_path):
     ).load_question("WORLD-CHOICE") == question
 
 
-def test_platform13_season_does_not_reuse_puzzle_questions():
+def test_platform13_episodes_do_not_reuse_puzzle_questions():
     service = StoryService()
     usages = {}
     for episode in service.list_episodes():
@@ -187,3 +187,53 @@ def test_platform13_season_does_not_reuse_puzzle_questions():
         if len(scenes) > 1
     }
     assert duplicates == {}
+
+
+def test_episode_six_uses_distinct_questions():
+    service = StoryService()
+    episode = service.load_episode("platform13_ep6")
+    question_ids = [
+        scene["question_id"]
+        for scene in episode["scenes"]
+        if not scene.get("reveal")
+    ]
+
+    assert question_ids == [
+        "P13-S2-E1-CHOICE",
+        "MP_MEMORY_001",
+        "MATH_ARCHIVE_001",
+        "LOGIC_CARRIAGE_001",
+        "VOCAB_ERASED_001",
+    ]
+    assert len(question_ids) == len(set(question_ids))
+    assert all(
+        service.question_service_for_episode("platform13_ep6").load_question(
+            question_id
+        )
+        for question_id in question_ids
+    )
+
+
+def test_episode_seven_uses_distinct_questions():
+    service = StoryService()
+    episode = service.load_episode("platform13_ep7")
+    question_ids = [
+        scene["question_id"]
+        for scene in episode["scenes"]
+        if not scene.get("reveal")
+    ]
+
+    assert question_ids == [
+        "P13-S2-E2-CHOICE",
+        "MP_CARRIAGE_001",
+        "MATH_LUGGAGE_001",
+        "LOGIC_RECORD_001",
+        "VOCAB_FRAGILE_001",
+    ]
+    assert len(question_ids) == len(set(question_ids))
+    assert all(
+        service.question_service_for_episode("platform13_ep7").load_question(
+            question_id
+        )
+        for question_id in question_ids
+    )

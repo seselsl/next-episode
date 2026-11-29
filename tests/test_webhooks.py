@@ -152,6 +152,8 @@ def test_list_episodes_returns_every_scene_message_and_outcome(client):
         "platform13_ep3",
         "platform13_ep4",
         "platform13_ep5",
+        "platform13_ep6",
+        "platform13_ep7",
     ]
     assert all(episode["scenes"] for episode in episodes)
     first_scene = episodes[0]["scenes"][0]

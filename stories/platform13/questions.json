@@ -1,6 +1,54 @@
 {
   "questions": [
     {
+      "question_id": "P13-S2-E2-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "How do you enter the forgotten carriage?",
+      "options": {
+        "A": "Open the door carefully",
+        "B": "Ask the conductor to lead",
+        "C": "Inspect the carriage first"
+      },
+      "hint": "Every approach leads into the carriage."
+    },
+    {
+      "question_id": "MP_CARRIAGE_001",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "3, 8, 18, 38, ?",
+      "options": {"A": "58", "B": "68", "C": "78"},
+      "correct": "C",
+      "hint": "Double each number and add two."
+    },
+    {
+      "question_id": "MATH_LUGGAGE_001",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "A carriage holds 72 luggage tags. Three quarters match incomplete traveller records. How many tags match?",
+      "options": {"A": "48", "B": "54", "C": "60"},
+      "correct": "B",
+      "hint": "Divide 72 by four, then use three of those parts."
+    },
+    {
+      "question_id": "LOGIC_RECORD_001",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "The last passenger entered after the red record but before the blue record. The order is red, passenger, blue. Which record is immediately before the passenger?",
+      "options": {"A": "Red record", "B": "Blue record", "C": "Neither"},
+      "correct": "A",
+      "hint": "Follow the stated left-to-right order."
+    },
+    {
+      "question_id": "VOCAB_FRAGILE_001",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "Fragile means:",
+      "options": {"A": "Easily damaged", "B": "Difficult to see", "C": "Impossible to move"},
+      "correct": "A",
+      "hint": "Fragile objects must be handled carefully."
+    },
+    {
       "question_id": "P13-E1-CHOICE",
       "type": "story_choice",
       "difficulty": 1,
@@ -291,6 +339,54 @@
   },
   "correct": "A",
   "hint": "Apply the service fee to the discounted price, not the original fare."
+},
+{
+  "question_id": "P13-S2-E1-CHOICE",
+  "type": "story_choice",
+  "difficulty": 1,
+  "question": "How do you respond to the passenger?",
+  "options": {
+    "A": "Ask what they remember",
+    "B": "Tell them your name",
+    "C": "Show them the ticket"
+  },
+  "hint": "Every response helps the passenger recover a memory."
+},
+{
+  "question_id": "MP_MEMORY_001",
+  "type": "mensa_pattern",
+  "difficulty": 2,
+  "question": "2, 5, 11, 23, ?",
+  "options": {"A": "35", "B": "46", "C": "47"},
+  "correct": "C",
+  "hint": "Double each number and add one."
+},
+{
+  "question_id": "MATH_ARCHIVE_001",
+  "type": "advanced_math",
+  "difficulty": 2,
+  "question": "An archive has 36 traveller records. One third are incomplete. How many records are incomplete?",
+  "options": {"A": "9", "B": "12", "C": "18"},
+  "correct": "B",
+  "hint": "Divide the total number of records into three equal groups."
+},
+{
+  "question_id": "LOGIC_CARRIAGE_001",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "Every affected traveller used Carriage 9. No unaffected traveller used Carriage 9. The passenger is affected. Which carriage did they use?",
+  "options": {"A": "Carriage 7", "B": "Carriage 8", "C": "Carriage 9"},
+  "correct": "C",
+  "hint": "Apply the rule that identifies every affected traveller."
+},
+{
+  "question_id": "VOCAB_ERASED_001",
+  "type": "vocabulary",
+  "difficulty": 2,
+  "question": "In the sentence 'The passenger's erased name could not be found,' what does erased mean?",
+  "options": {"A": "Removed", "B": "Remembered", "C": "Hidden nearby"},
+  "correct": "A",
+  "hint": "An erased mark is no longer present."
 },
 {
   "question_id": "MP_SEQ_003",

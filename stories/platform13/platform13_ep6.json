@@ -1,0 +1,48 @@
+{
+  "episode_id": "platform13_ep6",
+  "title": "The Empty Passenger",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E1-S1",
+      "message": "THE EMPTY PASSENGER\n\nThree nights have passed since the final departure.\n\nThe warning on your ticket remains unchanged.\n\nMEMORY MISSING.\nREPORT TO PLATFORM 13.\n\nAt 7:13 PM, the ticket grows warm.\n\nThe conductor is waiting.\n\nWithout speaking, they point towards a silver bench.\n\nSomeone is sitting there.\n\nNo luggage.\nNo ticket.\nNo station record.\n\nThe passenger slowly looks up.\n\n'Can you tell me who I am?'",
+      "question_id": "P13-S2-E1-CHOICE",
+      "on_success": "The passenger studies you carefully.",
+      "on_failure": "The passenger waits in silence."
+    },
+    {
+      "scene_id": "P13-S2-E1-S2",
+      "message": "The conductor searches every station record.\n\nNothing appears.\n\nNo arrival.\nNo departure.\nNo name.\n\nThe passenger reaches into their pocket.\n\nThey unfold a scrap of paper covered in numbers.\n\n'I don't know why I kept this,' they whisper.",
+      "question_id": "MP_MEMORY_001",
+      "on_success": "The final number reveals a faded ticket fragment marked SUBJECT 118.",
+      "on_failure": "The sequence slips from memory."
+    },
+    {
+      "scene_id": "P13-S2-E1-S3",
+      "message": "The fragment unlocks a damaged archive page.\n\nMost of the records have been erased.\n\nOnly one line remains.\n\nMEMORY STATUS: INCOMPLETE\n\nThen another record appears.\n\nAnd another.\n\nThe passenger wasn't the only victim.",
+      "question_id": "MATH_ARCHIVE_001",
+      "on_success": "Several incomplete traveller records become visible.",
+      "on_failure": "The archive closes again."
+    },
+    {
+      "scene_id": "P13-S2-E1-S4",
+      "message": "A hidden pattern links every altered record.\n\nEach traveller passed through the same forgotten carriage.\n\nThe conductor points towards an abandoned section of track.\n\n'That carriage was sealed years ago,' they say.\n\n'Nobody was supposed to find it again.'",
+      "question_id": "LOGIC_CARRIAGE_001",
+      "on_success": "A route appears on the station map.\nDestination: The Forgotten Carriage.",
+      "on_failure": "The route disappears."
+    },
+    {
+      "scene_id": "P13-S2-E1-S5",
+      "message": "Before leaving, the passenger notices words carved into the silver bench.\n\nMEMORIES CAN BE TAKEN.\n__________ CANNOT.\n\nOne word has been scratched away.\n\nThe conductor stares at the message.\n\n'I hoped I'd never see that warning again.'",
+      "question_id": "VOCAB_ERASED_001",
+      "on_success": "The missing word appears.\n\nMEMORIES CAN BE TAKEN.\nIDENTITIES CANNOT.",
+      "on_failure": "The warning remains incomplete."
+    },
+    {
+      "scene_id": "P13-S2-E1-S6",
+      "message": "The passenger suddenly grips their head.\n\nFragments return.\n\nA train.\nA whistle.\nA black case.\n\n'People were lined up,' they whisper.\n\n'One after another.'\n\n'The memories were being taken.'\n\nThe platform falls silent.\n\n'Who was taking them?' asks the conductor.\n\nThe passenger opens their hand.\n\nA small metal token rests in their palm.\n\nSUBJECT 118\n\nMEMORY EXTRACTION COMPLETE\n\nThe conductor freezes.\n\n'That can't be real.'\n\nThe passenger looks directly at you.\n\n'Traveller 4517 told me to find you.'\n\nThey pull a torn photograph from their pocket.\n\nTwo figures stand beside a carriage.\n\nOne is the passenger.\n\nThe other face has been scratched away.\n\nWritten on the back:\n\nFIND THE FORGOTTEN CARRIAGE.\n\nEND OF EPISODE 1",
+      "reveal": true
+    }
+  ]
+}
