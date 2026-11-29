@@ -6,10 +6,10 @@
   "scenes": [
     {
       "scene_id": "P13-E3-S1",
-      "message": "BLACKWOOD STATION\n\nDozens of versions of you wait on the platform.\n\nOne exactly your age steps forward, while Future You grabs your arm.\n\nWho do you trust?",
+      "message": "BLACKWOOD STATION\n\nDozens of versions of you stand silently on the platform.\n\nSome are older.\nSome are younger.\n\nOne appears to be exactly your age.\n\nThat version of you steps forward.\n\n\"I've been waiting for you.\"\n\nFuture You grabs your arm.\n\n\"Don't talk to them.\"",
       "question_id": "P13-E3-CHOICE",
-      "on_success": "Your double hands you a torn railway ticket.",
-      "on_failure": "The doubles wait silently for your decision."
+      "on_success": "Your double smiles.\n\n\"Good. Nobody ever trusts me at first.\"\n\nThey hand you a torn railway ticket.",
+      "on_failure": " Future You pulls you back.\n\n\"Think carefully. Every version of us wants something.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
     },
     {
       "scene_id": "P13-E3-S2",
@@ -21,7 +21,7 @@
     },
     {
       "scene_id": "P13-E3-S3",
-      "message": "An engineer's note describes a journey, a fuel total and a hidden loss.\n\nYou must complete the calculation.",
+      "message": "Your double opens Traveller 4517's notebook.\n\nMost pages have been torn out.\n\nAn engineer's note describes a journey, a fuel total and a hidden loss.\n\nYou must complete the calculation.",
       "question_type": "advanced_math",
       "difficulty": 2,
       "on_success": "One line becomes visible:\n\nMEMORIES CANNOT DISAPPEAR BY THEMSELVES.",
@@ -29,10 +29,10 @@
     },
     {
       "scene_id": "P13-E3-S4",
-      "message": "The altered journey records contain one logical contradiction.\n\nOnly one conclusion fits every surviving record.",
+      "message": "Your double opens an old engineer's notebook.\n\nA puzzle is written beside a sketch of a railway cart.",
       "question_type": "logic",
       "difficulty": 3,
-      "on_success": "The route to Journey 54 appears on the ticket.",
+      "on_success": "Your double nods.\n\n\"Journey 54. That's the one nobody talks about.\"\n\nThe notebook trembles.\n\nA folded page slips out.\n\nAcross the top, written in red ink:\n\nDO NOT REMEMBER JOURNEY 54.",
       "on_failure": "The records rearrange themselves."
     },
     {

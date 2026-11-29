@@ -118,8 +118,8 @@
       "question_id": "MATH_RATIO_001",
       "type": "advanced_math",
       "difficulty": 2,
-      "question": "72 tickets are shared. Beth has twice Alex. Chris has twice Beth. How many does Alex have?",
-      "options": {"A": "12", "B": "18", "C": "24"},
+      "question": "84 tickets are shared. Beth has twice Alex. Chris has twice Beth. How many does Alex have?",
+      "options": {"A": "12", "B": "14", "C": "10"},
       "correct": "A",
       "hint": "Write Alex's share as x, Beth's as 2x, and Chris's as 4x."
     },
@@ -163,9 +163,9 @@
       "question_id": "LOGIC_DOOR_001",
       "type": "logic",
       "difficulty": 2,
-      "question": "Three doors state: A says B is safe; B says C is safe; C says A is safe. Exactly one statement is true. Which door is safe?",
+      "question": "Three doors state: A says B is safe; B says A is not safe; C says B is safe. Exactly one statement is true. Which door is safe?",
       "options": {"A": "Door A", "B": "Door B", "C": "Door C"},
-      "correct": "B",
+      "correct": "C",
       "hint": "Test each possible safe door against the number of true statements."
     },
     {

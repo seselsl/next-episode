@@ -29,7 +29,7 @@
     },
     {
       "scene_id": "P13-E4-S4",
-      "message": "The restored timetable contains three statements, but only one route can be real.",
+      "message": "The restored timetable lists three future departure times.\n\nOnly one timing matches the conductor's hidden schedule.\n\nTo identify it, you must solve the station clock puzzle.",
       "question_type": "logic",
       "difficulty": 3,
       "on_success": "One route remains lit: Platform 13, 20 years ahead.",

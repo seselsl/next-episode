@@ -29,7 +29,7 @@
     },
     {
       "scene_id": "P13-E5-S4",
-      "message": "The conductor offers a final claim about the train, the platform and Future You.\n\nOnly one outcome is logically possible.",
+      "message": "Before the final departure, the conductor reveals the last passenger manifest.\n\nOne seat assignment is impossible.\n\nFind the contradiction and the final boarding sequence will be unlocked.",
       "question_type": "logic",
       "difficulty": 4,
       "on_success": "The conductor steps away from the controls.",
