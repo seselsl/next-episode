@@ -9,28 +9,96 @@ from app.services.story_service import StoryService
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
 
-def _scene_payload(scene):
-    question = QuestionService().load_question(scene["question_id"])
-    correct_key = question["correct"]
+def _scene_payload(scene, question_service=None):
+    question_service = question_service or QuestionService()
+    if scene.get("reveal"):
+        return {
+            "scene_id": scene["scene_id"],
+            "message": scene["message"],
+            "reveal": True,
+            "question_id": None,
+            "options": {},
+            "correct_answer": None,
+            "correct_message": None,
+            "wrong_message": None,
+        }
+    question_id = scene.get("question_id")
+    if question_id:
+        question = question_service.load_question(question_id)
+        message = SmsService.format_scene(scene, question)
+    else:
+        candidates = [
+            item
+            for item in question_service.list_questions()
+            if item["type"] == scene["question_type"]
+        ]
+        preferred = [
+            item
+            for item in candidates
+            if item["difficulty"] == scene["difficulty"]
+        ]
+        question = sorted(
+            preferred or candidates,
+            key=lambda item: item["question_id"],
+        )[0]
+        message = SmsService.format_scene(scene, question)
+    correct_key = question.get("correct") if question else None
+    available_questions = [
+        {
+            "question_id": item["question_id"],
+            "difficulty": item["difficulty"],
+            "question": item["question"],
+            "options": item["options"],
+            "correct": item.get("correct"),
+            "hint": item["hint"],
+        }
+        for item in question_service.list_questions()
+        if question
+        and (
+            item["question_id"] == question["question_id"]
+            or (
+                scene.get("question_type")
+                and item["type"] == scene["question_type"]
+            )
+        )
+    ]
     return {
         "scene_id": scene["scene_id"],
-        "message": SmsService.format_scene(scene),
-        "question_id": scene["question_id"],
-        "options": question["options"],
+        "message": message,
+        "question_id": question_id,
+        "preview_question_id": question["question_id"] if question else None,
+        "question_type": scene.get("question_type"),
+        "difficulty": scene.get("difficulty"),
+        "randomized": bool(scene.get("question_type")),
+        "options": question["options"] if question else {},
+        "available_questions": available_questions,
         "correct_answer": {
             "key": correct_key,
             "text": question["options"][correct_key],
-        },
+        } if correct_key else None,
         "correct_message": scene["on_success"],
-        "wrong_message": scene["on_failure"],
+        "wrong_message": (
+            f"{scene['on_failure']}\n\n"
+            f"Hint: {question['hint']}\n\n{SmsService.format_question(question)}"
+            if question and question["type"] != "story_choice"
+            else None
+        ),
     }
 
 
 def _episode_payload(episode):
+    question_service = StoryService().question_service_for_episode(
+        episode["episode_id"]
+    )
     return {
         "episode_id": episode["episode_id"],
         "title": episode["title"],
-        "scenes": [_scene_payload(scene) for scene in episode["scenes"]],
+        "world": episode.get("world"),
+        "season": episode.get("season"),
+        "scenes": [
+            _scene_payload(scene, question_service)
+            for scene in episode["scenes"]
+        ],
     }
 
 
@@ -63,7 +131,12 @@ def get_episode(episode_id):
                 return jsonify(
                     {
                         "episode_id": candidate["episode_id"],
-                        **_scene_payload(scene),
+                        **_scene_payload(
+                            scene,
+                            story_service.question_service_for_episode(
+                                candidate["episode_id"]
+                            ),
+                        ),
                     }
                 )
         return jsonify(error=str(episode_error)), 404
@@ -77,7 +150,77 @@ def get_episode_scene(episode_id, scene_id):
         scene = story_service.get_scene(episode_id, scene_id)
     except (FileNotFoundError, KeyError) as exc:
         return jsonify(error=str(exc)), 404
-    return jsonify(_scene_payload(scene))
+    return jsonify(
+        _scene_payload(
+            scene,
+            story_service.question_service_for_episode(episode_id),
+        )
+    )
+
+
+@api_bp.get("/metrics")
+def get_metrics():
+    from sqlalchemy import func
+
+    from app.extensions import db
+    from app.models.adventure import AdventureStatus, QuestionUsage
+
+    started = db.session.query(func.count(Adventure.id)).scalar() or 0
+    completed = (
+        db.session.query(func.count(Adventure.id))
+        .filter(Adventure.status == AdventureStatus.COMPLETED)
+        .scalar()
+        or 0
+    )
+    questions_sent = db.session.query(func.count(QuestionUsage.id)).scalar() or 0
+    questions_answered = (
+        db.session.query(func.coalesce(func.sum(Adventure.questions_answered), 0)).scalar()
+        or 0
+    )
+    hints_used = (
+        db.session.query(func.coalesce(func.sum(Adventure.hints_used), 0)).scalar() or 0
+    )
+    season_completed = (
+        db.session.query(func.count(Adventure.id))
+        .filter(
+            Adventure.episode_id == "platform13_ep5",
+            Adventure.status == AdventureStatus.COMPLETED,
+        )
+        .scalar()
+        or 0
+    )
+    purchases = (
+        db.session.query(func.count(Adventure.id))
+        .filter(Adventure.purchased.is_(True))
+        .scalar()
+        or 0
+    )
+    paywall_reached = (
+        db.session.query(func.count(Adventure.id))
+        .filter(Adventure.episode_id == "platform13_ep1")
+        .filter(
+            (Adventure.status == AdventureStatus.PAYWALL)
+            | Adventure.purchased.is_(True)
+        )
+        .scalar()
+        or 0
+    )
+
+    rate = lambda count, total: round(count / total, 4) if total else 0.0
+    return jsonify(
+        adventures_started=started,
+        episodes_completed=completed,
+        episode_completion_rate=rate(completed, started),
+        questions_sent=questions_sent,
+        questions_completed=questions_answered,
+        question_completion_rate=rate(questions_answered, questions_sent),
+        hints_used=hints_used,
+        hint_usage_rate=rate(hints_used, questions_sent),
+        seasons_completed=season_completed,
+        season_completion_rate=rate(season_completed, started),
+        purchases=purchases,
+        purchase_conversion_rate=rate(purchases, paywall_reached),
+    )
 
 
 @api_bp.post("/adventures/start")

@@ -38,6 +38,7 @@ def test_paid_checkout_unlocks_next_scene(client, app, monkeypatch):
         adventure = db.session.get(Adventure, adventure_id)
         assert adventure.status == AdventureStatus.ACTIVE
         assert adventure.current_scene_id == "P13-E1-S3"
+        assert adventure.purchased is True
 
 
 def test_unpaid_checkout_does_not_unlock(client, app, monkeypatch):

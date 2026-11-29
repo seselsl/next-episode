@@ -1,42 +1,53 @@
 {
   "episode_id": "platform13_ep1",
   "title": "The Impossible Ticket",
+  "world": "platform13",
+  "season": 1,
   "trial_scene_count": 2,
   "scenes": [
     {
       "scene_id": "P13-E1-S1",
-      "message": "🚂 PLATFORM 13\n\nWhile waiting for your train, you notice an old ticket sticking out from beneath a station bench.\n\nPassenger:\n[YOUR NAME]\n\nDeparture:\nPlatform 13\n\n7:13 PM\n\nThe station map shows Platforms 1-12.\n\nNo Platform 13.\n\nWritten on the back:\n\n\"Come alone.\"\n\nWhat do you do?\n\nA) Keep the ticket\nB) Hand it to station staff\nC) Leave it where it is\n\nReply A-C.",
-      "question_id": "P13-E1-Q1",
-      "on_success": "✅ The ticket feels strangely warm.\n\nAs you turn it over, new writing appears:\n\n\"Look between Platforms 8 and 9 tomorrow at 7:13 PM.\"",
-      "on_failure": "⚠️ The ticket feels strangely warm.\n\nSomething tells you throwing it away would be a mistake.\n\nThe next clue will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "PLATFORM 13\n\nAn old ticket is sticking out from beneath a station bench.\n\nPassenger: [YOUR NAME]\nDeparture: Platform 13\n7:13 PM\n\nThe station map has only 12 platforms.\n\nOn the back, the ticket says: Come alone.",
+      "question_id": "P13-E1-CHOICE",
+      "on_success": "The ticket feels warm. New writing appears:\n\nLook between Platforms 8 and 9 tomorrow at 7:13 PM.",
+      "on_failure": "The ticket waits beneath the station lights."
     },
     {
       "scene_id": "P13-E1-S2",
-      "message": "🚂 The next evening you return.\n\nPlatforms 8 and 9 are crowded.\n\nNobody seems interested in you.\n\nThen you notice something strange.\n\nA station report board displays:\n\nTrain A arrives at 7:05.\nTrain B arrives at 7:10.\nTrain C arrives at 7:15.\n\nA witness claims:\n\n\"I boarded Train B at 7:20.\"\n\nWhich statement cannot be true?\n\nA) Train A\nB) Train B\nC) The witness\n\nReply A-C.",
-      "question_id": "P13-E1-Q2",
-      "on_success": "✅ A hidden staircase suddenly appears between Platforms 8 and 9.\n\nAt the top stands a porter.\n\n\"Good,\" he says.\n\n\"You noticed the contradiction.\"",
-      "on_failure": "❌ The porter studies you.\n\n\"Careful. Platform 13 rewards observation.\"\n\nThe next clue will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "The next evening, a narrow staircase appears between Platforms 8 and 9.\n\nA porter blocks the gate and holds up a pattern card.",
+      "question_type": "mensa_pattern",
+      "difficulty": 1,
+      "on_success": "The porter unlocks the gate.\n\nAt last. Someone who can see.",
+      "on_failure": "The porter turns the pattern card towards you."
     },
     {
       "scene_id": "P13-E1-S3",
-      "message": "🚂 Beyond the staircase lies a silver train hidden in the fog.\n\nOne carriage door is locked.\n\nA keypad flashes:\n\n3\n8\n15\n24\n?\n\nThe porter says:\n\n\"Every traveller must open their own door.\"\n\nA) 30\nB) 35\nC) 40\n\nReply A-C.",
-      "question_id": "P13-E1-Q3",
-      "on_success": "✅ The lock clicks open.\n\nInside the compartment hangs a single photograph.",
-      "on_failure": "❌ The keypad resets.\n\n\"The train is not ready for you.\"\n\nThe next clue will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "Beyond the staircase is a silver train hidden in fog.\n\nA locked compartment displays a railway calculation.",
+      "question_type": "advanced_math",
+      "difficulty": 1,
+      "on_success": "The lock clicks open.\n\nInside the compartment hangs a photograph of you beside the same train.",
+      "on_failure": "The compartment lock remains closed."
     },
     {
       "scene_id": "P13-E1-S4",
-      "message": "📸 Behind the photograph are three carriage doors.\n\nA sign on Door A says:\n\n\"Door B is safe.\"\n\nA sign on Door B says:\n\n\"Door C is safe.\"\n\nA sign on Door C says:\n\n\"Door A is safe.\"\n\nOnly one sign tells the truth.\n\nOnly one door is safe.\n\nWhich door do you choose?\n\nA) Door A\nB) Door B\nC) Door C\n\nReply A-C.",
-      "question_id": "P13-E1-Q4",
-      "on_success": "✅ The chosen door slides open.\n\nBeyond it sits an old folded newspaper.\n\nThe date catches your eye.\n\n18 November 2047.",
-      "on_failure": "❌ The wrong door refuses to open.\n\nThe porter quietly shakes his head.\n\nThe next clue will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "Behind the photograph, three doors guard the carriage.\n\nA note asks you to identify the only safe route.",
+      "question_type": "logic",
+      "difficulty": 1,
+      "on_success": "The safe door slides open.\n\nAn old newspaper falls to the floor.",
+      "on_failure": "The doors reset and wait for another answer."
     },
     {
       "scene_id": "P13-E1-S5",
-      "message": "📰 FRONT PAGE\n\nLOCAL TRAVELLER SAVES PLATFORM 13\n\nThe newspaper contains your photograph.\n\nThe article describes events that have not happened yet.\n\nThen a voice speaks from behind you.\n\n\"You finally made it.\"\n\nYou turn around.\n\nThe speaker is you.\n\nTwenty years older.\n\nEND OF EPISODE 1\n\nReply NEXT to join the waiting list for Episode 2.",
-      "question_id": "P13-E1-Q5",
-      "on_success": "✅ Future You smiles.\n\n\"Good. You're ready to hear the warning.\"\n\nYou have joined the waiting list for Episode 2.",
-      "on_failure": "⚠️ Future You watches silently.\n\nReply NEXT when you are ready.\n\nThe next clue will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "A voice behind the safe door speaks in warning.\n\nFuture You uses a word you must understand before the train can leave.",
+      "question_type": "vocabulary",
+      "difficulty": 1,
+      "on_success": "Future You nods.\n\nWords matter on Platform 13.",
+      "on_failure": "Future You watches the newspaper unfold."
+    },
+    {
+      "scene_id": "P13-E1-S6",
+      "message": "FRONT PAGE\n\nLOCAL TRAVELLER SAVES PLATFORM 13\n\nThe newspaper contains your photograph and events that have not happened yet.\n\nYou turn around.\n\nThe speaker is you, twenty years older.\n\nYou finally made it.\n\nEND OF EPISODE 1",
+      "reveal": true
     }
   ]
 }

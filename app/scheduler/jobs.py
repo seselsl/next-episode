@@ -2,40 +2,33 @@ from datetime import datetime, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus
 from app.services.adventure_service import AdventureService
 
 scheduler = BackgroundScheduler(timezone="UTC")
 
 
-def resume_penalties(app):
+def send_reminders(app):
     with app.app_context():
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         due = Adventure.query.filter(
-            Adventure.status == AdventureStatus.PENALTY,
+            Adventure.status == AdventureStatus.ACTIVE,
             Adventure.next_available_at <= now,
         ).all()
         service = AdventureService()
         for adventure in due:
-            adventure.status = AdventureStatus.ACTIVE
-            adventure.next_available_at = None
-            db.session.commit()
-            scene = service.story_service.get_scene(
-                adventure.episode_id, adventure.current_scene_id
-            )
-            service.sms_service.send_scene(adventure.phone_number, scene)
+            service.resend_question_only(adventure)
 
 
 def start_scheduler(app):
     if scheduler.running:
         return
     scheduler.add_job(
-        resume_penalties,
+        send_reminders,
         "interval",
         minutes=1,
         args=[app],
-        id="resume_penalties",
+        id="send_question_reminders",
         replace_existing=True,
     )
     scheduler.start()

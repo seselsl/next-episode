@@ -15,17 +15,16 @@ def test_list_episodes_returns_every_scene_message_and_outcome(client):
         "platform13_ep1",
         "platform13_ep2",
         "platform13_ep3",
+        "platform13_ep4",
+        "platform13_ep5",
     ]
     assert all(episode["scenes"] for episode in episodes)
     first_scene = episodes[0]["scenes"][0]
     assert first_scene["scene_id"] == "P13-E1-S1"
-    assert first_scene["message"].startswith("🚂 PLATFORM 13")
-    assert first_scene["correct_answer"] == {
-        "key": "A",
-        "text": "Keep the ticket",
-    }
-    assert first_scene["correct_message"].startswith("✅ The ticket")
-    assert first_scene["wrong_message"].startswith("⚠️ The ticket")
+    assert first_scene["message"].startswith("PLATFORM 13")
+    assert first_scene["correct_answer"] is None
+    assert first_scene["correct_message"].startswith("The ticket feels warm")
+    assert first_scene["wrong_message"] is None
 
 
 def test_get_episode_scene_returns_message_and_outcomes(client):
@@ -34,13 +33,11 @@ def test_get_episode_scene_returns_message_and_outcomes(client):
     assert response.status_code == 200
     scene = response.get_json()
     assert scene["scene_id"] == "P13-E1-S2"
-    assert scene["correct_answer"] == {
-        "key": "C",
-        "text": "The witness",
-    }
+    assert scene["randomized"] is True
+    assert scene["correct_answer"]["key"] in scene["options"]
     assert "on success" not in scene
-    assert scene["correct_message"].startswith("✅ A hidden staircase")
-    assert scene["wrong_message"].startswith("❌ The porter")
+    assert scene["correct_message"].startswith("The porter unlocks")
+    assert scene["wrong_message"].startswith("The porter turns")
 
 
 def test_get_episode_scene_by_scene_id_without_api_prefix(client):
@@ -50,10 +47,10 @@ def test_get_episode_scene_by_scene_id_without_api_prefix(client):
     scene = response.get_json()
     assert scene["episode_id"] == "platform13_ep1"
     assert scene["scene_id"] == "P13-E1-S1"
-    assert scene["message"].startswith("🚂 PLATFORM 13")
-    assert scene["correct_answer"]["key"] == "A"
+    assert scene["message"].startswith("PLATFORM 13")
+    assert scene["correct_answer"] is None
     assert scene["correct_message"]
-    assert scene["wrong_message"]
+    assert scene["wrong_message"] is None
 
 
 def test_get_episode_scene_returns_not_found(client):
@@ -89,7 +86,10 @@ def test_start_adventure_sends_episode_one_scene_one_message(client, monkeypatch
 
     first_scene = StoryService().get_first_scene("platform13_ep1")
     assert response.status_code == 201
-    assert sent == [(phone_number, first_scene["message"])]
+    assert len(sent) == 1
+    assert sent[0][0] == phone_number
+    assert sent[0][1].startswith(first_scene["message"])
+    assert "Reply A/B/C" in sent[0][1]
 
 
 def test_start_requires_phone(client):
@@ -133,8 +133,8 @@ def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monk
 
     assert response.status_code == 200
     assert len(sent) == 1
-    assert "✅ The ticket feels strangely warm." in sent[0][1]
-    assert "🚂 The next evening you return." in sent[0][1]
+    assert "The ticket feels warm." in sent[0][1]
+    assert "The next evening" in sent[0][1]
 
 
 def test_twilio_unknown_phone(client):
@@ -142,11 +142,25 @@ def test_twilio_unknown_phone(client):
     assert response.status_code == 404
 
 
-def test_twilio_wrong_answer(client):
+def test_twilio_wrong_answer_returns_retry(client):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
     client.post("/api/adventures/start", json={"phone_number": "+15550000012"})
-    response = client.post("/twilio/reply", data={"From": "+15550000012", "Body": "C"})
+    client.post("/twilio/reply", data={"From": "+15550000012", "Body": "A"})
+    with client.application.app_context():
+        adventure = Adventure.query.filter_by(phone_number="+15550000012").one()
+        question = AdventureService().load_current_question(adventure)
+        wrong = next(
+            key for key in question["options"] if key != question["correct"]
+        )
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000012", "Body": wrong},
+    )
     assert response.status_code == 200
-    assert response.get_json()["status"] == AdventureStatus.PENALTY
+    assert response.get_json()["answer_result"] == "retry"
+    assert response.get_json()["status"] == AdventureStatus.ACTIVE
 
 
 def test_buy_sends_checkout_url(client, app, monkeypatch):
@@ -208,39 +222,18 @@ def test_buy_reports_missing_stripe_configuration(client, app):
     assert "STRIPE_PRICE_ID" in response.get_json()["error"]
 
 
-def test_resume_clears_penalty_and_resends_current_scene(client, app, monkeypatch):
+def test_resume_reply_is_not_a_question_in_new_flow(client, app):
     from app.extensions import db
     from app.models.adventure import Adventure
 
-    sent = []
-    monkeypatch.setattr(
-        "app.services.sms_service.SmsService.send_sms",
-        lambda self, phone_number, body: sent.append(body),
-    )
     start = client.post("/api/adventures/start", json={"phone_number": "+15550000015"})
-    adventure_id = start.get_json()["id"]
-    sent.clear()
-
-    with client.application.app_context():
-        adventure = db.session.get(Adventure, adventure_id)
-        scene = AdventureService().story_service.get_scene(
-            adventure.episode_id, adventure.current_scene_id
-        )
-        AdventureService().apply_penalty(adventure, scene["on_failure"])
-    sent.clear()
 
     response = client.post(
         "/twilio/reply",
         data={"From": "+15550000015", "Body": " resume "},
     )
-    adventure_data = response.get_json()
-
     assert response.status_code == 200
-    assert adventure_data["status"] == AdventureStatus.ACTIVE
-    assert adventure_data["mistakes"] == 1
-    assert adventure_data["next_available_at"] is None
-    assert len(sent) == 1
-    assert "🚂 PLATFORM 13" in sent[0]
+    assert response.get_json()["status"] == "INVALID"
 
 
 def test_other_reply_does_not_clear_penalty(client, app):
@@ -249,22 +242,15 @@ def test_other_reply_does_not_clear_penalty(client, app):
 
     start = client.post("/api/adventures/start", json={"phone_number": "+15550000016"})
     adventure_id = start.get_json()["id"]
-    with client.application.app_context():
-        adventure = db.session.get(Adventure, adventure_id)
-        scene = AdventureService().story_service.get_scene(
-            adventure.episode_id, adventure.current_scene_id
-        )
-        AdventureService().apply_penalty(adventure, scene["on_failure"])
-
     response = client.post(
         "/twilio/reply",
         data={"From": "+15550000016", "Body": "A"},
     )
 
-    assert response.get_json()["status"] == AdventureStatus.PENALTY
+    assert response.get_json()["answer_result"] == "correct"
 
 
-def test_final_correct_reply_completes_with_on_success_message(client, monkeypatch):
+def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
     from app.extensions import db
     from app.models.adventure import Adventure
 
@@ -278,12 +264,31 @@ def test_final_correct_reply_completes_with_on_success_message(client, monkeypat
     with client.application.app_context():
         adventure = db.session.get(Adventure, adventure_id)
         adventure.current_scene_id = "P13-E1-S5"
+        adventure.purchased = True
+        scene = AdventureService().story_service.get_scene(
+            adventure.episode_id, adventure.current_scene_id
+        )
+        question = AdventureService().select_scene_question(adventure, scene)
         db.session.commit()
 
     response = client.post(
         "/twilio/reply",
-        data={"From": "+15550000014", "Body": "NEXT"},
+        data={"From": "+15550000014", "Body": question["correct"]},
     )
 
     assert response.get_json()["status"] == AdventureStatus.COMPLETED
-    assert sent[-1].startswith("✅ Future You smiles.")
+    assert "FRONT PAGE" in sent[-1]
+
+
+def test_metrics_expose_plan_success_rates(client):
+    response = client.get("/api/metrics")
+
+    assert response.status_code == 200
+    metrics = response.get_json()
+    assert {
+        "episode_completion_rate",
+        "question_completion_rate",
+        "hint_usage_rate",
+        "season_completion_rate",
+        "purchase_conversion_rate",
+    }.issubset(metrics)

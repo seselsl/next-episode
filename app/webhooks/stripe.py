@@ -49,6 +49,8 @@ def stripe_webhook():
     if adventure.status != AdventureStatus.PAYWALL:
         return jsonify(status="already_processed"), 200
 
+    adventure.purchased = True
+    db.session.commit()
     AdventureService().load_next_scene(adventure, bypass_paywall=True)
     current_app.logger.info("Payment completed; unlocked adventure %s", adventure_id)
     return jsonify(status="unlocked"), 200

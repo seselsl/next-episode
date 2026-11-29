@@ -1,41 +1,52 @@
 {
   "episode_id": "platform13_ep3",
   "title": "The Missing Journeys",
+  "world": "platform13",
+  "season": 1,
   "scenes": [
     {
       "scene_id": "P13-E3-S1",
-      "message": "🚂 BLACKWOOD STATION\n\nDozens of versions of you stand silently on the platform.\n\nSome are older.\nSome are younger.\n\nOne appears to be exactly your age.\n\nThat version of you steps forward.\n\n\"I've been waiting for you.\"\n\nFuture You grabs your arm.\n\n\"Don't talk to them.\"\n\nWhat do you do?\n\nA) Trust Future You\nB) Talk to your double\nC) Walk away\n\nReply A-C.",
-      "question_id": "P13-E3-Q1",
-      "on_success": "✅ Your double smiles.\n\n\"Good. Nobody ever trusts me at first.\"\n\nThey hand you a torn railway ticket.",
-      "on_failure": "❌ Future You pulls you back.\n\n\"Think carefully. Every version of us wants something.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "BLACKWOOD STATION\n\nDozens of versions of you wait on the platform.\n\nOne exactly your age steps forward, while Future You grabs your arm.\n\nWho do you trust?",
+      "question_id": "P13-E3-CHOICE",
+      "on_success": "Your double hands you a torn railway ticket.",
+      "on_failure": "The doubles wait silently for your decision."
     },
     {
       "scene_id": "P13-E3-S2",
-      "message": "🚂 The torn ticket contains three journey records.\n\nJourney 5 happened in 2036.\n\nJourney 12 happened in 2041.\n\nJourney 26 happened in 2038.\n\nFuture You frowns.\n\n\"One record cannot be genuine.\"\n\nWhich journey seems wrong?\n\nA) Journey 5\nB) Journey 12\nC) Journey 26\n\nReply A-C.",
-      "question_id": "P13-E3-Q2",
-      "on_success": "✅ Future You nods.\n\n\"Exactly. Somebody altered the timeline records.\"\n\nYour double produces an old notebook.",
-      "on_failure": "❌ Future You shakes their head.\n\n\"Look more carefully. Timelines leave clues.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "The ticket lists several missing journeys.\n\nTraveller 4517 has marked the next number in their notebook.",
+      "question_type": "mensa_pattern",
+      "difficulty": 2,
+      "on_success": "The missing page points to Journey 54.\n\nAcross the top it says: DO NOT REMEMBER.",
+      "on_failure": "The notebook closes over the unfinished sequence."
     },
     {
       "scene_id": "P13-E3-S3",
-      "message": "🚂 Your double opens Traveller 4517's notebook.\n\nMost pages have been torn out.\n\nOne surviving entry contains a sequence:\n\nJourney 5\nJourney 12\nJourney 26\nJourney ?\nJourney 110\n\nA note underneath reads:\n\n'The gap between journeys doubles each time.'\n\nWhich journey number is missing?\n\nA) 40\nB) 54\nC) 72\n\nReply A-C.",
-      "question_id": "P13-E3-Q3",
-      "on_success": "✅ Your double nods.\n\n\"Journey 54. That's the one nobody talks about.\"\n\nThe notebook trembles.\n\nA folded page slips out.\n\nAcross the top, written in red ink:\n\nDO NOT REMEMBER JOURNEY 54.",
-      "on_failure": "❌ Your double closes the notebook.\n\n\"The pattern matters. So does what is missing.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "An engineer's note describes a journey, a fuel total and a hidden loss.\n\nYou must complete the calculation.",
+      "question_type": "advanced_math",
+      "difficulty": 2,
+      "on_success": "One line becomes visible:\n\nMEMORIES CANNOT DISAPPEAR BY THEMSELVES.",
+      "on_failure": "The engineer's figures fade."
     },
     {
       "scene_id": "P13-E3-S4",
-      "message": "🚂 Your double opens an old engineer's notebook.\n\nA puzzle is written beside a sketch of a railway cart.\n\nA cart travelled 120 miles at 60 mph.\n\nIt started with 10 gallons of fuel.\n\nThe cart uses 1 gallon for every 30 miles travelled.\n\nWhen the journey ended, the tank was empty.\n\nThe tank had been leaking throughout the trip.\n\nHow many gallons leaked per hour?\n\nA) 2\nB) 3\nC) 4\n\nReply A-C.",
-      "question_id": "P13-E3-Q4",
-      "on_success": "✅ Your double smiles.\n\n\"Traveller 4517 solved that on Journey 12.\"\n\nThe engineer's notebook falls open.\n\nOne sentence has been circled:\n\nMEMORIES CANNOT DISAPPEAR BY THEMSELVES.",
-      "on_failure": "❌ Your double closes the notebook.\n\n\"Think it through. Every detail matters.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "The altered journey records contain one logical contradiction.\n\nOnly one conclusion fits every surviving record.",
+      "question_type": "logic",
+      "difficulty": 3,
+      "on_success": "The route to Journey 54 appears on the ticket.",
+      "on_failure": "The records rearrange themselves."
     },
     {
       "scene_id": "P13-E3-S5",
-      "message": "🚂 Your double becomes reluctant to continue.\n\nWhy?\n\nA) They are unwilling to continue.\nB) They are excited to continue.\nC) They are confused by the notebook.\n\nReply A-C.",
-      "question_id": "P13-E3-Q5",
-      "on_success": "✅ Your double finally hands over the notebook.\n\nThe cover reads:\n\nTRAVELLER 4517\n\nInside are dozens of entries.\n\nJourney 2\nJourney 3\nJourney 4\n...\nJourney 37\n\nEvery page has been removed.\n\nOnly one sentence remains:\n\nYOU DO NOT LOSE MEMORIES ON PLATFORM 13.\n\nSOMEONE TAKES THEM.\n\nFuture You closes the notebook.\n\n\"We don't have much time.\"\n\nA station bell begins ringing.\n\nThe Conductor is arriving.\n\nEND OF EPISODE 3\n\nReply NEXT when Episode 4 becomes available.",
-      "on_failure": "❌ Your double studies you carefully.\n\n\"Words matter on Platform 13.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
+      "message": "Your double hesitates before handing you the traveller's notebook.",
+      "question_type": "vocabulary",
+      "difficulty": 2,
+      "on_success": "Your double opens the notebook.\n\nA station bell begins ringing.",
+      "on_failure": "Your double waits for you to understand."
+    },
+    {
+      "scene_id": "P13-E3-S6",
+      "message": "The notebook contains entries for Journeys 2 through 37.\n\nOnly one sentence remains:\n\nYOU DO NOT LOSE MEMORIES ON PLATFORM 13.\n\nSOMEONE TAKES THEM.\n\nFuture You looks towards the tunnel.\n\nThe Conductor is arriving.\n\nEND OF EPISODE 3",
+      "reveal": true
     }
   ]
 }

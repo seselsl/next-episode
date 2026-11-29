@@ -1,0 +1,52 @@
+{
+  "episode_id": "platform13_ep5",
+  "title": "The Final Departure",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E5-S1",
+      "message": "FINAL DEPARTURE\n\nThe silver train waits beneath Platform 13's silent clock.\n\nFuture You, the conductor and every missing traveller wait for your first move.",
+      "question_id": "P13-E5-CHOICE",
+      "on_success": "Every possible route leads to the same departure board.",
+      "on_failure": "The platform clock waits."
+    },
+    {
+      "scene_id": "P13-E5-S2",
+      "message": "The final departure board has one incomplete sequence.\n\nSolve it before the clock advances.",
+      "question_type": "mensa_pattern",
+      "difficulty": 3,
+      "on_success": "The departure board reveals a single ticket number: 4517.",
+      "on_failure": "The clock hands stop at 7:12."
+    },
+    {
+      "scene_id": "P13-E5-S3",
+      "message": "Ticket 4517 must be balanced between the stolen memories and the remaining journeys.",
+      "question_type": "advanced_math",
+      "difficulty": 4,
+      "on_success": "The train doors unlock.\n\nEvery stolen memory is accounted for.",
+      "on_failure": "The ledger returns to its previous total."
+    },
+    {
+      "scene_id": "P13-E5-S4",
+      "message": "The conductor offers a final claim about the train, the platform and Future You.\n\nOnly one outcome is logically possible.",
+      "question_type": "logic",
+      "difficulty": 4,
+      "on_success": "The conductor steps away from the controls.",
+      "on_failure": "The contradictory route resets."
+    },
+    {
+      "scene_id": "P13-E5-S5",
+      "message": "The conductor announces that the final departure cannot be prevented unless the warning is understood.",
+      "question_type": "vocabulary",
+      "difficulty": 4,
+      "on_success": "You write one sentence on the departure board.\n\nTHE STATION BELONGS TO THE TRAVELLERS.",
+      "on_failure": "The conductor waits for the final answer."
+    },
+    {
+      "scene_id": "P13-E5-S6",
+      "message": "The clock reaches 7:13 PM.\n\nEvery missing memory returns to its traveller.\n\nFuture You fades, but leaves your old ticket in their place.\n\nPlatform 13 remains open.\n\nThe conductor tips their hat.\n\nYou saved tomorrow's departures.\n\nEND OF SEASON 1",
+      "reveal": true
+    }
+  ]
+}

@@ -20,7 +20,10 @@ Users reply with answers.
 
 Correct answers unlock the next scene immediately.
 
-Wrong answers apply a 10-minute penalty before the next scene is released.
+Players have two opportunities per question. The first wrong answer returns a
+hint and the same question immediately. A second wrong answer reveals the
+correct answer and continues the story. Story-choice scenes accept every valid
+choice and all paths converge.
 
 The platform must support future stories and episodes.
 
@@ -104,7 +107,7 @@ Adventure Status
 Plain Text
 ACTIVE
  
-PENALTY
+PAYWALL
  
 COMPLETED
  
@@ -128,17 +131,19 @@ JSON
 ]
 }
 Questions are stored in `stories/platform13/questions.json`, keyed by
-`question_id`. Episodes 1–3 use this format; Episodes 4–5 are deferred until
-their story content is available.
+`question_id`. Every question has a category, difficulty, question text,
+options and hint. Platform 13 Season 1 contains Episodes 1-5, with six scenes
+per episode: story choice, pattern puzzle, advanced maths, logic, vocabulary,
+and story reveal.
 
 After the configured trial scenes, the adventure pauses at a paywall. Replying
 `BUY` creates a Stripe Checkout session; a verified paid webhook unlocks the
 next scene. The checkout success redirect alone does not unlock content.
 
-Scenes progress in the order they appear in the `scenes` array. After a
-correct answer, the player receives `on_success` followed by the next scene's
-`message` in a single SMS. The final scene's `on_success` is sent before the
-adventure is marked complete.
+Scenes progress in the order they appear in the `scenes` array. Puzzle scenes
+declare a `question_type` and `difficulty`; the engine randomizes a question
+without repeating one the player has already used. Story choices use a fixed
+`question_id`. A reveal scene has no question and completes the episode.
 
 Services
 
@@ -176,10 +181,6 @@ process_answer()
  
 load_next_scene()
  
-apply_penalty()
- 
-resume_adventure()
- 
 complete_adventure()
 SmsService
 
@@ -191,8 +192,6 @@ send_sms()
 send_scene()
  
 send_transition()
- 
-send_failure()
 PaymentService
 
 Methods:
@@ -226,8 +225,8 @@ Check Answer
 ↓
 Correct?
 YES → Next Scene
-NO → Penalty
-Penalty Logic
+NO → Hint + Retry
+Hint Flow
 
 Correct Answer:
 
@@ -237,25 +236,12 @@ Send next scene immediately
 Wrong Answer:
 
 Plain Text
-Increment mistakes
- 
-Set next_available_at
-= now + 10 minutes
- 
-Status = PENALTY
- 
+First wrong answer: send hint + same question, then retry immediately.
 
-Send:
+Second wrong answer: send the correct answer + story continuation, then move
+to the next scene.
 
-Plain Text
-❌ Not quite.
- 
-The train is not ready for you.
- 
-The next clue arrives in 10 minutes.
-
-While in PENALTY, replying `RESUME` clears the wait and resends the current
-scene immediately. The mistake count is retained.
+There are no penalties, locks or RESUME waits.
 
 Scheduler
 
@@ -264,18 +250,18 @@ Run every minute.
 Check:
 
 Python
-Adventure.status == PENALTY
- 
+Adventure.status == ACTIVE
 and
- 
 next_available_at <= now
 
 If true:
 
 Python
-Status = ACTIVE
+Set next_available_at = null
  
-Send scene again
+Send question only
+
+The reminder deliberately excludes story text and hints.
 Admin UI
 
 Route:
@@ -295,13 +281,17 @@ Current Scene
 Mistakes
  
 Status
-Episode 1
+Platform 13 Season 1
 
-Implement five scenes.
+Episodes 1-5 each contain six scenes and use the shared question bank.
 
-Use placeholder text.
+The five episodes are stored as `platform13_ep1.json` through
+`platform13_ep5.json`.
 
-We'll write polished story content later.
+For Season 2 or another world, add a story folder under `stories/` containing
+its own `questions.json` and episode JSON files. `StoryService` discovers the
+episodes and binds each episode to the question bank in the same folder, so
+the API and adventure engine do not require code changes for new worlds.
 
 Tests
 
@@ -321,13 +311,15 @@ Correct answer
 Wrong answer
  
 Invalid answer
-Penalty System
+Answer Flow
 Plain Text
-10-minute delay
+Hint on first wrong answer
  
-Resume flow
+Immediate retry
  
-Multiple mistakes
+Continuation after second wrong answer
+ 
+Question-only reminder after 10 minutes
 Twilio Webhook
 Plain Text
 Valid reply
@@ -348,6 +340,8 @@ GET /api/episodes/{episode_id}
 GET /api/episodes/{episode_id}/scenes/{scene_id}
  
 GET /episodes/{scene_id} (scene shortcut)
+ 
+GET /api/metrics
  
 POST /twilio/reply
  
@@ -370,11 +364,11 @@ Receive Episode Complete
 Wrong answer behavior:
 
 Plain Text
-Penalty applied
+Hint sent
 ↓
-10-minute wait
+Immediate retry
 ↓
-Scene resent
+Second miss reveals answer and continues
 
 Generate all code, models, migrations, tests, configuration, and project structure required to run locally.
 

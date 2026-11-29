@@ -33,11 +33,6 @@ def reply():
         return jsonify(error="Unknown phone number"), 404
     if adventure.status == AdventureStatus.COMPLETED:
         return jsonify(error="Adventure already completed"), 409
-    if adventure.status == AdventureStatus.PENALTY:
-        if body.strip().upper() == "RESUME":
-            adventure = service.resume_adventure(adventure)
-            return jsonify(adventure.to_dict()), 200
-        return jsonify(status="PENALTY", message="Next clue not available yet"), 200
     if adventure.status == AdventureStatus.PAYWALL:
         if body.strip().upper() == "BUY":
             try:
@@ -61,7 +56,9 @@ def reply():
     result = service.process_answer(adventure, body)
     if result == "invalid":
         return jsonify(status="INVALID", message="Please reply with a valid answer"), 200
-    if result == "wrong":
-        return jsonify(adventure.to_dict()), 200
-
-    return jsonify(adventure.to_dict()), 200
+    return jsonify(
+        {
+            **adventure.to_dict(),
+            "answer_result": result,
+        }
+    ), 200

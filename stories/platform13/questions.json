@@ -1,152 +1,244 @@
 {
   "questions": [
     {
-      "question_id": "P13-E1-Q1",
+      "question_id": "P13-E1-CHOICE",
       "type": "story_choice",
+      "difficulty": 1,
+      "question": "What do you do with the impossible ticket?",
       "options": {
         "A": "Keep the ticket",
         "B": "Hand it to station staff",
-        "C": "Leave it where it is"
+        "C": "Leave it on the bench"
       },
-      "correct": "A"
+      "hint": "Every choice leads deeper into the station."
     },
     {
-      "question_id": "P13-E1-Q2",
-      "type": "detective",
-      "options": {
-        "A": "Train A",
-        "B": "Train B",
-        "C": "The witness"
-      },
-      "correct": "C"
-    },
-    {
-      "question_id": "P13-E1-Q3",
-      "type": "number_pattern",
-      "options": {
-        "A": "30",
-        "B": "35",
-        "C": "40"
-      },
-      "correct": "B"
-    },
-    {
-      "question_id": "P13-E1-Q4",
-      "type": "logic",
-      "options": {
-        "A": "Door A",
-        "B": "Door B",
-        "C": "Door C"
-      },
-      "correct": "B"
-    },
-    {
-      "question_id": "P13-E1-Q5",
-      "type": "text",
-      "options": {
-        "NEXT": "Join Episode 2"
-      },
-      "correct": "NEXT"
-    },
-    {
-      "question_id": "P13-E2-Q1",
+      "question_id": "P13-E2-CHOICE",
       "type": "story_choice",
+      "difficulty": 1,
+      "question": "How do you approach the warning token?",
       "options": {
         "A": "Demand an answer",
         "B": "Examine the token",
         "C": "Keep listening"
       },
-      "correct": "B"
+      "hint": "Every choice keeps the journey moving."
     },
     {
-      "question_id": "P13-E2-Q2",
-      "type": "detective",
-      "options": {
-        "A": "Statement 1",
-        "B": "Statement 2",
-        "C": "Statement 3"
-      },
-      "correct": "C"
-    },
-    {
-      "question_id": "P13-E2-Q3",
-      "type": "number_pattern",
-      "options": {
-        "A": "48",
-        "B": "56",
-        "C": "64"
-      },
-      "correct": "C"
-    },
-    {
-      "question_id": "P13-E2-Q4",
-      "type": "logic",
-      "options": {
-        "A": "Left",
-        "B": "Right",
-        "C": "Up"
-      },
-      "correct": "B"
-    },
-    {
-      "question_id": "P13-E2-Q5",
-      "type": "vocabulary_context",
-      "options": {
-        "A": "The approaching train worries them",
-        "B": "They are hungry",
-        "C": "They are bored"
-      },
-      "correct": "A"
-    },
-    {
-      "question_id": "P13-E3-Q1",
+      "question_id": "P13-E3-CHOICE",
       "type": "story_choice",
+      "difficulty": 1,
+      "question": "Who do you trust at Blackwood Station?",
       "options": {
         "A": "Trust Future You",
         "B": "Talk to your double",
         "C": "Walk away"
       },
-      "correct": "B"
+      "hint": "Every choice reveals part of the truth."
     },
     {
-      "question_id": "P13-E3-Q2",
-      "type": "detective",
+      "question_id": "P13-E4-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Where do you follow the conductor?",
       "options": {
-        "A": "Journey 5",
-        "B": "Journey 12",
-        "C": "Journey 26"
+        "A": "The timetable room",
+        "B": "The empty carriage",
+        "C": "The clock tower"
       },
-      "correct": "C"
+      "hint": "All three routes lead to the conductor."
     },
     {
-      "question_id": "P13-E3-Q3",
-      "type": "number_reasoning",
+      "question_id": "P13-E5-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "How will you face the final departure?",
       "options": {
-        "A": "40",
-        "B": "54",
-        "C": "72"
+        "A": "Challenge the timetable",
+        "B": "Trust the conductor",
+        "C": "Protect the other travellers"
       },
-      "correct": "B"
+      "hint": "Your resolve matters more than the route."
     },
     {
-      "question_id": "P13-E3-Q4",
-      "type": "brain_challenge",
-      "options": {
-        "A": "2 gallons per hour",
-        "B": "3 gallons per hour",
-        "C": "4 gallons per hour"
-      },
-      "correct": "B"
+      "question_id": "MP_LETTER_001",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "A G L P S ?",
+      "options": {"A": "T", "B": "U", "C": "V"},
+      "correct": "C",
+      "hint": "The gaps between the letters become smaller."
     },
     {
-      "question_id": "P13-E3-Q5",
-      "type": "vocabulary_context",
-      "options": {
-        "A": "Unwilling",
-        "B": "Excited",
-        "C": "Confused"
-      },
-      "correct": "A"
+      "question_id": "MP_SEQ_001",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "3, 8, 15, 24, ?",
+      "options": {"A": "30", "B": "35", "C": "40"},
+      "correct": "B",
+      "hint": "Look at the difference between neighbouring numbers."
+    },
+    {
+      "question_id": "MP_DOUBLE_001",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "4, 8, 16, 32, ?",
+      "options": {"A": "48", "B": "56", "C": "64"},
+      "correct": "C",
+      "hint": "Each number is produced by the same multiplication."
+    },
+    {
+      "question_id": "MP_JOURNEY_001",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "5, 12, 26, ?, 110",
+      "options": {"A": "40", "B": "54", "C": "72"},
+      "correct": "B",
+      "hint": "The size of each gap doubles."
+    },
+    {
+      "question_id": "MP_NUMBER_001",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "2, 3, 6, 9, 18, 27, ?, 81",
+      "options": {"A": "45", "B": "54", "C": "63"},
+      "correct": "B",
+      "hint": "Pairs follow alternating multiplication steps."
+    },
+    {
+      "question_id": "MATH_SPEED_001",
+      "type": "advanced_math",
+      "difficulty": 1,
+      "question": "A train travels 90 miles at 45 mph. Journey time?",
+      "options": {"A": "1 hour", "B": "2 hours", "C": "3 hours"},
+      "correct": "B",
+      "hint": "Time equals distance divided by speed."
+    },
+    {
+      "question_id": "MATH_RATIO_001",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "72 tickets are shared. Beth has twice Alex. Chris has twice Beth. How many does Alex have?",
+      "options": {"A": "12", "B": "18", "C": "24"},
+      "correct": "A",
+      "hint": "Write Alex's share as x, Beth's as 2x, and Chris's as 4x."
+    },
+    {
+      "question_id": "MATH_FUEL_001",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "A train travels 120 miles in 2 hours and uses 4 gallons plus a leak of 1 gallon. What is the total fuel loss?",
+      "options": {"A": "4 gallons", "B": "5 gallons", "C": "6 gallons"},
+      "correct": "B",
+      "hint": "Separate fuel used for travel from fuel lost through the leak."
+    },
+    {
+      "question_id": "MATH_DELAY_001",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "Three trains leave 18 minutes apart. The first leaves at 6:12 PM. When does the third leave?",
+      "options": {"A": "6:48 PM", "B": "6:30 PM", "C": "6:42 PM"},
+      "correct": "A",
+      "hint": "The third train leaves two intervals after the first."
+    },
+    {
+      "question_id": "MATH_FARE_001",
+      "type": "advanced_math",
+      "difficulty": 4,
+      "question": "A fare falls 20 percent from 25 pounds, then rises 25 percent. What is the final fare?",
+      "options": {"A": "25 pounds", "B": "20 pounds", "C": "30 pounds"},
+      "correct": "A",
+      "hint": "Calculate each percentage change from the latest price."
+    },
+    {
+      "question_id": "LOGIC_TIME_001",
+      "type": "logic",
+      "difficulty": 1,
+      "question": "The report says the train arrived at 7:20, but a witness boarded at 7:25. Which claim reveals a contradiction?",
+      "options": {"A": "The departure", "B": "The arrival", "C": "Boarding after arrival"},
+      "correct": "C",
+      "hint": "Compare the boarding time with the train's departure."
+    },
+    {
+      "question_id": "LOGIC_DOOR_001",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "Three doors state: A says B is safe; B says C is safe; C says A is safe. Exactly one statement is true. Which door is safe?",
+      "options": {"A": "Door A", "B": "Door B", "C": "Door C"},
+      "correct": "B",
+      "hint": "Test each possible safe door against the number of true statements."
+    },
+    {
+      "question_id": "LOGIC_ROUTE_001",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "A says B is wrong. B says C is wrong. C says A is correct. Only one statement is true. Which route is indicated?",
+      "options": {"A": "Left", "B": "Right", "C": "Up"},
+      "correct": "B",
+      "hint": "Test each route as the answer and count true statements."
+    },
+    {
+      "question_id": "LOGIC_CLOCK_001",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "A clock shows 3:00. The minute and hour hands will overlap again in about how many minutes?",
+      "options": {"A": "16 minutes", "B": "33 minutes", "C": "55 minutes"},
+      "correct": "A",
+      "hint": "The hands start 90 degrees apart, and the minute hand catches up at 5.5 degrees per minute."
+    },
+    {
+      "question_id": "LOGIC_PASSENGER_001",
+      "type": "logic",
+      "difficulty": 4,
+      "question": "Five passengers occupy seats 1-5. Maya sits immediately after Leo, and Leo is not first. Which seat can Maya not occupy?",
+      "options": {"A": "Seat 2", "B": "Seat 3", "C": "Seat 6"},
+      "correct": "C",
+      "hint": "There are only five seats and Maya needs a preceding seat."
+    },
+    {
+      "question_id": "VOCAB_APPREHENSIVE_001",
+      "type": "vocabulary",
+      "difficulty": 1,
+      "question": "Future You becomes apprehensive. What does apprehensive mean?",
+      "options": {"A": "Nervous", "B": "Hungry", "C": "Bored"},
+      "correct": "A",
+      "hint": "Use the warning scene to infer the speaker's feeling."
+    },
+    {
+      "question_id": "VOCAB_RELUCTANT_001",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "Your double is reluctant to continue. What does reluctant mean?",
+      "options": {"A": "Unwilling", "B": "Excited", "C": "Confused"},
+      "correct": "A",
+      "hint": "The double does not want to take the next step."
+    },
+    {
+      "question_id": "VOCAB_VIGILANT_001",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "The conductor tells you to stay vigilant. What does vigilant mean?",
+      "options": {"A": "Tired", "B": "Watchful", "C": "Careless"},
+      "correct": "B",
+      "hint": "Think about what a dangerous station requires from a traveller."
+    },
+    {
+      "question_id": "VOCAB_AUDIBLE_001",
+      "type": "vocabulary",
+      "difficulty": 3,
+      "question": "The station bell becomes barely audible. What does audible mean?",
+      "options": {"A": "Able to be heard", "B": "Able to be seen", "C": "Able to be changed"},
+      "correct": "A",
+      "hint": "The clue concerns the station bell and sound."
+    },
+    {
+      "question_id": "VOCAB_INEVITABLE_001",
+      "type": "vocabulary",
+      "difficulty": 4,
+      "question": "The conductor calls the final departure inevitable. What does inevitable mean?",
+      "options": {"A": "Unavoidable", "B": "Unlikely", "C": "Temporary"},
+      "correct": "A",
+      "hint": "Nothing the travellers do can prevent this event."
     }
   ]
 }

@@ -3,15 +3,15 @@ from datetime import datetime, timedelta, timezone
 from flask import current_app
 
 from app.extensions import db
-from app.models.adventure import Adventure, AdventureStatus
+from app.models.adventure import Adventure, AdventureStatus, QuestionUsage
 from app.services.question_service import QuestionService
-from app.services.story_service import StoryService
 from app.services.sms_service import SmsService
+from app.services.story_service import StoryService
 
 
-PENALTY_MINUTES = 10
+REMINDER_MINUTES = 10
 PAYWALL_MESSAGE = (
-    "🔒 Trial complete. You've reached the end of the free preview.\n\n"
+    "Trial complete. You have reached the end of the free preview.\n\n"
     "Reply BUY to unlock the rest of Episode 1."
 )
 
@@ -21,6 +21,10 @@ class AdventureService:
         self.story_service = StoryService()
         self.question_service = QuestionService()
         self.sms_service = SmsService()
+
+    @staticmethod
+    def _utc_now():
+        return datetime.now(timezone.utc).replace(tzinfo=None)
 
     def create_adventure(self, phone_number, episode_id="platform13_ep1"):
         episode = self.story_service.load_episode(episode_id)
@@ -41,9 +45,14 @@ class AdventureService:
             mistakes=0,
         )
         db.session.add(adventure)
+        db.session.flush()
+        question = self.select_scene_question(adventure, first_scene)
+        self._schedule_reminder(adventure)
         db.session.commit()
-        current_app.logger.info("Starting adventure %s and sending its opening scene", adventure.id)
-        self.sms_service.send_scene(phone_number, first_scene)
+        current_app.logger.info(
+            "Starting adventure %s and sending its opening scene", adventure.id
+        )
+        self.sms_service.send_scene(phone_number, first_scene, question)
         return adventure
 
     def load_active_adventure(self, phone_number, episode_id=None):
@@ -54,11 +63,53 @@ class AdventureService:
             query = query.filter_by(episode_id=episode_id)
         return query.first()
 
+    def select_scene_question(self, adventure, scene):
+        if scene.get("reveal"):
+            adventure.current_question_id = None
+            return None
+        question_service = self.story_service.question_service_for_episode(
+            adventure.episode_id
+        )
+        fixed_id = scene.get("question_id")
+        if fixed_id:
+            question = question_service.load_question(fixed_id)
+        else:
+            used_ids = [
+                row.question_id
+                for row in QuestionUsage.query.filter_by(
+                    phone_number=adventure.phone_number
+                ).all()
+            ]
+            question = question_service.select_question(
+                scene["question_type"],
+                scene["difficulty"],
+                excluded_ids=used_ids,
+            )
+        adventure.current_question_id = question["question_id"]
+        db.session.add(
+            QuestionUsage(
+                phone_number=adventure.phone_number,
+                adventure_id=adventure.id,
+                question_id=question["question_id"],
+            )
+        )
+        return question
+
+    def load_current_question(self, adventure):
+        if not adventure.current_question_id:
+            return None
+        return self.story_service.question_service_for_episode(
+            adventure.episode_id
+        ).load_question(adventure.current_question_id)
+
     def load_next_scene(self, adventure, on_success=None, bypass_paywall=False):
         episode = self.story_service.load_episode(adventure.episode_id)
         scene_index = next(
-            (index for index, scene in enumerate(episode["scenes"])
-             if scene["scene_id"] == adventure.current_scene_id),
+            (
+                index
+                for index, scene in enumerate(episode["scenes"])
+                if scene["scene_id"] == adventure.current_scene_id
+            ),
             None,
         )
         if scene_index is None:
@@ -74,10 +125,12 @@ class AdventureService:
         trial_scene_count = episode.get("trial_scene_count")
         if (
             not bypass_paywall
+            and not adventure.purchased
             and trial_scene_count
             and scene_index + 1 >= trial_scene_count
         ):
             adventure.status = AdventureStatus.PAYWALL
+            adventure.next_available_at = None
             db.session.commit()
             message = f"{on_success}\n\n{PAYWALL_MESSAGE}" if on_success else PAYWALL_MESSAGE
             self.sms_service.send_sms(adventure.phone_number, message)
@@ -85,47 +138,101 @@ class AdventureService:
 
         adventure.current_scene_id = next_scene["scene_id"]
         adventure.status = AdventureStatus.ACTIVE
-        adventure.next_available_at = None
+        adventure.question_attempts = 0
+        adventure.current_question_id = None
+        question = self.select_scene_question(adventure, next_scene)
+        self._schedule_reminder(adventure)
         db.session.commit()
+        if next_scene.get("reveal"):
+            message = (
+                f"{on_success}\n\n{next_scene['message']}"
+                if on_success
+                else next_scene["message"]
+            )
+            return self.complete_adventure(adventure, message)
         if on_success:
-            self.sms_service.send_transition(adventure.phone_number, on_success, next_scene)
+            self.sms_service.send_transition(
+                adventure.phone_number, on_success, next_scene, question
+            )
         else:
-            self.sms_service.send_scene(adventure.phone_number, next_scene)
+            self.sms_service.send_scene(adventure.phone_number, next_scene, question)
         return adventure
 
     def process_answer(self, adventure, answer):
         if adventure.status == AdventureStatus.PAYWALL:
             return "paywall"
-        scene = self.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
-        result = self.question_service.validate_answer(scene["question_id"], answer)
-        if result == "wrong":
-            self.apply_penalty(adventure, scene["on_failure"])
-        elif result == "correct":
-            self.load_next_scene(adventure, scene["on_success"])
-        return result
-
-    def apply_penalty(self, adventure, on_failure):
-        adventure.mistakes += 1
-        adventure.status = AdventureStatus.PENALTY
-        adventure.next_available_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
-            minutes=PENALTY_MINUTES
+        scene = self.story_service.get_scene(
+            adventure.episode_id, adventure.current_scene_id
         )
-        db.session.commit()
-        self.sms_service.send_failure(adventure.phone_number, on_failure)
-        return adventure
+        if scene.get("reveal"):
+            return self.complete_adventure(adventure, scene["message"])
+        question = self.load_current_question(adventure)
+        if question is None:
+            question = self.select_scene_question(adventure, scene)
+            db.session.commit()
+        result = self.story_service.question_service_for_episode(
+            adventure.episode_id
+        ).validate_answer(
+            question["question_id"], answer
+        )
+        if result == "invalid":
+            return result
 
-    def resume_adventure(self, adventure):
-        adventure.status = AdventureStatus.ACTIVE
+        adventure.question_attempts += 1
+        adventure.next_available_at = None
+        if result == "correct":
+            adventure.questions_answered += 1
+            db.session.commit()
+            self.load_next_scene(adventure, scene["on_success"])
+            return "correct"
+
+        adventure.mistakes += 1
+        if question["type"] == "story_choice":
+            raise AssertionError("Story choice should accept every option")
+        if adventure.question_attempts == 1:
+            adventure.hints_used += 1
+            self._schedule_reminder(adventure)
+            db.session.commit()
+            self.sms_service.send_hint_retry(
+                adventure.phone_number,
+                question,
+                question["hint"],
+                scene["on_failure"],
+            )
+            return "retry"
+
+        adventure.questions_answered += 1
+        db.session.commit()
+        correct_key = question["correct"]
+        correct_text = question["options"][correct_key]
+        self.load_next_scene(
+            adventure,
+            (
+                f"Correct answer: {correct_key}) {correct_text}\n\n"
+                f"{scene['on_success']}"
+            ),
+        )
+        return "continued"
+
+    def _schedule_reminder(self, adventure):
+        adventure.next_available_at = self._utc_now() + timedelta(
+            minutes=REMINDER_MINUTES
+        )
+
+    def resend_question_only(self, adventure):
+        question = self.load_current_question(adventure)
         adventure.next_available_at = None
         db.session.commit()
-        scene = self.story_service.get_scene(adventure.episode_id, adventure.current_scene_id)
-        self.sms_service.send_scene(adventure.phone_number, scene)
+        if question:
+            self.sms_service.send_question_only(adventure.phone_number, question)
         return adventure
 
     def complete_adventure(self, adventure, on_success):
         adventure.status = AdventureStatus.COMPLETED
-        adventure.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        adventure.completed_at = self._utc_now()
         adventure.next_available_at = None
+        adventure.current_question_id = None
         db.session.commit()
-        self.sms_service.send_sms(adventure.phone_number, on_success)
+        if on_success:
+            self.sms_service.send_sms(adventure.phone_number, on_success)
         return adventure

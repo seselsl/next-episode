@@ -1,49 +1,54 @@
 import json
-from pathlib import Path
 
 import pytest
 
-from app.services.question_service import QuestionService
 from app.services.story_service import StoryService, StoryValidationError
 
 
 def test_load_episode():
     episode = StoryService().load_episode("platform13_ep1")
     assert episode["episode_id"] == "platform13_ep1"
-    assert len(episode["scenes"]) == 5
-    assert episode["scenes"][0]["question_id"] == "P13-E1-Q1"
-    assert QuestionService().validate_answer("P13-E1-Q1", "A") == "correct"
-    assert QuestionService().validate_answer("P13-E1-Q2", "C") == "correct"
-    assert QuestionService().validate_answer("P13-E1-Q3", "B") == "correct"
-    assert QuestionService().validate_answer("P13-E1-Q4", "B") == "correct"
-    assert QuestionService().validate_answer("P13-E1-Q5", "NEXT") == "correct"
+    assert len(episode["scenes"]) == 6
+    assert episode["scenes"][0]["question_id"] == "P13-E1-CHOICE"
+    assert episode["scenes"][-1]["reveal"] is True
 
 
 def test_missing_transition_message(tmp_path):
     stories = tmp_path / "platform13"
     stories.mkdir()
     (stories / "platform13_ep1.json").write_text(
-        json.dumps({
-            "episode_id": "platform13_ep1",
-            "title": "Test",
-            "scenes": [{
-                "scene_id": "S1",
-                "message": "Message",
-                "question_id": "test-q",
-                "on_failure": "Try again",
-            }],
-        }),
+        json.dumps(
+            {
+                "episode_id": "platform13_ep1",
+                "title": "Test",
+                "scenes": [
+                    {
+                        "scene_id": "S1",
+                        "message": "Message",
+                        "question_id": "test-q",
+                        "on_failure": "Try again",
+                    }
+                ],
+            }
+        ),
         encoding="utf-8",
     )
     (stories / "questions.json").write_text(
-        json.dumps({
-            "questions": [{
-                "question_id": "test-q",
-                "type": "multiple_choice",
-                "options": {"A": "yes"},
-                "correct": "A",
-            }]
-        }),
+        json.dumps(
+            {
+                "questions": [
+                    {
+                        "question_id": "test-q",
+                        "type": "multiple_choice",
+                        "difficulty": 1,
+                        "question": "Choose one",
+                        "options": {"A": "yes"},
+                        "correct": "A",
+                        "hint": "It is yes.",
+                    }
+                ]
+            }
+        ),
         encoding="utf-8",
     )
     with pytest.raises(StoryValidationError):
@@ -52,21 +57,33 @@ def test_missing_transition_message(tmp_path):
 
 def test_get_next_scene_uses_episode_order():
     service = StoryService()
-    assert service.get_next_scene("platform13_ep1", "P13-E1-S1")["scene_id"] == "P13-E1-S2"
-    assert service.get_next_scene("platform13_ep1", "P13-E1-S5") is None
+    assert (
+        service.get_next_scene("platform13_ep1", "P13-E1-S1")["scene_id"]
+        == "P13-E1-S2"
+    )
+    assert service.get_next_scene("platform13_ep1", "P13-E1-S6") is None
 
 
-def test_load_episode_two_with_current_scene_schema():
-    episode = StoryService().load_episode("platform13_ep2")
-    assert episode["scenes"][0]["on_success"]
-    assert episode["scenes"][0]["on_failure"]
-
-
-@pytest.mark.parametrize("episode_id", ["platform13_ep1", "platform13_ep2", "platform13_ep3"])
-def test_episodes_reference_questions_and_use_transition_schema(episode_id):
+@pytest.mark.parametrize(
+    "episode_id",
+    [
+        "platform13_ep1",
+        "platform13_ep2",
+        "platform13_ep3",
+        "platform13_ep4",
+        "platform13_ep5",
+    ],
+)
+def test_episodes_have_planned_six_scene_structure(episode_id):
     episode = StoryService().load_episode(episode_id)
-    assert all("question_id" in scene for scene in episode["scenes"])
-    assert all("on_success" in scene and "on_failure" in scene for scene in episode["scenes"])
+    scenes = episode["scenes"]
+    assert len(scenes) == 6
+    assert scenes[0]["question_type"] if scenes[0].get("question_type") else scenes[0]["question_id"]
+    assert scenes[1]["question_type"] == "mensa_pattern"
+    assert scenes[2]["question_type"] == "advanced_math"
+    assert scenes[3]["question_type"] == "logic"
+    assert scenes[4]["question_type"] == "vocabulary"
+    assert scenes[5]["reveal"] is True
 
 
 def test_missing_episode():
@@ -77,6 +94,73 @@ def test_missing_episode():
 def test_invalid_episode_structure(tmp_path):
     stories = tmp_path / "test"
     stories.mkdir()
-    (stories / "bad_ep.json").write_text(json.dumps({"episode_id": "bad_ep"}), encoding="utf-8")
+    (stories / "bad_ep.json").write_text(
+        json.dumps({"episode_id": "bad_ep"}), encoding="utf-8"
+    )
     with pytest.raises(StoryValidationError):
         StoryService(tmp_path).load_episode("bad_ep")
+
+
+def test_episode_rejects_non_gsm7_text(tmp_path):
+    stories = tmp_path / "platform13"
+    stories.mkdir()
+    (stories / "platform13_ep1.json").write_text(
+        json.dumps(
+            {
+                "episode_id": "platform13_ep1",
+                "title": "Bad text",
+                "scenes": [
+                    {
+                        "scene_id": "S1",
+                        "message": "Welcome 🚂",
+                        "reveal": True,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(StoryValidationError, match="non-GSM-7"):
+        StoryService(tmp_path).load_episode("platform13_ep1")
+
+
+def test_episode_uses_question_bank_from_its_story_world(tmp_path):
+    world = tmp_path / "another_world"
+    world.mkdir()
+    question = {
+        "question_id": "WORLD-CHOICE",
+        "type": "story_choice",
+        "difficulty": 1,
+        "question": "Which path?",
+        "options": {"A": "North"},
+        "hint": "Every path converges.",
+    }
+    (world / "questions.json").write_text(
+        json.dumps({"questions": [question]}), encoding="utf-8"
+    )
+    (world / "world_s2_ep1.json").write_text(
+        json.dumps(
+            {
+                "episode_id": "world_s2_ep1",
+                "title": "Another World",
+                "scenes": [
+                    {
+                        "scene_id": "W-S1",
+                        "message": "Begin.",
+                        "question_id": "WORLD-CHOICE",
+                        "on_success": "Continue.",
+                        "on_failure": "Continue.",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    service = StoryService(tmp_path)
+    service.load_episode("world_s2_ep1")
+
+    assert service.question_service_for_episode(
+        "world_s2_ep1"
+    ).load_question("WORLD-CHOICE") == question
