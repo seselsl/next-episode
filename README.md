@@ -14,6 +14,14 @@ Plain Text
 Platform 13
 Episode 1: The Impossible Ticket
 
+The second story world is:
+
+Christmas Winter Wonderland
+
+- Two pre-Christmas seasons
+- Seven episodes per season
+- Fourteen episodes in total
+
 Platform 13 is a mystery delivered by message.
 
 A ticket has appeared in your child's name, sent by someone who already knows

@@ -189,6 +189,41 @@ def test_platform13_episodes_do_not_reuse_puzzle_questions():
     assert duplicates == {}
 
 
+def test_christmas_winter_wonderland_has_two_complete_seasons():
+    service = StoryService()
+
+    season_one = service.list_season_episodes(
+        "christmas_winter_wonderland", 1
+    )
+    season_two = service.list_season_episodes(
+        "christmas_winter_wonderland", 2
+    )
+
+    assert len(season_one) == 7
+    assert len(season_two) == 7
+    assert all(len(episode["scenes"]) == 6 for episode in season_one + season_two)
+    assert all(
+        episode["scenes"][-1].get("reveal")
+        for episode in season_one + season_two
+    )
+
+
+def test_christmas_world_uses_unique_question_ids():
+    service = StoryService()
+    episodes = service.list_season_episodes(
+        "christmas_winter_wonderland", 1
+    ) + service.list_season_episodes("christmas_winter_wonderland", 2)
+    question_ids = [
+        scene["question_id"]
+        for episode in episodes
+        for scene in episode["scenes"]
+        if scene.get("question_id")
+    ]
+
+    assert len(question_ids) == 70
+    assert len(question_ids) == len(set(question_ids))
+
+
 def test_episode_six_uses_distinct_questions():
     service = StoryService()
     episode = service.load_episode("platform13_ep6")

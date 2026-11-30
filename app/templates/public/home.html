@@ -82,6 +82,14 @@
 
             <form method="post" action="{{ url_for('public.quick_start') }}">
               <div class="mb-3">
+                <label class="form-label small fw-semibold" for="episode_id">Choose Your Story</label>
+                <select class="form-select" id="episode_id" name="episode_id">
+                  <option value="platform13_ep1">Platform 13 - Season 1</option>
+                  <option value="winter_wonderland_ep1">Christmas Winter Wonderland - Season 1</option>
+                  <option value="winter_wonderland_ep8">Christmas Winter Wonderland - Season 2</option>
+                </select>
+              </div>
+              <div class="mb-3">
                 <label class="form-label small fw-semibold" for="name">Child's First Name</label>
                 <input
                   class="form-control"
@@ -144,7 +152,7 @@
                   required
                 >
                 <label class="form-check-label small text-secondary" for="sms_consent">
-                  I agree to receive automated SMS story messages. Message frequency varies (~5-10 texts per episode). Reply STOP to end. View our <a href="{{ url_for('public.terms') }}">Terms</a> and <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>.
+                  I agree to receive automated SMS story messages. Message frequency varies (~5-10 texts per episode). Reply STOP to end or HELP for help. View our <a href="{{ url_for('public.terms') }}">Terms</a> and <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>.
                 </label>
               </div>
               <button class="btn btn-start w-100 rounded-3 shadow-sm" type="submit">
@@ -178,7 +186,7 @@
               </div>
             </div>
             <div class="message-bubble p-3 align-self-start">
-              <strong class="text-dark">The Reply</strong>
+              <strong class="text-dark">After The Reply</strong>
               <div class="small mt-1 text-dark">
                 The ticket feels warm. New writing appears:<br>Look between Platforms 8 and 9 tomorrow at 7:13 PM.
               </div>

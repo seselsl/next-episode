@@ -1,0 +1,49 @@
+{
+  "episode_id": "winter_wonderland_ep12",
+  "title": "The Midnight Train",
+  "story_title": "Christmas Winter Wonderland",
+  "world": "christmas_winter_wonderland",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "CWW-S2-E5-S1",
+      "message": "[CHRISTMAS WINTER WONDERLAND]\nAt midnight, a train arrives without tracks beneath its wheels.\nA new mystery is waiting before Christmas.",
+      "question_id": "CWW-E12-CHOICE",
+      "on_success": "The first clue appears in the snow.",
+      "on_failure": "The snow waits for your choice."
+    },
+    {
+      "scene_id": "CWW-S2-E5-S2",
+      "message": "At the floating platform, you find signals outside the train windows.\nFinish the pattern to open the route.",
+      "question_id": "CWW-E12-MP",
+      "on_success": "The route lights up beneath your feet.",
+      "on_failure": "The pattern fades for a moment."
+    },
+    {
+      "scene_id": "CWW-S2-E5-S3",
+      "message": "The next clue depends on midnight journey times.\nWork through the winter calculation.",
+      "question_id": "CWW-E12-MATH",
+      "on_success": "The calculation unlocks a hidden note.",
+      "on_failure": "The note stays frozen in place."
+    },
+    {
+      "scene_id": "CWW-S2-E5-S4",
+      "message": "You must make sense of three sleeping carriages.\nOnly careful reasoning will reveal the safe clue.",
+      "question_id": "CWW-E12-LOGIC",
+      "on_success": "The correct clue leads onward.",
+      "on_failure": "The other clues disappear under the snow."
+    },
+    {
+      "scene_id": "CWW-S2-E5-S5",
+      "message": "One word appears on the wall: suspended.\nUnderstanding it reveals the final direction.",
+      "question_id": "CWW-E12-VOCAB",
+      "on_success": "The final direction appears in silver light.",
+      "on_failure": "The word remains hidden in the frost."
+    },
+    {
+      "scene_id": "CWW-S2-E5-S6",
+      "message": "Every passenger is holding a gift addressed to [YOUR NAME].\nEND OF EPISODE 5",
+      "reveal": true
+    }
+  ]
+}

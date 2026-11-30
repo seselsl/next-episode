@@ -52,6 +52,7 @@ def purchase(adventure_id, token):
         adventure=adventure,
         token=token,
         season=episode.get("season", 1),
+        story_title=episode.get("story_title", "Platform 13"),
     )
 
 
@@ -84,6 +85,7 @@ def purchase_package(adventure_id, token, package):
 @public_bp.post("/start")
 def quick_start():
     name = str(request.form.get("name", "")).strip()
+    episode_id = request.form.get("episode_id", "platform13_ep1")
     delivery_target = request.form.get("delivery_target", "parent")
     delivery_time = request.form.get("delivery_time", "19:13")
     delivery_timezone = request.form.get(
@@ -116,6 +118,7 @@ def quick_start():
     try:
         adventure = AdventureService().create_adventure(
             phone_number,
+            episode_id=episode_id,
             player_name=name,
             sms_consent=True,
             delivery_target=delivery_target,

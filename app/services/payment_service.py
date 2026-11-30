@@ -106,7 +106,8 @@ class PaymentService:
                                 "unit_amount": amount_pence,
                                 "product_data": {
                                     "name": (
-                                        f"Platform 13 Season {season} "
+                                        f"{episode.get('story_title', 'Platform 13')} "
+                                        f"Season {season} "
                                         f"- {package.title()} Traveller"
                                     )
                                 },

@@ -1,0 +1,49 @@
+{
+  "episode_id": "winter_wonderland_ep14",
+  "title": "Christmas Eve at Winter Wonderland",
+  "story_title": "Christmas Winter Wonderland",
+  "world": "christmas_winter_wonderland",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "CWW-S2-E7-S1",
+      "message": "[CHRISTMAS WINTER WONDERLAND]\nChristmas Eve begins with no moon, no stars and one light left in the village.\nA new mystery is waiting before Christmas.",
+      "question_id": "CWW-E14-CHOICE",
+      "on_success": "The first clue appears in the snow.",
+      "on_failure": "The snow waits for your choice."
+    },
+    {
+      "scene_id": "CWW-S2-E7-S2",
+      "message": "At the snow-crowned hill, you find the final star sequence.\nFinish the pattern to open the route.",
+      "question_id": "CWW-E14-MP",
+      "on_success": "The route lights up beneath your feet.",
+      "on_failure": "The pattern fades for a moment."
+    },
+    {
+      "scene_id": "CWW-S2-E7-S3",
+      "message": "The next clue depends on the distance to the highest hill.\nWork through the winter calculation.",
+      "question_id": "CWW-E14-MATH",
+      "on_success": "The calculation unlocks a hidden note.",
+      "on_failure": "The note stays frozen in place."
+    },
+    {
+      "scene_id": "CWW-S2-E7-S4",
+      "message": "You must make sense of three possible routes to dawn.\nOnly careful reasoning will reveal the safe clue.",
+      "question_id": "CWW-E14-LOGIC",
+      "on_success": "The correct clue leads onward.",
+      "on_failure": "The other clues disappear under the snow."
+    },
+    {
+      "scene_id": "CWW-S2-E7-S5",
+      "message": "One word appears on the wall: hopeful.\nUnderstanding it reveals the final direction.",
+      "question_id": "CWW-E14-VOCAB",
+      "on_success": "The final direction appears in silver light.",
+      "on_failure": "The word remains hidden in the frost."
+    },
+    {
+      "scene_id": "CWW-S2-E7-S6",
+      "message": "The light reaches the sky. The missing star returns. Winter Wonderland is safe, and Christmas morning begins.\nEND OF EPISODE 7",
+      "reveal": true
+    }
+  ]
+}

@@ -52,17 +52,13 @@ def test_home_renders_quick_start_form(client):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert b"Start my adventure" in response.data
+    assert b"Start Free Adventure" in response.data
     assert b"Take the First Journey" in response.data
-    assert b"A ticket has appeared in your child's name." in response.data
+    assert b"A ticket has appeared in your child's name" in response.data
     assert b"sent by someone who" in response.data
-    assert b"Meet the person who already knows your future" in response.data
     assert b"What arrives on your phone" in response.data
     assert b"1. The story" in response.data
-    assert b"2. The puzzle" in response.data
-    assert b"3. The reply" in response.data
-    assert b"Reply A, B or C." in response.data
-    assert b"Nobody knows where Platform 13 is." in response.data
+    assert b"After The Reply" in response.data
     assert b'name="name"' in response.data
     assert b'name="phone_number"' in response.data
     assert b'name="sms_consent"' in response.data
@@ -70,8 +66,8 @@ def test_home_renders_quick_start_form(client):
     assert b"/privacy" in response.data
     assert b"/terms" in response.data
     assert b"A mystery delivered by message." in response.data
-    assert b"10 minutes of shared reading and puzzle-solving each evening" in response.data
-    assert b"without feeling like they're doing homework" in response.data
+    assert b"building reading, vocabulary, maths, and logic skills naturally" in response.data
+    assert b"without feeling like homework" in response.data
     assert b"Together at home" in response.data
     assert b"On the school bus" in response.data
     assert b"Between activities" in response.data
@@ -80,23 +76,22 @@ def test_home_renders_quick_start_form(client):
     assert b"daily 10-minute routine" in response.data
     assert b"weekends, holidays and car journeys" in response.data
     assert b"&pound;3.99" in response.data
-    assert b"Start Free" in response.data
-    assert b"Episode 1 arrives immediately" in response.data
-    assert b"Solve your first mystery" in response.data
+    assert b"Start Free Adventure" in response.data
+    assert b"Episode 1 arrives instantly" in response.data
     assert b"No payment required" in response.data
     assert b"Frequently Asked Questions" in response.data
     assert b"What is Platform 13?" in response.data
-    assert b"Can I see the messages before my child receives them?" in response.data
     assert b"Do children need their own phone?" in response.data
-    assert b"A parent's phone works perfectly" in response.data
+    assert b"parent's phone works perfectly" in response.data
     assert b"Child's First Name" in response.data
     assert b"Parent's Phone" in response.data
     assert b"Child's Phone" in response.data
+    assert b"Christmas Winter Wonderland - Season 1" in response.data
+    assert b"Christmas Winter Wonderland - Season 2" in response.data
     assert b'7:13 PM - Official Platform 13 Time' in response.data
     assert b"Timezone detected:" in response.data
     assert b'name="delivery_timezone"' in response.data
     assert b"Is Platform 13 safe?" in response.data
-    assert b"family mystery first" in response.data
     assert b"approximately 10 minutes" not in response.data
 
 
@@ -210,6 +205,27 @@ def test_purchase_page_offers_standard_and_priority(client):
     assert b"&pound;3.99" in response.data
 
 
+def test_quick_start_can_choose_christmas_story(client):
+    response = client.post(
+        "/start",
+        data={
+            "name": "Noah",
+            "phone_number": "+447700900128",
+            "sms_consent": "yes",
+            "episode_id": "winter_wonderland_ep1",
+        },
+    )
+
+    assert response.status_code == 302
+    with client.application.app_context():
+        from app.models.adventure import Adventure
+
+        adventure = Adventure.query.filter_by(
+            phone_number="+447700900128"
+        ).one()
+        assert adventure.episode_id == "winter_wonderland_ep1"
+
+
 def test_purchase_page_rejects_invalid_token(client):
     start = client.post(
         "/api/adventures/start",
@@ -274,17 +290,19 @@ def test_list_episodes_returns_every_scene_message_and_outcome(client):
 
     assert response.status_code == 200
     episodes = response.get_json()["episodes"]
-    assert [episode["episode_id"] for episode in episodes] == [
-        "platform13_ep1",
-        "platform13_ep2",
-        "platform13_ep3",
-        "platform13_ep4",
-        "platform13_ep5",
-        "platform13_ep6",
-        "platform13_ep7",
-    ]
+    episode_ids = [episode["episode_id"] for episode in episodes]
+    assert len(episode_ids) == 21
+    assert set(episode_ids) == {
+        *[f"platform13_ep{number}" for number in range(1, 8)],
+        *[f"winter_wonderland_ep{number}" for number in range(1, 15)],
+    }
     assert all(episode["scenes"] for episode in episodes)
-    first_scene = episodes[0]["scenes"][0]
+    platform_episode = next(
+        episode
+        for episode in episodes
+        if episode["episode_id"] == "platform13_ep1"
+    )
+    first_scene = platform_episode["scenes"][0]
     assert first_scene["scene_id"] == "P13-E1-S1"
     assert first_scene["message"].startswith("[PLATFORM 13]")
     assert first_scene["correct_answer"] is None

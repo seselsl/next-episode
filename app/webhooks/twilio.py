@@ -147,6 +147,7 @@ def reply():
             return reply_response({"error": "Unknown phone number"}, 404)
         episode = service.story_service.load_episode(adventure.episode_id)
         season = episode.get("season", 1)
+        story_title = episode.get("story_title", "Platform 13")
         purchase = service.get_season_purchase(
             adventure.phone_number, adventure.episode_id
         )
@@ -185,7 +186,7 @@ def reply():
         SmsService().send_sms(
             adventure.phone_number,
             (
-                f"Choose your Platform 13 Season {season} package:\n\n"
+                f"Choose your {story_title} Season {season} package:\n\n"
                 f"Standard: 1.99 pounds, one episode per day\n"
                 f"Priority: 3.99 pounds, instant season access\n\n"
                 f"{purchase_url}"

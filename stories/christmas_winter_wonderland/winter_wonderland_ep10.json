@@ -1,0 +1,49 @@
+{
+  "episode_id": "winter_wonderland_ep10",
+  "title": "The Carol of Echoes",
+  "story_title": "Christmas Winter Wonderland",
+  "world": "christmas_winter_wonderland",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "CWW-S2-E3-S1",
+      "message": "[CHRISTMAS WINTER WONDERLAND]\nA familiar carol starts, but every chorus predicts something that happens next.\nA new mystery is waiting before Christmas.",
+      "question_id": "CWW-E10-CHOICE",
+      "on_success": "The first clue appears in the snow.",
+      "on_failure": "The snow waits for your choice."
+    },
+    {
+      "scene_id": "CWW-S2-E3-S2",
+      "message": "At the echo chapel, you find notes written beside the carol.\nFinish the pattern to open the route.",
+      "question_id": "CWW-E10-MP",
+      "on_success": "The route lights up beneath your feet.",
+      "on_failure": "The pattern fades for a moment."
+    },
+    {
+      "scene_id": "CWW-S2-E3-S3",
+      "message": "The next clue depends on pages copied for the choir.\nWork through the winter calculation.",
+      "question_id": "CWW-E10-MATH",
+      "on_success": "The calculation unlocks a hidden note.",
+      "on_failure": "The note stays frozen in place."
+    },
+    {
+      "scene_id": "CWW-S2-E3-S4",
+      "message": "You must make sense of three versions of the last verse.\nOnly careful reasoning will reveal the safe clue.",
+      "question_id": "CWW-E10-LOGIC",
+      "on_success": "The correct clue leads onward.",
+      "on_failure": "The other clues disappear under the snow."
+    },
+    {
+      "scene_id": "CWW-S2-E3-S5",
+      "message": "One word appears on the wall: haunting.\nUnderstanding it reveals the final direction.",
+      "question_id": "CWW-E10-VOCAB",
+      "on_success": "The final direction appears in silver light.",
+      "on_failure": "The word remains hidden in the frost."
+    },
+    {
+      "scene_id": "CWW-S2-E3-S6",
+      "message": "The final chorus gives directions to the Hollow Hearth.\nEND OF EPISODE 3",
+      "reveal": true
+    }
+  ]
+}
