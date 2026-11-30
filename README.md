@@ -16,19 +16,20 @@ Episode 1: The Impossible Ticket
 
 Platform 13 is a mystery delivered by message.
 
-Every day, a new clue arrives.
+Children and parents can enjoy the story together, solving puzzles and
+uncovering clues one episode at a time.
 
-Children solve puzzles, uncover secrets, and build confidence in reading,
-vocabulary and problem-solving.
+Along the way, children naturally practise reading, vocabulary, maths and
+logical thinking without feeling like they're doing homework.
 
 No app. No adverts. No endless scrolling.
 
 Just one exciting episode a day.
 
 - Daily episodes
-- 25 puzzles
-- Reading, vocabulary and logic challenges
-- Approximately 60-90 minutes of story content
+- 10 minutes of shared reading and puzzle-solving each evening
+- A week-long family mystery
+- Reading, vocabulary, maths and logical thinking
 
 ### Traveller Plans
 
@@ -60,10 +61,9 @@ UK time each day; Priority Traveller unlocks every episode immediately.
 
 ## What is Platform 13?
 
-Platform 13 is a mystery adventure delivered through simple text messages.
-Children solve puzzles, uncover clues, and follow an ongoing story while
-practising reading, vocabulary, logic, and problem-solving skills. No app is
-required.
+Platform 13 is a mystery delivered through simple text messages. Children and
+parents can enjoy the story together, solving puzzles and uncovering clues one
+episode at a time. No app is required.
 
 ## Can I preview the messages?
 
@@ -85,8 +85,11 @@ Yes. Story messages and puzzles can be printed for solving on paper.
 
 ## Is Platform 13 educational?
 
-Yes. Vocabulary, maths, pattern recognition, logic, and reading comprehension
-are woven into the mystery without making it feel like a worksheet.
+Platform 13 is designed as a family mystery first. Children solve puzzles,
+discuss clues and follow the story from episode to episode. Along the way they
+naturally practise reading, vocabulary, maths and logical reasoning. Most
+children feel like they are solving a mystery rather than completing
+schoolwork.
 
 ## What age is it designed for?
 
@@ -96,9 +99,9 @@ complete purchases.
 
 ## How long does a season take?
 
-A typical season contains about 5 episodes, 25 puzzles, and 60-90 minutes of
-reading and problem-solving. Standard Travellers receive one episode per day;
-Priority Travellers read at their own pace.
+A typical season creates about 10 minutes of shared reading and puzzle-solving
+each evening across a week-long adventure. Standard Travellers receive one
+episode per day; Priority Travellers read at their own pace.
 
 ## How do the packages differ?
 

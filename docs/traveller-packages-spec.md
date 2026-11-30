@@ -11,8 +11,9 @@
 
 ## Product promise
 
-Platform 13 is a mystery adventure delivered by SMS. A player follows story
-clues, answers puzzles, and progresses through a season. No app download is
+Platform 13 is a mystery adventure delivered by SMS. Children and parents can
+enjoy approximately 10 minutes of shared reading and puzzle-solving each
+evening while following the story one episode at a time. No app download is
 required.
 
 ## Package definitions

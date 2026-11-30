@@ -60,8 +60,8 @@ def test_home_renders_quick_start_form(client):
     assert b"/privacy" in response.data
     assert b"/terms" in response.data
     assert b"A mystery delivered by message." in response.data
-    assert b"25 puzzles" in response.data
-    assert b"Approximately 60-90 minutes of story content" in response.data
+    assert b"10 minutes of shared reading and puzzle-solving each evening" in response.data
+    assert b"without feeling like they're doing homework" in response.data
     assert b"Standard Traveller" in response.data
     assert b"Priority Traveller" in response.data
     assert b"&pound;3.99" in response.data
@@ -78,7 +78,8 @@ def test_home_renders_quick_start_form(client):
     assert b"Child's Phone" in response.data
     assert b'7:13 PM - Official Platform 13 Time' in response.data
     assert b"Is Platform 13 safe?" in response.data
-    assert b"A typical season contains approximately 5 episodes" in response.data
+    assert b"family mystery first" in response.data
+    assert b"approximately 10 minutes" not in response.data
 
 
 def test_terms_and_privacy_pages_publish_sms_disclosures(client):
