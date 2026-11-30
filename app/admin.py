@@ -27,6 +27,9 @@ ALLOWED_STATUS_VALUES = {
 EDITABLE_FIELDS = {
     "phone_number",
     "player_name",
+    "delivery_target",
+    "delivery_time",
+    "delivery_timezone",
     "sms_consent",
     "episode_id",
     "episode_number",

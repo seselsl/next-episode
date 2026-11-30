@@ -263,13 +263,22 @@ def start_adventure():
     if not sms_consent:
         return jsonify(error="sms_consent must be true"), 400
     player_name = str(data.get("name", "")).strip() or None
+    delivery_target = data.get("delivery_target", "parent")
+    delivery_time = data.get("delivery_time", "19:13")
     episode_id = data.get("episode_id", "platform13_ep1")
     try:
         adventure = AdventureService().create_adventure(
-            phone_number, episode_id, player_name, sms_consent=True
+            phone_number,
+            episode_id,
+            player_name,
+            sms_consent=True,
+            delivery_target=delivery_target,
+            delivery_time=delivery_time,
         )
     except FileNotFoundError as exc:
         return jsonify(error=str(exc)), 404
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
     return jsonify(adventure.to_dict()), 201
 
 

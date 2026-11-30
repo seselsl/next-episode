@@ -53,6 +53,11 @@ def create_app(config_object=None):
                 "current_question_id": "VARCHAR(64)",
                 "purchased": "BOOLEAN NOT NULL DEFAULT 0",
                 "player_name": "VARCHAR(80)",
+                "delivery_target": "VARCHAR(16) NOT NULL DEFAULT 'parent'",
+                "delivery_time": "VARCHAR(5) NOT NULL DEFAULT '19:13'",
+                "delivery_timezone": (
+                    "VARCHAR(64) NOT NULL DEFAULT 'Europe/London'"
+                ),
                 "episode_number": "INTEGER NOT NULL DEFAULT 1",
                 "next_episode_available_at": "DATETIME",
                 "episode_available_at": "DATETIME",

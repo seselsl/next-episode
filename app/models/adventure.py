@@ -18,6 +18,11 @@ class Adventure(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     phone_number = db.Column(db.String(32), nullable=False, index=True)
     player_name = db.Column(db.String(80), nullable=True)
+    delivery_target = db.Column(db.String(16), nullable=False, default="parent")
+    delivery_time = db.Column(db.String(5), nullable=False, default="19:13")
+    delivery_timezone = db.Column(
+        db.String(64), nullable=False, default="Europe/London"
+    )
     sms_consent = db.Column(db.Boolean, nullable=False, default=False)
     consented_at = db.Column(db.DateTime, nullable=True)
     opted_out_at = db.Column(db.DateTime, nullable=True)
@@ -47,6 +52,9 @@ class Adventure(db.Model):
             "id": self.id,
             "phone_number": self.phone_number,
             "player_name": self.player_name,
+            "delivery_target": self.delivery_target,
+            "delivery_time": self.delivery_time,
+            "delivery_timezone": self.delivery_timezone,
             "sms_consent": self.sms_consent,
             "consented_at": self.consented_at.isoformat() if self.consented_at else None,
             "opted_out_at": self.opted_out_at.isoformat() if self.opted_out_at else None,

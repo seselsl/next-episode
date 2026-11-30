@@ -81,7 +81,7 @@
             </p>
             <form method="post" action="{{ url_for('public.quick_start') }}">
               <div class="mb-3">
-                <label class="form-label" for="name">Your name</label>
+                <label class="form-label" for="name">Child's First Name</label>
                 <input
                   class="form-control"
                   id="name"
@@ -107,6 +107,30 @@
                 >
                 <div class="form-text text-light-emphasis">
                   Include the country code. Standard SMS rates may apply.
+                </div>
+              </div>
+              <fieldset class="mb-4">
+                <legend class="form-label fs-6">Where should messages be delivered?</legend>
+                <div class="form-check">
+                  <input class="form-check-input" id="delivery_parent" name="delivery_target" type="radio" value="parent" checked>
+                  <label class="form-check-label" for="delivery_parent">Parent's Phone</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" id="delivery_child" name="delivery_target" type="radio" value="child">
+                  <label class="form-check-label" for="delivery_child">Child's Phone</label>
+                </div>
+              </fieldset>
+              <div class="mb-4">
+                <label class="form-label" for="delivery_time">Choose Your Daily Adventure Time</label>
+                <select class="form-select" id="delivery_time" name="delivery_time" required>
+                  <option value="17:00">5:00 PM - After school</option>
+                  <option value="18:00">6:00 PM - Before dinner</option>
+                  <option value="19:13" selected>7:13 PM - Official Platform 13 Time</option>
+                  <option value="20:00">8:00 PM - Before bedtime</option>
+                </select>
+                <div class="form-text text-light-emphasis">
+                  Choose a time that works best for your family. Future episodes
+                  will arrive at the same time each day.
                 </div>
               </div>
               <div class="form-check mb-4">
@@ -156,6 +180,7 @@
                   <p class="h3 mb-3">&pound;1.99 <small class="fs-6 text-secondary">per season</small></p>
                   <ul class="small text-secondary ps-3 mb-0">
                     <li>New episode every day</li>
+                    <li>Parent-selected delivery time</li>
                     <li>Full season included</li>
                     <li>Reading and puzzle challenges</li>
                   </ul>
@@ -171,6 +196,7 @@
                     <li>Instant access to all episodes</li>
                     <li>Read at your own pace</li>
                     <li>Everything included</li>
+                    <li>No waiting period; schedule not used</li>
                   </ul>
                 </div>
               </article>

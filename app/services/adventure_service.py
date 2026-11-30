@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from flask import current_app
 
@@ -16,7 +17,9 @@ from app.services.story_service import StoryService
 
 
 REMINDER_MINUTES = 10
-STANDARD_RELEASE_HOURS = 24
+ALLOWED_DELIVERY_TIMES = {"17:00", "18:00", "19:13", "20:00"}
+DEFAULT_DELIVERY_TIME = "19:13"
+DEFAULT_DELIVERY_TIMEZONE = "Europe/London"
 PAYWALL_MESSAGE = (
     "You have completed the free episode.\n\n"
     "Reply BUY or NEXT to choose Standard at 1.99 pounds or Priority at "
@@ -36,8 +39,13 @@ class AdventureService:
 
     def create_adventure(
         self, phone_number, episode_id="platform13_ep1", player_name=None,
-        sms_consent=False
+        sms_consent=False, delivery_target="parent",
+        delivery_time=DEFAULT_DELIVERY_TIME,
     ):
+        if delivery_target not in {"parent", "child"}:
+            raise ValueError("delivery_target must be 'parent' or 'child'")
+        if delivery_time not in ALLOWED_DELIVERY_TIMES:
+            raise ValueError("delivery_time is not an available adventure time")
         episode = self.story_service.load_episode(episode_id)
         active = self.load_active_adventure(phone_number, episode_id)
         if active:
@@ -54,6 +62,9 @@ class AdventureService:
         adventure = Adventure(
             phone_number=phone_number,
             player_name=player_name,
+            delivery_target=delivery_target,
+            delivery_time=delivery_time,
+            delivery_timezone=DEFAULT_DELIVERY_TIMEZONE,
             sms_consent=sms_consent,
             consented_at=self._utc_now() if sms_consent else None,
             episode_id=episode_id,
@@ -199,9 +210,7 @@ class AdventureService:
         if purchase.package == "priority":
             self.start_next_episode(adventure)
             return "started"
-        release_at = (
-            adventure.episode_available_at or adventure.started_at
-        ) + timedelta(hours=STANDARD_RELEASE_HOURS)
+        release_at = self.next_scheduled_release(adventure)
         if release_at <= self._utc_now():
             self.start_next_episode(adventure)
             return "started"
@@ -209,6 +218,23 @@ class AdventureService:
         adventure.next_episode_available_at = release_at
         db.session.commit()
         return "waiting"
+
+    def next_scheduled_release(self, adventure):
+        local_timezone = ZoneInfo(
+            adventure.delivery_timezone or DEFAULT_DELIVERY_TIMEZONE
+        )
+        hour, minute = map(
+            int,
+            (adventure.delivery_time or DEFAULT_DELIVERY_TIME).split(":"),
+        )
+        base = adventure.episode_available_at or self._utc_now()
+        if base.tzinfo is None:
+            base = base.replace(tzinfo=timezone.utc)
+        local_base = base.astimezone(local_timezone)
+        scheduled = (local_base + timedelta(days=1)).replace(
+            hour=hour, minute=minute, second=0, microsecond=0
+        )
+        return scheduled.astimezone(timezone.utc).replace(tzinfo=None)
 
     def select_scene_question(self, adventure, scene):
         if scene.get("reveal"):
@@ -413,8 +439,7 @@ class AdventureService:
                 adventure.next_episode_available_at = self._utc_now()
             else:
                 adventure.next_episode_available_at = (
-                    (adventure.episode_available_at or self._utc_now())
-                    + timedelta(hours=STANDARD_RELEASE_HOURS)
+                    self.next_scheduled_release(adventure)
                 )
         db.session.commit()
         return adventure

@@ -52,6 +52,10 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 - Read at your own pace
 - Everything included
 
+Families can choose Parent's Phone or Child's Phone and a daily delivery time
+of 5:00 PM, 6:00 PM, 7:13 PM, or 8:00 PM. Standard Traveller uses the selected
+UK time each day; Priority Traveller unlocks every episode immediately.
+
 ### Frequently Asked Questions
 
 ## What is Platform 13?

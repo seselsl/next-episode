@@ -73,6 +73,10 @@ def test_home_renders_quick_start_form(client):
     assert b"Can I see the messages before my child receives them?" in response.data
     assert b"Do children need their own phone?" in response.data
     assert b"A parent's phone works perfectly" in response.data
+    assert b"Child's First Name" in response.data
+    assert b"Parent's Phone" in response.data
+    assert b"Child's Phone" in response.data
+    assert b'7:13 PM - Official Platform 13 Time' in response.data
     assert b"Is Platform 13 safe?" in response.data
     assert b"A typical season contains approximately 5 episodes" in response.data
 
@@ -113,12 +117,16 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
             "name": "Alex Smith",
             "phone_number": "+44 7700 900123",
             "sms_consent": "yes",
+            "delivery_target": "parent",
+            "delivery_time": "18:00",
         },
     )
 
     assert response.status_code == 302
     assert sent[0][0] == "+447700900123"
     assert "Passenger:\nAlex Smith" in sent[0][1]
+    detail = client.get(f"/api/adventures/{response.headers['Location'].split('=')[-1]}")
+    assert detail.get_json()["delivery_time"] == "18:00"
 
     follow_up = client.get(response.headers["Location"])
     assert b"Twilio accepted the Platform 13 opening message" in follow_up.data
@@ -272,7 +280,7 @@ def test_get_episode_scene_returns_message_and_outcomes(client):
     assert scene["scene_id"] == "P13-E1-S2"
     assert scene["randomized"] is False
     assert scene["question_id"] == "MP_LETTER_001"
-    assert scene["correct_answer"]["key"] == "C"
+    assert scene["correct_answer"]["key"] == "B"
     assert "on success" not in scene
     assert scene["correct_message"].startswith("The porter unlocks")
     assert scene["wrong_message"].startswith("The porter turns")

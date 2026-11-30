@@ -84,6 +84,8 @@ def purchase_package(adventure_id, token, package):
 @public_bp.post("/start")
 def quick_start():
     name = str(request.form.get("name", "")).strip()
+    delivery_target = request.form.get("delivery_target", "parent")
+    delivery_time = request.form.get("delivery_time", "19:13")
     phone_number = normalize_phone_number(request.form.get("phone_number"))
     sms_consent = request.form.get("sms_consent") == "yes"
     if (
@@ -113,8 +115,13 @@ def quick_start():
             phone_number,
             player_name=name,
             sms_consent=True,
+            delivery_target=delivery_target,
+            delivery_time=delivery_time,
         )
-    except FileNotFoundError:
+    except (FileNotFoundError, ValueError) as exc:
+        if isinstance(exc, ValueError):
+            flash(str(exc), "danger")
+            return redirect(url_for("public.home"))
         flash("The opening episode is temporarily unavailable.", "danger")
         return redirect(url_for("public.home"))
     except TwilioRestException as exc:

@@ -47,8 +47,9 @@ required.
 **Release rule:**
 
 - Purchasing records a `paid_at` date and unlocks the next eligible episode.
-- The next episode becomes available 24 hours after the previous episode
-  became available, or at a configured daily UTC/local delivery time.
+- Each family selects 17:00, 18:00, 19:13, or 20:00 in `Europe/London`.
+- The next episode is released at the selected local time on the next eligible
+  calendar day, with DST handled by the timezone.
 - A standard player may not use `NEXT` to bypass the release timer.
 - At the daily release point, send the opening scene of the episode if the
   player is consented and not opted out.
@@ -69,6 +70,7 @@ required.
 - No daily schedule restriction.
 - After completing an episode, sending `NEXT` starts the next unlocked episode.
 - The system must not auto-send all episode openings at purchase time.
+- The selected delivery schedule is ignored for Priority Traveller.
 
 ## Purchase comparison
 
@@ -155,6 +157,9 @@ episode_number
 next_episode_available_at
 episode_available_at
 last_episode_sent_at
+delivery_target
+delivery_time
+delivery_timezone
 ```
 
 `purchased` should be replaced by entitlement lookup rather than acting as the

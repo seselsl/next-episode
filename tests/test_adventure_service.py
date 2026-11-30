@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -226,10 +226,37 @@ def test_standard_player_waits_one_day_after_episode_completion(app):
         complete_episode_one(service, adventure)
 
         assert adventure.status == AdventureStatus.WAITING_EPISODE
-        assert (
-            adventure.next_episode_available_at
-            - adventure.episode_available_at
-        ).total_seconds() == 24 * 60 * 60
+        assert adventure.next_episode_available_at is not None
+
+
+def test_standard_release_uses_selected_uk_time(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure(
+            "+15550000035",
+            delivery_time="18:00",
+        )
+        adventure.episode_available_at = datetime(
+            2026, 6, 10, 17, 45, tzinfo=timezone.utc
+        ).replace(tzinfo=None)
+
+        release = service.next_scheduled_release(adventure)
+
+        assert release == datetime(2026, 6, 11, 17, 0)
+
+
+def test_standard_release_handles_uk_winter_offset(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure(
+            "+15550000036",
+            delivery_time="20:00",
+        )
+        adventure.episode_available_at = datetime(2026, 12, 10, 19, 0)
+
+        release = service.next_scheduled_release(adventure)
+
+        assert release == datetime(2026, 12, 11, 20, 0)
 
 
 def test_standard_purchase_cannot_bypass_24_hour_boundary(app):
