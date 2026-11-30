@@ -153,15 +153,19 @@
       "correct": "B",
       "hint": "Pairs follow alternating multiplication steps."
     },
-    {
-      "question_id": "MATH_SPEED_001",
-      "type": "advanced_math",
-      "difficulty": 1,
-      "question": "A train travels 90 miles at 45 mph. Journey time?",
-      "options": {"A": "1 hour", "B": "2 hours", "C": "3 hours"},
-      "correct": "B",
-      "hint": "Time equals distance divided by speed."
-    },
+  {
+  "question_id": "MATH_SPEED_001",
+  "type": "advanced_math",
+  "difficulty": 3,
+  "question": "The silver train arrives at Platform 13 at 7:13 PM after travelling 90 miles at 45 mph. What time did it leave?",
+  "options": {
+    "A": "4:13 PM",
+    "B": "5:13 PM",
+    "C": "6:13 PM"
+  },
+  "correct": "B",
+  "hint": "First work out how long the journey took, then count backwards from the arrival time."
+},
     {
       "question_id": "MATH_RATIO_001",
       "type": "advanced_math",
