@@ -8,6 +8,7 @@ from app.models.adventure import (
     SeasonPurchase,
 )
 from app.services.adventure_service import AdventureService
+from app.services.payment_service import package_price
 from app.services.sms_service import SmsService
 
 stripe_bp = Blueprint("stripe", __name__, url_prefix="/stripe")
@@ -70,7 +71,10 @@ def stripe_webhook():
         if adventure.status == AdventureStatus.PAYWALL:
             AdventureService().activate_purchase(adventure)
         return jsonify(status="already_processed"), 200
-    expected_amount = {"standard": 199, "priority": 399}[package]
+    try:
+        expected_amount = package_price(episode.get("world"), package)
+    except ValueError:
+        return jsonify(error="Checkout session has invalid package metadata"), 400
     if (
         int(metadata.get("amount_pence", 0)) != expected_amount
         or metadata.get("currency") != "gbp"
@@ -98,10 +102,15 @@ def stripe_webhook():
     result = None
     if adventure.status == AdventureStatus.PAYWALL:
         result = AdventureService().activate_purchase(adventure)
+        access_name = (
+            "Christmas whole-season access"
+            if episode.get("world") == "christmas_winter_wonderland"
+            else f"{package.title()} Traveller access"
+        )
         SmsService().send_sms(
             adventure.phone_number,
             (
-                f"Payment confirmed. {package.title()} Traveller access is "
+                f"Payment confirmed. {access_name} is "
                 "active for this season."
                 + (
                     f" Your next episode is available at "

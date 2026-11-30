@@ -14,6 +14,20 @@ PACKAGE_PRICES = {
     "standard": 199,
     "priority": 399,
 }
+CHRISTMAS_WORLD = "christmas_winter_wonderland"
+CHRISTMAS_SEASON_PRICE = 499
+
+
+def package_price(world, package):
+    if world == CHRISTMAS_WORLD:
+        if package != "standard":
+            raise ValueError(
+                "Christmas adventures use the £4.99 whole-season package."
+            )
+        return CHRISTMAS_SEASON_PRICE
+    if package not in PACKAGE_PRICES:
+        raise ValueError("package must be 'standard' or 'priority'")
+    return PACKAGE_PRICES[package]
 
 
 class PaymentService:
@@ -50,8 +64,6 @@ class PaymentService:
         )
 
     def create_checkout_session(self, adventure, package="standard"):
-        if package not in PACKAGE_PRICES:
-            raise ValueError("package must be 'standard' or 'priority'")
         secret_key = current_app.config.get("STRIPE_SECRET_KEY")
         public_base_url = current_app.config.get("PUBLIC_BASE_URL")
         if not secret_key or not public_base_url:
@@ -69,6 +81,7 @@ class PaymentService:
         episode = self._episode_for_adventure(adventure)
         world = episode.get("world", "platform13")
         season = int(episode.get("season", 1))
+        amount_pence = package_price(world, package)
         if SeasonPurchase.query.filter_by(
             phone_number=adventure.phone_number,
             world=world,
@@ -93,7 +106,15 @@ class PaymentService:
         adventure.checkout_url = None
         adventure.checkout_started_at = now
         db.session.commit()
-        amount_pence = PACKAGE_PRICES[package]
+        product_name = (
+            f"{episode.get('story_title', 'Platform 13')} "
+            f"Season {season} - "
+            + (
+                "Whole-Season Pass"
+                if world == CHRISTMAS_WORLD
+                else f"{package.title()} Traveller"
+            )
+        )
         client = stripe.StripeClient(secret_key)
         try:
             session = client.v1.checkout.sessions.create(
@@ -105,11 +126,7 @@ class PaymentService:
                                 "currency": "gbp",
                                 "unit_amount": amount_pence,
                                 "product_data": {
-                                    "name": (
-                                        f"{episode.get('story_title', 'Platform 13')} "
-                                        f"Season {season} "
-                                        f"- {package.title()} Traveller"
-                                    )
+                                    "name": product_name
                                 },
                             },
                             "quantity": 1,
@@ -133,7 +150,7 @@ class PaymentService:
                 },
                 options={
                     "idempotency_key": (
-                        f"platform13-season-{season}-{package}-"
+                        f"{world}-season-{season}-{package}-"
                         f"adventure-{adventure.id}"
                     )
                 },

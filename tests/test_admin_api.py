@@ -23,6 +23,55 @@ def test_admin_crud_rejects_unconfigured_key(client):
     assert "ADMIN_API_KEY" in response.get_json()["error"]
 
 
+def test_admin_can_send_story_episode_scene_message(client, app, monkeypatch):
+    from types import SimpleNamespace
+
+    headers = admin_headers(app)
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: (
+            sent.append((phone_number, body))
+            or SimpleNamespace(sid="SM_ADMIN", status="queued")
+        ),
+    )
+
+    response = client.post(
+        "/api/admin/messages/send",
+        headers=headers,
+        json={
+            "phone_number": "+44 7850 030537",
+            "episode_id": "winter_wonderland_ep1",
+            "scene_id": "CWW-S1-E1-S1",
+            "player_name": "Robert",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.get_json()["phone_number"] == "+447850030537"
+    assert response.get_json()["question_id"] == "CWW-E1-CHOICE"
+    assert "Robert" in sent[0][1]
+    assert "[YOUR NAME]" not in sent[0][1]
+    assert sent[0][1] == response.get_json()["message"]
+
+
+def test_admin_send_message_rejects_missing_adventure_content(client, app):
+    headers = admin_headers(app)
+
+    response = client.post(
+        "/api/admin/messages/send",
+        headers=headers,
+        json={
+            "phone_number": "+447850030537",
+            "episode_id": "winter_wonderland_ep1",
+            "scene_id": "MISSING",
+        },
+    )
+
+    assert response.status_code == 404
+    assert "not found" in response.get_json()["error"]
+
+
 def test_create_list_update_and_delete_adventure(client, app):
     headers = admin_headers(app)
     created = client.post(

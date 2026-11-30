@@ -144,6 +144,48 @@ def test_priority_checkout_uses_399_pence(app, monkeypatch):
     assert calls[0]["metadata"]["package"] == "priority"
 
 
+def test_christmas_checkout_uses_499_pence_for_whole_season(app, monkeypatch):
+    calls = []
+
+    class Sessions:
+        def create(self, params=None, options=None):
+            calls.append(params)
+            return SimpleNamespace(url="https://checkout.stripe.test/christmas")
+
+    class Checkout:
+        sessions = Sessions()
+
+    class V1:
+        checkout = Checkout()
+
+    class FakeStripeClient:
+        v1 = V1()
+
+    monkeypatch.setattr(
+        payment_module.stripe,
+        "StripeClient",
+        lambda key: FakeStripeClient(),
+    )
+    with app.app_context():
+        app.config.update(
+            STRIPE_SECRET_KEY="sk_test_value",
+            PUBLIC_BASE_URL="https://mockmate.org.uk",
+        )
+        PaymentService().create_checkout_session(
+            SimpleNamespace(
+                id=13,
+                phone_number="+15550000013",
+                episode_id="winter_wonderland_ep1",
+            )
+        )
+
+    assert calls[0]["line_items"][0]["price_data"]["unit_amount"] == 499
+    assert calls[0]["line_items"][0]["price_data"]["product_data"]["name"] == (
+        "Christmas Winter Wonderland Season 1 - Whole-Season Pass"
+    )
+    assert calls[0]["metadata"]["amount_pence"] == "499"
+
+
 def test_pending_checkout_reuses_link_and_blocks_other_package(app, monkeypatch):
     calls = []
 

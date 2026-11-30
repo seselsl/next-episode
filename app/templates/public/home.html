@@ -67,7 +67,7 @@
         </div>
 
         <!-- Signup Card -->
-        <div class="card start-card rounded-4">
+        <div class="card start-card rounded-4" id="start-adventure">
           <div class="card-body p-4 p-sm-5">
             <h2 class="h4 mb-2">Take the First Journey</h2>
             <p class="text-secondary small mb-4">
@@ -205,6 +205,35 @@
 
     </section>
 
+    <!-- CHRISTMAS MYSTERY -->
+    <section class="card start-card rounded-4 border-warning border-opacity-50 mb-5">
+      <div class="card-body p-4 p-lg-5">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <p class="eyebrow text-uppercase fw-semibold mb-2">Christmas Special</p>
+            <h2 class="display-6 fw-bold mb-3">Christmas Mystery</h2>
+            <p class="lead text-warning mb-3">A festive mystery delivered by message.</p>
+            <p class="text-light mb-3">A special Christmas delivery has gone missing.</p>
+            <p class="text-secondary mb-3">
+              Follow the clues, solve puzzles, and uncover the truth before Christmas Day.
+            </p>
+            <p class="text-secondary mb-0">
+              Perfect for families who enjoy reading and solving mysteries together.
+            </p>
+          </div>
+          <div class="col-lg-5 text-center">
+            <div class="p-4 rounded-4 border border-warning border-opacity-50 bg-black bg-opacity-25">
+              <p class="fs-5 mb-2">🎁 Episode 1 Free</p>
+              <p class="h4 text-warning mb-4">🎄 Unlock the full adventure for &pound;4.99</p>
+              <a class="btn btn-start w-100 rounded-3 christmas-start" href="#start-adventure">
+                Start the Free Christmas Episode
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- USE CASES SECTION -->
     <section class="card start-card rounded-4 mb-5">
       <div class="card-body p-4 p-lg-5">
@@ -329,6 +358,11 @@
     const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London";
     document.getElementById("detected_timezone").textContent = detectedTimezone;
     document.getElementById("delivery_timezone").value = detectedTimezone;
+    document.querySelectorAll(".christmas-start").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.getElementById("episode_id").value = "winter_wonderland_ep1";
+      });
+    });
   </script>
   <footer class="text-center pb-5 small text-secondary">
     Paid plans are for adults aged 16+. 

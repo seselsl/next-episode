@@ -6,6 +6,7 @@ from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus, SmsDelivery
 from app.services.adventure_service import AdventureService
 from app.services.payment_service import PaymentService
+from app.services.phone_service import incoming_phone_number, normalize_phone_number
 from app.services.sms_service import SmsService
 
 twilio_bp = Blueprint("twilio", __name__)
@@ -23,12 +24,19 @@ def reply_response(payload, status=200):
 def handle_keyword(phone_number, body):
     keyword = str(body or "").strip().upper()
     if keyword in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}:
-        adventures = Adventure.query.filter_by(phone_number=phone_number).filter(
+        normalized_phone_number = normalize_phone_number(phone_number)
+        adventures = Adventure.query.filter(
             Adventure.status.notin_([
                 AdventureStatus.COMPLETED,
                 AdventureStatus.OPTED_OUT,
             ])
         ).all()
+        adventures = [
+            adventure
+            for adventure in adventures
+            if normalize_phone_number(adventure.phone_number)
+            == normalized_phone_number
+        ]
         for adventure in adventures:
             adventure.status = AdventureStatus.OPTED_OUT
             adventure.sms_consent = False
@@ -59,18 +67,7 @@ def inbound_sms():
     sender = request.values.get("From", "unknown")
     body = request.values.get("Body", "")
     current_app.logger.info("Inbound SMS from %s: %s", sender, body)
-
-    keyword_response = handle_keyword(sender, body)
-    twiml = MessagingResponse()
-    twiml.message(
-        keyword_response
-        or (
-            f"Thanks for your message: {body}"
-            if body
-            else "Send a message to begin."
-        )
-    )
-    return Response(str(twiml), mimetype="text/xml")
+    return reply()
 
 
 @twilio_bp.post("/twilio/status")
@@ -118,7 +115,7 @@ def message_status():
 @twilio_bp.post("/sms")
 @twilio_bp.post("/twilio/reply")
 def reply():
-    phone_number = request.values.get("From")
+    phone_number = incoming_phone_number(request.values)
     body = request.values.get("Body", "")
     if not phone_number:
         return reply_response({"error": "From is required"}, 400)
@@ -138,10 +135,17 @@ def reply():
     adventure = service.load_active_adventure(phone_number)
     if body.strip().upper() in {"BUY", "NEXT"}:
         if adventure is None:
-            adventure = (
-                Adventure.query.filter_by(phone_number=phone_number)
-                .order_by(Adventure.started_at.desc())
-                .first()
+            recent_adventures = Adventure.query.order_by(
+                Adventure.started_at.desc()
+            ).all()
+            adventure = next(
+                (
+                    candidate
+                    for candidate in recent_adventures
+                    if normalize_phone_number(candidate.phone_number)
+                    == phone_number
+                ),
+                None,
             )
         if adventure is None:
             return reply_response({"error": "Unknown phone number"}, 404)
@@ -186,10 +190,17 @@ def reply():
         SmsService().send_sms(
             adventure.phone_number,
             (
-                f"Choose your {story_title} Season {season} package:\n\n"
-                f"Standard: 1.99 pounds, one episode per day\n"
-                f"Priority: 3.99 pounds, instant season access\n\n"
-                f"{purchase_url}"
+                (
+                    f"Unlock the full {story_title} Season {season} "
+                    f"adventure for 4.99 pounds.\n\n{purchase_url}"
+                )
+                if episode.get("world") == "christmas_winter_wonderland"
+                else (
+                    f"Choose your {story_title} Season {season} package:\n\n"
+                    "Standard: 1.99 pounds, one episode per day\n"
+                    "Priority: 3.99 pounds, instant season access\n\n"
+                    f"{purchase_url}"
+                )
             ),
         )
         return reply_response({
@@ -205,8 +216,13 @@ def reply():
         return reply_response({
             "status": AdventureStatus.PAYWALL,
             "message": (
-                "Reply BUY or NEXT to choose Standard at 1.99 pounds or "
-                "Priority at 3.99 pounds."
+                "Reply BUY or NEXT to unlock the full Christmas adventure "
+                "for 4.99 pounds."
+                if adventure.episode_id.startswith("winter_wonderland_")
+                else (
+                    "Reply BUY or NEXT to choose Standard at 1.99 pounds or "
+                    "Priority at 3.99 pounds."
+                )
             ),
         })
 

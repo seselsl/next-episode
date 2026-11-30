@@ -532,6 +532,9 @@ The app will run at `http://127.0.0.1:5000`.
 - Admin: `GET /admin/adventures`
 - Admin CRUD: `GET/POST /api/admin/adventures`,
   `PATCH/DELETE /api/admin/adventures/{id}` using the `X-Admin-Key` header
+- Send an episode scene by SMS: `POST /api/admin/messages/send` using the
+  `X-Admin-Key` header and a JSON `phone_number`, `episode_id`, and `scene_id`.
+  Optional fields are `player_name` and `question_id`.
 - Start an adventure: `POST /api/adventures/start`
 - Twilio reply webhook: `POST /twilio/reply`
 - Twilio-compatible reply alias: `POST /sms`
@@ -539,11 +542,11 @@ The app will run at `http://127.0.0.1:5000`.
 - Stripe webhook: `POST /stripe/webhook`
 - Inbound SMS echo test: `POST /twilio/inbound`
 
-For inbound SMS testing, configure your Twilio number's "A message comes in"
-webhook to `https://<public-host>/twilio/inbound` using `POST`. Twilio cannot
-reach a local `127.0.0.1` address; use a public deployment or HTTPS tunnel.
-The route logs the incoming message in the Flask console and responds with
-TwiML containing an acknowledgment.
+For inbound SMS, configure your Twilio number's "A message comes in" webhook to
+`https://<public-host>/twilio/reply` using `POST`. The compatibility route
+`/twilio/inbound` processes replies identically. Twilio cannot reach a local
+`127.0.0.1` address; use a public deployment or HTTPS tunnel. Replies are matched
+to the active adventure by normalized E.164 phone number.
 
 To send an opt-in real SMS integration test, set `TWILIO_TEST_TO_NUMBER` in
 your private `.env` using E.164 format, then run:

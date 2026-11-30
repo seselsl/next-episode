@@ -76,6 +76,11 @@ def test_home_renders_quick_start_form(client):
     assert b"daily 10-minute routine" in response.data
     assert b"weekends, holidays and car journeys" in response.data
     assert b"&pound;3.99" in response.data
+    assert b"Christmas Mystery" in response.data
+    assert b"A festive mystery delivered by message." in response.data
+    assert b"A special Christmas delivery has gone missing." in response.data
+    assert b"Episode 1 Free" in response.data
+    assert b"full adventure for &pound;4.99" in response.data
     assert b"Start Free Adventure" in response.data
     assert b"Episode 1 arrives instantly" in response.data
     assert b"No payment required" in response.data
@@ -203,6 +208,33 @@ def test_purchase_page_offers_standard_and_priority(client):
     assert b"&pound;1.99" in response.data
     assert b"Priority Traveller" in response.data
     assert b"&pound;3.99" in response.data
+
+
+def test_christmas_purchase_page_offers_one_whole_season_pass(client):
+    from app.models.adventure import Adventure
+    from app.services.payment_service import PaymentService
+    from app.extensions import db
+
+    start = client.post(
+        "/api/adventures/start",
+        json={
+            "phone_number": "+15550000029",
+            "sms_consent": True,
+            "episode_id": "winter_wonderland_ep1",
+        },
+    )
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, start.get_json()["id"])
+        token = PaymentService.create_purchase_token(adventure)
+
+    response = client.get(f"/purchase/{start.get_json()['id']}/{token}")
+
+    assert response.status_code == 200
+    assert b"Christmas Mystery Pass" in response.data
+    assert b"&pound;4.99" in response.data
+    assert b"Unlock the Full Adventure" in response.data
+    assert b"Standard Traveller" not in response.data
+    assert b"Priority Traveller" not in response.data
 
 
 def test_quick_start_can_choose_christmas_story(client):
@@ -451,17 +483,33 @@ def test_help_keyword_does_not_change_adventure(client):
     assert "support@mockmate.org.uk" in response.get_json()["message"]
 
 
-def test_twilio_inbound_logs_and_replies_with_twiml(client, caplog):
+def test_twilio_inbound_processes_replies(client, caplog):
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000017", "sms_consent": True},
+    )
+
     with caplog.at_level("INFO"):
         response = client.post(
             "/twilio/inbound",
-            data={"From": "+15550000017", "Body": "Hello Platform 13"},
+            data={
+                "From": "+15550000017",
+                "Body": "A",
+                "MessageSid": "SM123",
+            },
         )
 
     assert response.status_code == 200
     assert response.mimetype == "text/xml"
-    assert "Thanks for your message: Hello Platform 13" in response.get_data(as_text=True)
-    assert "Hello Platform 13" in caplog.text
+    assert "<Response" in response.get_data(as_text=True)
+    assert "A" in caplog.text
+    with client.application.app_context():
+        from app.models.adventure import Adventure
+
+        adventure = Adventure.query.filter_by(
+            phone_number="+15550000017"
+        ).one()
+        assert adventure.current_scene_id == "P13-E1-S2"
 
 
 def test_twilio_valid_reply(client, app):
@@ -470,6 +518,71 @@ def test_twilio_valid_reply(client, app):
         json={"phone_number": "+15550000011", "sms_consent": True},
     )
     response = client.post("/twilio/reply", data={"From": "+15550000011", "Body": "A"})
+    assert response.status_code == 200
+    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+
+
+def test_twilio_reply_accepts_whatsapp_sender_format(client):
+    client.post(
+        "/api/adventures/start",
+        json={
+            "phone_number": "+44 7700 900123",
+            "sms_consent": True,
+        },
+    )
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "whatsapp:+447700900123", "Body": "A"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+
+
+def test_twilio_reply_uses_waid_when_from_is_unavailable(client):
+    client.post(
+        "/api/adventures/start",
+        json={
+            "phone_number": "+447700900124",
+            "sms_consent": True,
+        },
+    )
+
+    response = client.post(
+        "/twilio/reply",
+        data={"WaId": "447700900124", "Body": "A", "MessageSid": "SM124"},
+    )
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/xml"
+    with client.application.app_context():
+        from app.models.adventure import Adventure
+
+        adventure = Adventure.query.filter_by(
+            phone_number="+447700900124"
+        ).one()
+        assert adventure.current_scene_id == "P13-E1-S2"
+
+
+def test_twilio_reply_matches_legacy_formatted_phone_number(client):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000030", "sms_consent": True},
+    )
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, start.get_json()["id"])
+        adventure.phone_number = "+1 (555) 000-0030"
+        db.session.commit()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000030", "Body": "A"},
+    )
+
     assert response.status_code == 200
     assert response.get_json()["current_scene_id"] == "P13-E1-S2"
 

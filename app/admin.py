@@ -3,9 +3,12 @@ from functools import wraps
 import hmac
 
 from flask import Blueprint, current_app, jsonify, render_template, request
+from twilio.base.exceptions import TwilioRestException
 
 from app.extensions import db
 from app.services.story_service import StoryService
+from app.services.phone_service import normalize_phone_number
+from app.services.sms_service import SmsConfigurationError, SmsService
 from app.models.adventure import (
     Adventure,
     AdventureStatus,
@@ -148,6 +151,114 @@ def list_adventures_api():
             ).all()
         ]
     )
+
+
+@admin_bp.post("/api/admin/messages/send")
+@require_admin_key
+def send_story_message():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(error="JSON body must be an object"), 400
+    required = ("phone_number", "episode_id", "scene_id")
+    missing = [field for field in required if not payload.get(field)]
+    if missing:
+        return jsonify(error=f"Missing fields: {', '.join(missing)}"), 400
+    unknown = set(payload) - {
+        "phone_number",
+        "episode_id",
+        "scene_id",
+        "player_name",
+        "question_id",
+    }
+    if unknown:
+        return jsonify(error=f"Unknown fields: {', '.join(sorted(unknown))}"), 400
+
+    phone_number = normalize_phone_number(payload["phone_number"])
+    if phone_number is None:
+        return jsonify(
+            error="phone_number must include a valid international country code"
+        ), 400
+    player_name = str(payload.get("player_name") or "").strip() or None
+    if player_name and len(player_name) > 80:
+        return jsonify(error="player_name must be 80 characters or fewer"), 400
+
+    episode_id = str(payload["episode_id"]).strip()
+    story_service = StoryService()
+    try:
+        scene = story_service.get_scene(
+            episode_id,
+            str(payload["scene_id"]).strip(),
+        )
+        question = None
+        if not scene.get("reveal"):
+            question_service = story_service.question_service_for_episode(
+                episode_id
+            )
+            requested_question_id = str(
+                payload.get("question_id") or ""
+            ).strip()
+            if (
+                requested_question_id
+                and scene.get("question_id")
+                and requested_question_id != scene["question_id"]
+            ):
+                return jsonify(
+                    error=(
+                        "question_id must match the question configured "
+                        "for this scene"
+                    )
+                ), 400
+            selected_question_id = (
+                requested_question_id or scene.get("question_id")
+            )
+            if selected_question_id:
+                question = question_service.load_question(
+                    selected_question_id
+                )
+            else:
+                question = question_service.select_question(
+                    scene["question_type"],
+                    scene["difficulty"],
+                )
+        elif payload.get("question_id"):
+            return jsonify(error="Reveal scenes do not have questions"), 400
+    except (FileNotFoundError, KeyError, LookupError) as exc:
+        return jsonify(error=str(exc)), 404
+
+    personalized_scene = dict(scene)
+    if player_name is not None:
+        personalized_scene["message"] = scene["message"].replace(
+            "[YOUR NAME]", player_name
+        )
+    message = SmsService.format_scene(personalized_scene, question)
+    try:
+        delivery = SmsService().send_sms(phone_number, message)
+    except SmsConfigurationError as exc:
+        return jsonify(error=str(exc), message=message), 503
+    except TwilioRestException as exc:
+        current_app.logger.error(
+            "Admin story message rejected by Twilio for destination %s "
+            "(code=%s, status=%s, message=%s)",
+            SmsService.destination_hint(phone_number),
+            exc.code,
+            exc.status,
+            exc.msg,
+        )
+        return jsonify(
+            error="Twilio rejected the story message",
+            twilio_code=exc.code,
+        ), 502
+
+    return jsonify(
+        status="sent",
+        phone_number=phone_number,
+        episode_id=episode_id,
+        scene_id=payload["scene_id"],
+        question_id=question["question_id"] if question else None,
+        message=message,
+        delivery_sid=delivery.sid,
+        delivery_status=delivery.status,
+    ), 201
 
 
 @admin_bp.post("/api/admin/adventures")

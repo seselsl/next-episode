@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 
 from app.models.adventure import Adventure
 from app.services.adventure_service import AdventureService
+from app.services.phone_service import normalize_phone_number
 from app.services.question_service import QuestionService
 from app.services.sms_service import SmsService
 from app.services.story_service import StoryService
@@ -256,7 +257,7 @@ def get_metrics():
 @api_bp.post("/adventures/start")
 def start_adventure():
     data = request.get_json(silent=True) or {}
-    phone_number = data.get("phone_number")
+    phone_number = normalize_phone_number(data.get("phone_number"))
     if not phone_number:
         return jsonify(error="phone_number is required"), 400
     sms_consent = data.get("sms_consent") is True

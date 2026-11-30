@@ -4,17 +4,15 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from twilio.base.exceptions import TwilioRestException
 
 from app.services.adventure_service import AdventureService
-from app.services.payment_service import PaymentService
+from app.services.payment_service import (
+    CHRISTMAS_SEASON_PRICE,
+    CHRISTMAS_WORLD,
+    PaymentService,
+)
+from app.services.phone_service import normalize_phone_number
 from app.services.sms_service import SmsConfigurationError
 
 public_bp = Blueprint("public", __name__)
-
-
-def normalize_phone_number(value):
-    phone_number = re.sub(r"[\s()-]", "", str(value or "").strip())
-    if not re.fullmatch(r"\+[1-9]\d{7,14}", phone_number):
-        return None
-    return phone_number
 
 
 @public_bp.get("/")
@@ -53,6 +51,8 @@ def purchase(adventure_id, token):
         token=token,
         season=episode.get("season", 1),
         story_title=episode.get("story_title", "Platform 13"),
+        is_christmas=episode.get("world") == CHRISTMAS_WORLD,
+        christmas_price=CHRISTMAS_SEASON_PRICE / 100,
     )
 
 

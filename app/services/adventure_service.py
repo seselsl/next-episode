@@ -12,6 +12,7 @@ from app.models.adventure import (
     SeasonPurchase,
 )
 from app.services.question_service import QuestionService
+from app.services.phone_service import normalize_phone_number
 from app.services.sms_service import SmsService
 from app.services.story_service import StoryService
 
@@ -20,13 +21,6 @@ REMINDER_MINUTES = 10
 ALLOWED_DELIVERY_TIMES = {"17:00", "18:00", "19:13", "20:00"}
 DEFAULT_DELIVERY_TIME = "19:13"
 DEFAULT_DELIVERY_TIMEZONE = "Europe/London"
-PAYWALL_MESSAGE = (
-    "You have completed the free episode.\n\n"
-    "Reply BUY or NEXT to choose Standard at 1.99 pounds or Priority at "
-    "3.99 pounds for the current season."
-)
-
-
 class AdventureService:
     def __init__(self):
         self.story_service = StoryService()
@@ -43,6 +37,9 @@ class AdventureService:
         delivery_time=DEFAULT_DELIVERY_TIME,
         delivery_timezone=DEFAULT_DELIVERY_TIMEZONE,
     ):
+        phone_number = normalize_phone_number(phone_number)
+        if phone_number is None:
+            raise ValueError("phone_number must include a valid country code")
         if delivery_target not in {"parent", "child"}:
             raise ValueError("delivery_target must be 'parent' or 'child'")
         if delivery_time not in ALLOWED_DELIVERY_TIMES:
@@ -113,7 +110,8 @@ class AdventureService:
         return personalized
 
     def load_active_adventure(self, phone_number, episode_id=None):
-        query = Adventure.query.filter_by(phone_number=phone_number).filter(
+        normalized_phone_number = normalize_phone_number(phone_number)
+        query = Adventure.query.filter(
             Adventure.status.notin_([
                 AdventureStatus.COMPLETED,
                 AdventureStatus.OPTED_OUT,
@@ -121,7 +119,16 @@ class AdventureService:
         )
         if episode_id:
             query = query.filter_by(episode_id=episode_id)
-        return query.first()
+        adventures = query.order_by(Adventure.started_at.desc()).all()
+        return next(
+            (
+                adventure
+                for adventure in adventures
+                if normalize_phone_number(adventure.phone_number)
+                == normalized_phone_number
+            ),
+            None,
+        )
 
     def has_season_access(self, phone_number, episode_id):
         episode = self.story_service.load_episode(episode_id)
@@ -437,7 +444,18 @@ class AdventureService:
         elif purchase is None:
             adventure.status = AdventureStatus.PAYWALL
             adventure.next_episode_available_at = None
-            self.sms_service.send_sms(adventure.phone_number, PAYWALL_MESSAGE)
+            if current_episode.get("world") == "christmas_winter_wonderland":
+                paywall_message = (
+                    "You have completed the free Christmas episode.\n\n"
+                    "Reply BUY or NEXT to unlock the full season for 4.99 pounds."
+                )
+            else:
+                paywall_message = (
+                    "You have completed the free episode.\n\n"
+                    "Reply BUY or NEXT to choose Standard at 1.99 pounds or "
+                    "Priority at 3.99 pounds for the current season."
+                )
+            self.sms_service.send_sms(adventure.phone_number, paywall_message)
         else:
             adventure.status = AdventureStatus.WAITING_EPISODE
             if purchase.package == "priority":

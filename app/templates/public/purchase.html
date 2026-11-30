@@ -20,7 +20,28 @@
         <div class="alert alert-{{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
-    <div class="row g-3">
+    <div class="row g-3 {% if is_christmas %}justify-content-center{% endif %}">
+      {% if is_christmas %}
+      <div class="col-md-8">
+        <form method="post" action="{{ url_for('public.purchase_package', adventure_id=adventure.id, token=token, package='standard') }}">
+          <div class="card h-100 bg-light text-dark border-warning">
+            <div class="card-body p-4">
+              <span class="badge bg-warning text-dark mb-2">Whole Season</span>
+              <h2 class="h4">Christmas Mystery Pass</h2>
+              <p class="h2">&pound;{{ "%.2f"|format(christmas_price) }}</p>
+              <p class="fw-semibold">Unlock the full Christmas adventure.</p>
+              <ul>
+                <li>Episode 1 is free</li>
+                <li>Every remaining episode in the season</li>
+                <li>One festive mystery delivered by message</li>
+                <li>Reading and puzzle-solving for the whole family</li>
+              </ul>
+              <button class="btn btn-warning w-100" type="submit">Unlock the Full Adventure</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      {% else %}
       <div class="col-md-6">
         <form method="post" action="{{ url_for('public.purchase_package', adventure_id=adventure.id, token=token, package='standard') }}">
           <div class="card h-100 bg-light text-dark">
@@ -57,6 +78,7 @@
           </div>
         </form>
       </div>
+      {% endif %}
     </div>
     <p class="small text-secondary text-center mt-4">
       Standard SMS rates may apply. Reply STOP to unsubscribe or HELP for support.
