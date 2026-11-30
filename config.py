@@ -4,10 +4,26 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def normalize_database_url(url):
+    """Normalize Render's legacy PostgreSQL URL scheme for SQLAlchemy."""
+    if url and url.startswith("postgres://"):
+        return "postgresql://" + url[len("postgres://") :]
+    return url
+
+
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
     ADMIN_API_KEY = os.getenv("ADMIN_API_KEY")
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///next_episode.db")
+    ENVIRONMENT = (
+        os.getenv("APP_ENV")
+        or os.getenv("FLASK_ENV")
+        or os.getenv("ENVIRONMENT")
+        or os.getenv("ENV")
+        or "development"
+    )
+    SQLALCHEMY_DATABASE_URI = normalize_database_url(
+        os.getenv("DATABASE_URL") or "sqlite:///next_episode.db"
+    )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
     TWILIO_API_KEY = os.getenv("TWILIO_API_KEY")

@@ -38,9 +38,10 @@ requires it.
 3. Run migrations from a release/pre-deploy command:
 
    ```text
-   flask db upgrade
+   flask --app wsgi:app db upgrade
    ```
 
+   Run this command before the new Render web process starts.
 4. Stop running schema mutations from `create_app()` in production.
 5. Keep SQLite only for local development and unit tests.
 6. Make production startup fail clearly when `DATABASE_URL` is missing or still

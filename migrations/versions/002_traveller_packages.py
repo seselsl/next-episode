@@ -1,63 +1,145 @@
-"""Add season package and episode release fields."""
+"""Add traveller package, question, consent, and episode release fields."""
+
+from alembic import op
+import sqlalchemy as sa
+
 
 revision = "002"
 down_revision = "001"
+branch_labels = None
+depends_on = None
 
 
-SQL_UP = """
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS
-    episode_number INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS next_episode_available_at TIMESTAMP;
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS episode_available_at TIMESTAMP;
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS last_episode_sent_at TIMESTAMP;
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS checkout_package VARCHAR(16);
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS checkout_session_id VARCHAR(128);
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS checkout_url TEXT;
-ALTER TABLE adventures ADD COLUMN IF NOT EXISTS checkout_started_at TIMESTAMP;
-ALTER TABLE adventures ALTER COLUMN status TYPE VARCHAR(32);
+def upgrade():
+    with op.batch_alter_table("adventures") as batch_op:
+        batch_op.add_column(
+            sa.Column("player_name", sa.String(length=80), nullable=True)
+        )
+        batch_op.add_column(
+            sa.Column("sms_consent", sa.Boolean(), server_default="0", nullable=False)
+        )
+        batch_op.add_column(sa.Column("consented_at", sa.DateTime(), nullable=True))
+        batch_op.add_column(sa.Column("opted_out_at", sa.DateTime(), nullable=True))
+        batch_op.add_column(
+            sa.Column("episode_number", sa.Integer(), server_default="1", nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column(
+                "question_attempts", sa.Integer(), server_default="0", nullable=False
+            )
+        )
+        batch_op.add_column(
+            sa.Column("hints_used", sa.Integer(), server_default="0", nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column(
+                "questions_answered", sa.Integer(), server_default="0", nullable=False
+            )
+        )
+        batch_op.add_column(
+            sa.Column("current_question_id", sa.String(length=64), nullable=True)
+        )
+        batch_op.add_column(
+            sa.Column("purchased", sa.Boolean(), server_default="0", nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column("next_episode_available_at", sa.DateTime(), nullable=True)
+        )
+        batch_op.add_column(
+            sa.Column("episode_available_at", sa.DateTime(), nullable=True)
+        )
+        batch_op.add_column(
+            sa.Column("last_episode_sent_at", sa.DateTime(), nullable=True)
+        )
+        batch_op.add_column(
+            sa.Column("checkout_package", sa.String(length=16), nullable=True)
+        )
+        batch_op.add_column(
+            sa.Column("checkout_session_id", sa.String(length=128), nullable=True)
+        )
+        batch_op.add_column(sa.Column("checkout_url", sa.Text(), nullable=True))
+        batch_op.add_column(
+            sa.Column("checkout_started_at", sa.DateTime(), nullable=True)
+        )
+        batch_op.alter_column(
+            "status",
+            existing_type=sa.String(length=16),
+            type_=sa.String(length=32),
+            existing_nullable=False,
+        )
 
-CREATE TABLE IF NOT EXISTS season_purchases (
-    id SERIAL PRIMARY KEY,
-    phone_number VARCHAR(32) NOT NULL,
-    world VARCHAR(64) NOT NULL,
-    season INTEGER NOT NULL,
-    package VARCHAR(16) NOT NULL DEFAULT 'standard',
-    amount_pence INTEGER NOT NULL DEFAULT 199,
-    currency VARCHAR(3) NOT NULL DEFAULT 'gbp',
-    stripe_session_id VARCHAR(128) UNIQUE,
-    stripe_payment_id VARCHAR(128) UNIQUE,
-    purchased_at TIMESTAMP,
-    paid_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (phone_number, world, season)
-);
-ALTER TABLE season_purchases ADD COLUMN IF NOT EXISTS
-    package VARCHAR(16) NOT NULL DEFAULT 'standard';
-ALTER TABLE season_purchases ADD COLUMN IF NOT EXISTS
-    amount_pence INTEGER NOT NULL DEFAULT 199;
-ALTER TABLE season_purchases ADD COLUMN IF NOT EXISTS
-    currency VARCHAR(3) NOT NULL DEFAULT 'gbp';
-ALTER TABLE season_purchases ADD COLUMN IF NOT EXISTS
-    stripe_payment_id VARCHAR(128);
-ALTER TABLE season_purchases ADD COLUMN IF NOT EXISTS purchased_at TIMESTAMP;
-ALTER TABLE season_purchases ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
-UPDATE season_purchases SET purchased_at = paid_at WHERE purchased_at IS NULL;
-UPDATE season_purchases SET paid_at = purchased_at WHERE paid_at IS NULL;
-UPDATE season_purchases SET paid_at = CURRENT_TIMESTAMP WHERE paid_at IS NULL;
-ALTER TABLE season_purchases ALTER COLUMN paid_at SET NOT NULL;
-ALTER TABLE season_purchases ALTER COLUMN paid_at SET DEFAULT CURRENT_TIMESTAMP;
-CREATE INDEX IF NOT EXISTS ix_season_purchases_phone_number
-ON season_purchases (phone_number);
-"""
+    op.create_table(
+        "season_purchases",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("phone_number", sa.String(length=32), nullable=False),
+        sa.Column("world", sa.String(length=64), nullable=False),
+        sa.Column("season", sa.Integer(), nullable=False),
+        sa.Column(
+            "package",
+            sa.String(length=16),
+            server_default=sa.text("'standard'"),
+            nullable=False,
+        ),
+        sa.Column(
+            "amount_pence", sa.Integer(), server_default="299", nullable=False
+        ),
+        sa.Column(
+            "currency",
+            sa.String(length=3),
+            server_default=sa.text("'gbp'"),
+            nullable=False,
+        ),
+        sa.Column("stripe_session_id", sa.String(length=128), nullable=True),
+        sa.Column("stripe_payment_id", sa.String(length=128), nullable=True),
+        sa.Column("purchased_at", sa.DateTime(), nullable=True),
+        sa.Column(
+            "paid_at",
+            sa.DateTime(),
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+            nullable=False,
+        ),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("phone_number", "world", "season", name="uq_season_purchase"),
+        sa.UniqueConstraint("stripe_payment_id"),
+        sa.UniqueConstraint("stripe_session_id"),
+    )
+    op.create_index(
+        "ix_season_purchases_phone_number",
+        "season_purchases",
+        ["phone_number"],
+        unique=False,
+    )
 
-SQL_DOWN = """
-DROP TABLE IF EXISTS season_purchases;
-ALTER TABLE adventures DROP COLUMN IF EXISTS last_episode_sent_at;
-ALTER TABLE adventures DROP COLUMN IF EXISTS checkout_started_at;
-ALTER TABLE adventures DROP COLUMN IF EXISTS checkout_url;
-ALTER TABLE adventures DROP COLUMN IF EXISTS checkout_session_id;
-ALTER TABLE adventures DROP COLUMN IF EXISTS checkout_package;
-ALTER TABLE adventures ALTER COLUMN status TYPE VARCHAR(16);
-ALTER TABLE adventures DROP COLUMN IF EXISTS episode_available_at;
-ALTER TABLE adventures DROP COLUMN IF EXISTS next_episode_available_at;
-ALTER TABLE adventures DROP COLUMN IF EXISTS episode_number;
-"""
+
+def downgrade():
+    op.drop_index(
+        "ix_season_purchases_phone_number", table_name="season_purchases"
+    )
+    op.drop_table("season_purchases")
+    with op.batch_alter_table("adventures") as batch_op:
+        batch_op.alter_column(
+            "status",
+            existing_type=sa.String(length=32),
+            type_=sa.String(length=16),
+            existing_nullable=False,
+        )
+        for column in (
+            "checkout_started_at",
+            "checkout_url",
+            "checkout_session_id",
+            "checkout_package",
+            "last_episode_sent_at",
+            "episode_available_at",
+            "next_episode_available_at",
+            "purchased",
+            "current_question_id",
+            "questions_answered",
+            "hints_used",
+            "question_attempts",
+            "episode_number",
+            "opted_out_at",
+            "consented_at",
+            "sms_consent",
+            "player_name",
+        ):
+            batch_op.drop_column(column)

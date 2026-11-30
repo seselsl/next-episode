@@ -569,7 +569,9 @@ as a separate idempotent entitlement.
 
 Production persistence should use a PostgreSQL `DATABASE_URL`; the included
 `psycopg` driver supports Render PostgreSQL and avoids ephemeral SQLite data
-loss.
+loss. Configure `flask --app wsgi:app db upgrade` as the Render pre-deploy/release command so
+all Alembic revisions run before the web service starts. Application startup
+rejects SQLite when the environment is production.
 
 See [Production Database Persistence Plan](docs/production-database-plan.md)
 for the staged, low-risk migration, backup, rollback, and cost-control plan.

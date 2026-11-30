@@ -194,8 +194,8 @@ Track the following by package:
 1. Trial starts
 2. Episode 1 completion rate (primary acquisition metric)
 3. Purchase prompt views
-4. Standard checkout starts/conversions
-5. Priority checkout starts/conversions
+4. Season checkout starts/conversions
+5. `NEXT` immediate continuation usage
 6. Overall purchase conversion
 7. Episode completion by episode number
 8. Hint usage
@@ -213,9 +213,9 @@ Business validation milestones:
 ## Acceptance criteria
 
 - A fresh user receives exactly the approved free entitlement.
-- The purchase prompt presents two prices and identifies current-season access.
-- Standard charges £1.99 and cannot bypass the daily release rule.
-- Priority charges £3.99 and can advance immediately.
+- The purchase prompt presents one £2.99 standard-season price and identifies
+  current-season access.
+- Paid players use the daily release schedule unless they reply `NEXT`.
 - A player cannot be charged twice for the same world/season.
 - Signed Stripe webhooks are the only source of paid access.
 - STOP prevents all automatic releases and reminders.
@@ -231,8 +231,8 @@ Business validation milestones:
 
 ### P0: Package model and checkout (implemented)
 
-- Add package selection to `BUY`/`NEXT`.
-- Add `standard` and `priority` prices.
+- Direct unpaid `BUY`/`NEXT` requests to the web Adventure Centre.
+- Add the single `standard` season price.
 - Persist package and Stripe payment identifiers.
 - Prevent repeat checkout for an existing entitlement.
 
@@ -242,16 +242,16 @@ Business validation milestones:
 - Record the current episode and next release timestamp.
 - Replace the scene-level Episode 1-only paywall with season entitlement logic.
 
-### P1: Standard release scheduler (implemented)
+### P1: Daily release scheduler (implemented)
 
 - Schedule one Standard episode per day.
 - Send due episode openings.
 - Implement retries and idempotency.
 
-### P1: Priority bypass (implemented)
+### P1: Paid `NEXT` continuation (implemented)
 
-- Allow `NEXT` to start any available episode immediately.
-- Keep the same story engine and scene rules for both packages.
+- Allow purchased players to start the next available episode with `NEXT`.
+- Keep the same story engine and scene rules for daily and immediate access.
 
 ### P1: Admin and analytics (implemented)
 
@@ -275,20 +275,20 @@ Business validation milestones:
 
 ### Completed
 
-- Two package prices are displayed on the home page.
-- £1.99 Stripe Checkout is implemented.
+- One £2.99 standard-season price is displayed.
+- £2.99 Stripe Checkout is implemented.
 - Season purchase persistence exists.
 - Signed payment webhooks unlock paid access.
 - `BUY` and `NEXT` both request checkout.
 - SMS consent, STOP, HELP, and Terms/Privacy links exist.
-- Standard and Priority package records are persisted with server-owned prices.
-- Priority Checkout charges £3.99; Standard Checkout charges £1.99.
-- Signed purchase links provide Standard/Priority selection.
+- Season purchase records persist the server-owned price.
+- Checkout charges £2.99 for standard seasons and £4.99 for Christmas seasons.
+- Purchases are initiated in the website Adventure Centre.
 - Episode 1 is the explicit free boundary.
 - Episode completion transitions into package entitlement and next-episode
   lifecycle state.
-- Standard releases one episode per day with an atomic scheduler claim.
-- Priority `NEXT` starts the next episode without waiting.
+- Daily scheduling releases one episode per day with an atomic scheduler claim.
+- Paid `NEXT` starts the next episode without waiting.
 - Episode completion and package conversion metrics are exposed.
 - PostgreSQL driver support is installed in project dependencies.
 
