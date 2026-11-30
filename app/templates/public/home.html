@@ -30,6 +30,17 @@
       font-weight: 700;
     }
     .btn-start:hover { background: #dec183; color: #111318; }
+    .message-preview {
+      border: 1px solid rgba(255, 255, 255, .12);
+      background: #11161d;
+    }
+    .message-bubble {
+      max-width: 30rem;
+      border-radius: 1rem 1rem 1rem .25rem;
+      background: #f3f5f7;
+      color: #17202a;
+      box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .18);
+    }
   </style>
 </head>
 <body>
@@ -41,6 +52,10 @@
           <h1 class="display-5 fw-bold">Platform 13</h1>
           <p class="lead text-secondary mb-0">
             A mystery delivered by message.
+          </p>
+          <p class="text-secondary mt-3 mb-0">
+            A ticket has appeared in your child's name, sent by someone who
+            already knows them.
           </p>
         </div>
 
@@ -66,6 +81,40 @@
             <li class="list-inline-item">A week-long family mystery</li>
             <li class="list-inline-item">Reading, vocabulary, maths and logical thinking</li>
           </ul>
+        </section>
+
+        <section class="message-preview rounded-4 p-3 p-sm-4 mb-4">
+          <p class="eyebrow small text-uppercase text-center mb-3">What arrives on your phone</p>
+          <div class="d-flex flex-column gap-3">
+            <div class="message-bubble p-3 align-self-start">
+              <strong>1. The story</strong>
+              <div class="small mt-2">
+                PLATFORM 13<br>
+                A ticket has appeared in your child's name.<br>
+                Nobody knows who left it.
+              </div>
+            </div>
+            <div class="message-bubble p-3 align-self-start">
+              <strong>2. The puzzle</strong>
+              <div class="small mt-2">
+                On the back, a clue appears:<br>
+                2, 4, 6, 8, ?
+              </div>
+            </div>
+            <div class="message-bubble p-3 align-self-start">
+              <strong>3. The reply</strong>
+              <div class="small mt-2">
+                A) 10<br>
+                B) 9<br>
+                C) 11<br>
+                Reply A, B or C.
+              </div>
+            </div>
+          </div>
+          <p class="small text-secondary text-center mt-3 mb-0">
+            Short, readable messages. No links to unknown users, public chat or
+            social feeds.
+          </p>
         </section>
 
         <section class="card start-card rounded-4 mb-4">
@@ -197,7 +246,7 @@
               <strong>Start Free</strong>
               <ul class="small text-secondary list-unstyled mb-0">
                 <li>&check; Episode 1 arrives immediately</li>
-                <li>&check; Meet Future You</li>
+                <li>&check; Meet the person who already knows your future</li>
                 <li>&check; Solve your first mystery</li>
                 <li>&check; No payment required</li>
               </ul>
@@ -217,8 +266,11 @@
                 <div class="card-body p-4">
                   <h2 class="h5">Standard Traveller</h2>
                   <p class="h3 mb-3">&pound;1.99 <small class="fs-6 text-secondary">per season</small></p>
+                  <p class="small fw-semibold text-warning">
+                    Best for a daily 10-minute routine
+                  </p>
                   <ul class="small text-secondary ps-3 mb-0">
-                    <li>New episode every day</li>
+                    <li>One episode each day at your chosen time</li>
                     <li>Parent-selected delivery time</li>
                     <li>Full season included</li>
                     <li>Reading and puzzle challenges</li>
@@ -231,6 +283,9 @@
                 <div class="card-body p-4">
                   <h2 class="h5">Priority Traveller</h2>
                   <p class="h3 mb-3">&pound;3.99 <small class="fs-6 text-secondary">per season</small></p>
+                  <p class="small fw-semibold text-warning">
+                    Perfect for weekends, holidays and car journeys
+                  </p>
                   <ul class="small text-secondary ps-3 mb-0">
                     <li>Instant access to all episodes</li>
                     <li>Read at your own pace</li>
@@ -298,7 +353,7 @@
               <div class="accordion-item bg-transparent text-light">
                 <h3 class="accordion-header"><button class="accordion-button collapsed bg-transparent text-light" type="button" data-bs-toggle="collapse" data-bs-target="#faq-9">What is the difference between Standard and Priority Traveller?</button></h3>
                 <div id="faq-9" class="accordion-collapse collapse" data-bs-parent="#faq">
-                  <div class="accordion-body text-secondary">Standard Traveller costs &pound;1.99 and includes the full season with one new episode each day. Priority Traveller costs &pound;3.99, includes the full season, and unlocks every episode immediately.</div>
+                  <div class="accordion-body text-secondary">Standard Traveller costs &pound;1.99 and is best for building a daily 10-minute routine, with one episode delivered each day at your chosen time. Priority Traveller costs &pound;3.99 and is perfect for weekends, holidays, or car journeys, unlocking every episode immediately.</div>
                 </div>
               </div>
               <div class="accordion-item bg-transparent text-light">

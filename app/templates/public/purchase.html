@@ -27,9 +27,10 @@
             <div class="card-body">
               <h2 class="h4">Standard Traveller</h2>
               <p class="h2">&pound;1.99</p>
+              <p class="fw-semibold">Best for a daily 10-minute routine</p>
               <ul>
                 <li>Full season</li>
-                <li>One episode unlocked per day</li>
+                <li>One episode each day at {{ adventure.delivery_time }}</li>
                 <li>Delivered at {{ adventure.delivery_time }} {{ adventure.delivery_timezone }}</li>
                 <li>Complete each episode at your pace</li>
               </ul>
@@ -44,9 +45,10 @@
             <div class="card-body">
               <h2 class="h4">Priority Traveller</h2>
               <p class="h2">&pound;3.99</p>
+              <p class="fw-semibold">Perfect for weekends, holidays and car journeys</p>
               <ul>
                 <li>Full season</li>
-                <li>All episodes immediately available</li>
+                <li>All episodes unlocked immediately</li>
                 <li>Read at your own pace</li>
                 <li>Delivery schedule is not used</li>
               </ul>

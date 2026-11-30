@@ -55,6 +55,13 @@ def test_home_renders_quick_start_form(client):
     assert b"Start my adventure" in response.data
     assert b"Take the First Journey" in response.data
     assert b"A ticket has appeared in your child's name." in response.data
+    assert b"sent by someone who" in response.data
+    assert b"Meet the person who already knows your future" in response.data
+    assert b"What arrives on your phone" in response.data
+    assert b"1. The story" in response.data
+    assert b"2. The puzzle" in response.data
+    assert b"3. The reply" in response.data
+    assert b"Reply A, B or C." in response.data
     assert b"Nobody knows where Platform 13 is." in response.data
     assert b'name="name"' in response.data
     assert b'name="phone_number"' in response.data
@@ -70,10 +77,11 @@ def test_home_renders_quick_start_form(client):
     assert b"Between activities" in response.data
     assert b"Standard Traveller" in response.data
     assert b"Priority Traveller" in response.data
+    assert b"daily 10-minute routine" in response.data
+    assert b"weekends, holidays and car journeys" in response.data
     assert b"&pound;3.99" in response.data
     assert b"Start Free" in response.data
     assert b"Episode 1 arrives immediately" in response.data
-    assert b"Meet Future You" in response.data
     assert b"Solve your first mystery" in response.data
     assert b"No payment required" in response.data
     assert b"Frequently Asked Questions" in response.data

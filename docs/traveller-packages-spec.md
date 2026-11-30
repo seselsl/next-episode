@@ -41,6 +41,7 @@ required.
 **Entitlement:**
 
 - Full selected season
+- Best for building the daily 10-minute routine
 - One newly available episode per day
 - All scenes in an unlocked episode may be completed immediately
 - Reading, vocabulary, and puzzle challenges included
@@ -63,6 +64,7 @@ required.
 **Entitlement:**
 
 - Full selected season
+- Best for weekends, holidays, and car journeys
 - All episodes available immediately
 - Player may continue at their own pace
 - Everything included in Standard Traveller

@@ -16,6 +16,9 @@ Episode 1: The Impossible Ticket
 
 Platform 13 is a mystery delivered by message.
 
+A ticket has appeared in your child's name, sent by someone who already knows
+them.
+
 Children and parents can enjoy the story together, solving puzzles and
 uncovering clues one episode at a time.
 
@@ -46,18 +49,20 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 #### Start Free
 
 - Episode 1 arrives immediately
-- Meet Future You
+- Meet the person who already knows your future
 - Solve your first mystery
 - No payment required
 
 #### Standard Traveller - £1.99 per season
 
-- New episode every day
+- Best for building a daily 10-minute routine
+- One episode each day at your chosen time
 - Full season included
 - Reading and puzzle challenges
 
 #### Priority Traveller - £3.99 per season
 
+- Perfect for weekends, holidays, and car journeys
 - Instant access to all episodes
 - Read at your own pace
 - Everything included
@@ -115,8 +120,10 @@ episode per day; Priority Travellers read at their own pace.
 
 ## How do the packages differ?
 
-Standard Traveller costs £1.99 and releases one episode per day. Priority
-Traveller costs £3.99 and unlocks the season immediately.
+Standard Traveller costs £1.99 and is best for a daily 10-minute routine, with
+one episode delivered at your chosen time. Priority Traveller costs £3.99 and
+is perfect for weekends, holidays, or car journeys, unlocking the full season
+immediately.
 
 ## Why are episodes released daily?
 
@@ -554,6 +561,9 @@ Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 Production persistence should use a PostgreSQL `DATABASE_URL`; the included
 `psycopg` driver supports Render PostgreSQL and avoids ephemeral SQLite data
 loss.
+
+See [Production Database Persistence Plan](docs/production-database-plan.md)
+for the staged, low-risk migration, backup, rollback, and cost-control plan.
 
 Season 1
 
