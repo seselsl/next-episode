@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E1-S1",
-      "message": "[PLATFORM 13]\n\nWhile waiting for your train, you notice an old ticket protruding from beneath a station bench.\n\nPassenger:\n\n[YOUR NAME]\nDeparture:\n\nPlatform 13\n\n7:13 PM\n\nThe station map shows Platforms 1-12.\n\nNo Platform 13.\n\nWritten on the back:\n\n\"Come alone.\"\n\nThe paper feels strangely warm.",
+      "message": "[PLATFORM 13]\n\nWhile waiting for your train, you notice an old ticket protruding from beneath a station bench.\n\nPassenger:\n[YOUR NAME]\n\nDeparture:\nPlatform 13\n7:13 PM\n\nThe station map shows Platforms 1-12.\n\nNo Platform 13.\n\nWritten on the back:\n\n\"Come alone.\"\n\nThe paper feels strangely warm.",
       "question_id": "P13-E1-CHOICE",
       "on_success": "The ticket feels warm. New writing appears:\n\nLook between Platforms 8 and 9 tomorrow at 7:13 PM.",
       "on_failure": "The ticket waits beneath the station lights."

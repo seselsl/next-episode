@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E2-S1",
-      "message": "[PLATFORM 13]\n\nThe older version of you slowly folds the newspaper.\n\n\"You finally made it,\" they say.\n\nFor a moment neither of you speaks.\n\nThen they slide a brass token across the table.\n\nOne side reads:\n\nTRAVELLER 4517\n\nThe other side reads:\n\nDO NOT EXIT AT BLACKWOOD STATION\n\nYou ask:\n\n\"Why?\"\n\nFuture You looks away.",
+      "message": "[PLATFORM 13]\n\nThe older version of you slowly folds the newspaper.\n\n\"You finally made it,\" they say.\n\nFor a moment neither of you speaks.\n\nThen they slide a brass token across the table.\n\nOne side reads:\nTRAVELLER 4517\n\nThe other side reads:\nDO NOT EXIT AT BLACKWOOD STATION\n\nYou ask:\n\"Why?\"\n\nFuture You looks away.",
       "question_id": "P13-E2-CHOICE",
       "on_success": "Future you nods slightly.\n\nThe token matters more than you realise.\n\nYou study it closely.\n\nThe engraving reveals a hidden message.\n\nYou trace the letters with your finger.\n\nA faint engraving begins to glow on the token.",
       "on_failure": "Future You keeps the token within reach."
