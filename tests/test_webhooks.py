@@ -59,13 +59,22 @@ def test_home_renders_quick_start_form(client):
     assert b"Reply STOP to end or HELP" in response.data
     assert b"/privacy" in response.data
     assert b"/terms" in response.data
-    assert b"A mystery adventure delivered by text message." in response.data
+    assert b"A mystery delivered by message." in response.data
+    assert b"25 puzzles" in response.data
+    assert b"Approximately 60-90 minutes of story content" in response.data
     assert b"Standard Traveller" in response.data
     assert b"Priority Traveller" in response.data
     assert b"&pound;3.99" in response.data
     assert b"Start Free" in response.data
     assert b"Episode 1 available immediately" in response.data
     assert b"No commitment required" in response.data
+    assert b"Frequently Asked Questions" in response.data
+    assert b"What is Platform 13?" in response.data
+    assert b"Can I see the messages before my child receives them?" in response.data
+    assert b"Do children need their own phone?" in response.data
+    assert b"A parent's phone works perfectly" in response.data
+    assert b"Is Platform 13 safe?" in response.data
+    assert b"A typical season contains approximately 5 episodes" in response.data
 
 
 def test_terms_and_privacy_pages_publish_sms_disclosures(client):
@@ -109,7 +118,7 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
 
     assert response.status_code == 302
     assert sent[0][0] == "+447700900123"
-    assert "Passenger:\n\nAlex Smith" in sent[0][1]
+    assert "Passenger:\nAlex Smith" in sent[0][1]
 
     follow_up = client.get(response.headers["Location"])
     assert b"Twilio accepted the Platform 13 opening message" in follow_up.data

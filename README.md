@@ -14,7 +14,7 @@ Plain Text
 Platform 13
 Episode 1: The Impossible Ticket
 
-Platform 13 is a mystery adventure delivered by text message.
+Platform 13 is a mystery delivered by message.
 
 Every day, a new clue arrives.
 
@@ -24,6 +24,11 @@ vocabulary and problem-solving.
 No app. No adverts. No endless scrolling.
 
 Just one exciting episode a day.
+
+- Daily episodes
+- 25 puzzles
+- Reading, vocabulary and logic challenges
+- Approximately 60-90 minutes of story content
 
 ### Traveller Plans
 
@@ -46,6 +51,77 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 - Instant access to all episodes
 - Read at your own pace
 - Everything included
+
+### Frequently Asked Questions
+
+## What is Platform 13?
+
+Platform 13 is a mystery adventure delivered through simple text messages.
+Children solve puzzles, uncover clues, and follow an ongoing story while
+practising reading, vocabulary, logic, and problem-solving skills. No app is
+required.
+
+## Can I preview the messages?
+
+Yes. Every episode can be previewed by parents before starting the adventure.
+
+## Which phone receives the messages?
+
+Parents can receive and share messages, or messages can go directly to a
+child's phone. The story is the same either way.
+
+## Do children need their own phone?
+
+A parent's phone works perfectly; children do not need their own phone. Many
+families complete the adventure together using a parent's phone.
+
+## Can the puzzles be printed?
+
+Yes. Story messages and puzzles can be printed for solving on paper.
+
+## Is Platform 13 educational?
+
+Yes. Vocabulary, maths, pattern recognition, logic, and reading comprehension
+are woven into the mystery without making it feel like a worksheet.
+
+## What age is it designed for?
+
+Platform 13 is generally best suited to children aged 8-12. Younger readers
+may enjoy it with adult help. A parent or guardian must provide consent and
+complete purchases.
+
+## How long does a season take?
+
+A typical season contains about 5 episodes, 25 puzzles, and 60-90 minutes of
+reading and problem-solving. Standard Travellers receive one episode per day;
+Priority Travellers read at their own pace.
+
+## How do the packages differ?
+
+Standard Traveller costs £1.99 and releases one episode per day. Priority
+Traveller costs £3.99 and unlocks the season immediately.
+
+## Why are episodes released daily?
+
+Daily release builds anticipation and a reading habit. Priority Traveller is
+available for readers who prefer immediate access.
+
+## Is there advertising?
+
+No adverts, pop-ups, videos, or social feeds.
+
+## Is Platform 13 safe?
+
+There are no public profiles, chat rooms, or communication with other users.
+
+## Why use text messages instead of an app?
+
+Simple messages keep the focus on imagination and reading without animations,
+notifications, and endless scrolling.
+
+## What happens after a season?
+
+New mysteries, puzzles, and characters continue in future seasons.
 
 Users receive story messages by SMS.
 
