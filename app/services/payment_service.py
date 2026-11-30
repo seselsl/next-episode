@@ -11,11 +11,14 @@ from app.extensions import db
 
 
 PACKAGE_PRICES = {
-    "standard": 199,
-    "priority": 399,
+    "standard": 299,
 }
 CHRISTMAS_WORLD = "christmas_winter_wonderland"
 CHRISTMAS_SEASON_PRICE = 499
+COLLECTION_PRICES = {
+    "platform13": 999,
+    CHRISTMAS_WORLD: 799,
+}
 
 
 def package_price(world, package):
@@ -26,8 +29,37 @@ def package_price(world, package):
             )
         return CHRISTMAS_SEASON_PRICE
     if package not in PACKAGE_PRICES:
-        raise ValueError("package must be 'standard' or 'priority'")
+        raise ValueError("package must be 'standard'")
     return PACKAGE_PRICES[package]
+
+
+def available_collection(world):
+    from app.services.story_service import StoryService
+
+    seasons = sorted({
+        int(episode.get("season", 1))
+        for episode in StoryService().list_episodes()
+        if episode.get("world") == world
+    })
+    if not seasons or world not in COLLECTION_PRICES:
+        raise ValueError("Collection is not available")
+    return seasons
+
+
+def collection_price(world, seasons):
+    available = available_collection(world)
+    normalized = sorted(set(int(season) for season in seasons))
+    if not normalized or any(season not in available for season in normalized):
+        raise ValueError("Collection contains an unavailable season")
+    if len(normalized) == 1:
+        return package_price(world, "standard")
+    full_price = COLLECTION_PRICES[world]
+    return round(full_price * len(normalized) / len(available))
+
+
+def split_collection_price(amount_pence, season_count):
+    base, remainder = divmod(amount_pence, season_count)
+    return [base + (1 if index < remainder else 0) for index in range(season_count)]
 
 
 class PaymentService:
@@ -63,7 +95,9 @@ class PaymentService:
             f"{cls.create_purchase_token(adventure)}"
         )
 
-    def create_checkout_session(self, adventure, package="standard"):
+    def create_checkout_session(
+        self, adventure, package="standard", world=None, season=None
+    ):
         secret_key = current_app.config.get("STRIPE_SECRET_KEY")
         public_base_url = current_app.config.get("PUBLIC_BASE_URL")
         if not secret_key or not public_base_url:
@@ -79,9 +113,23 @@ class PaymentService:
             raise RuntimeError("PUBLIC_BASE_URL must be a valid HTTPS URL.")
 
         episode = self._episode_for_adventure(adventure)
-        world = episode.get("world", "platform13")
-        season = int(episode.get("season", 1))
+        world = world or episode.get("world", "platform13")
+        season = int(season or episode.get("season", 1))
+        if (
+            world != episode.get("world", "platform13")
+            or season != int(episode.get("season", 1))
+        ):
+            episode = self._episode_for_season(world, season)
         amount_pence = package_price(world, package)
+        checkout_key = (
+            package
+            if world == self._episode_for_adventure(adventure).get("world")
+            and season
+            == int(
+                self._episode_for_adventure(adventure).get("season", 1)
+            )
+            else f"{package}:{world[:3]}:{season}"
+        )
         if SeasonPurchase.query.filter_by(
             phone_number=adventure.phone_number,
             world=world,
@@ -94,14 +142,14 @@ class PaymentService:
             checkout_started_at
             and checkout_started_at >= now - timedelta(hours=24)
         ):
-            if adventure.checkout_package != package:
+            if adventure.checkout_package != checkout_key:
                 raise RuntimeError(
                     f"A {adventure.checkout_package} checkout is already in progress."
                 )
             if adventure.checkout_url:
                 return SimpleNamespace(url=adventure.checkout_url)
             raise RuntimeError("A checkout is already being prepared.")
-        adventure.checkout_package = package
+        adventure.checkout_package = checkout_key
         adventure.checkout_session_id = None
         adventure.checkout_url = None
         adventure.checkout_started_at = now
@@ -112,7 +160,7 @@ class PaymentService:
             + (
                 "Whole-Season Pass"
                 if world == CHRISTMAS_WORLD
-                else f"{package.title()} Traveller"
+                else "Season Pass"
             )
         )
         client = stripe.StripeClient(secret_key)
@@ -165,8 +213,127 @@ class PaymentService:
         db.session.commit()
         return session
 
+    def create_collection_checkout_session(self, adventure, world):
+        secret_key = current_app.config.get("STRIPE_SECRET_KEY")
+        public_base_url = current_app.config.get("PUBLIC_BASE_URL")
+        if not secret_key or not public_base_url:
+            raise RuntimeError(
+                "Set STRIPE_SECRET_KEY and PUBLIC_BASE_URL to enable checkout."
+            )
+
+        available = available_collection(world)
+        owned = {
+            purchase.season
+            for purchase in SeasonPurchase.query.filter_by(
+                phone_number=adventure.phone_number,
+                world=world,
+            ).all()
+        }
+        seasons = [season for season in available if season not in owned]
+        if not seasons:
+            raise RuntimeError("All available seasons are already purchased.")
+        amount_pence = collection_price(world, seasons)
+        allocations = split_collection_price(amount_pence, len(seasons))
+        base_url = self._validated_base_url(public_base_url)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if (
+            adventure.checkout_started_at
+            and adventure.checkout_started_at >= now - timedelta(hours=24)
+        ):
+            if adventure.checkout_package != "collection":
+                raise RuntimeError(
+                    f"A {adventure.checkout_package} checkout is already in progress."
+                )
+            if adventure.checkout_url:
+                return SimpleNamespace(url=adventure.checkout_url)
+            raise RuntimeError("A collection checkout is already being prepared.")
+        adventure.checkout_package = "collection"
+        adventure.checkout_session_id = None
+        adventure.checkout_url = None
+        adventure.checkout_started_at = now
+        db.session.commit()
+
+        story_title = (
+            "Christmas Mystery" if world == CHRISTMAS_WORLD else "Platform 13"
+        )
+        client = stripe.StripeClient(secret_key)
+        try:
+            session = client.v1.checkout.sessions.create(
+                params={
+                    "mode": "payment",
+                    "line_items": [
+                        {
+                            "price_data": {
+                                "currency": "gbp",
+                                "unit_amount": allocated_amount,
+                                "product_data": {
+                                    "name": (
+                                        f"{story_title} Season {season} "
+                                        "- Collection Pass"
+                                    )
+                                },
+                            },
+                            "quantity": 1,
+                        }
+                        for season, allocated_amount in zip(
+                            seasons, allocations
+                        )
+                    ],
+                    "success_url": (
+                        f"{base_url}/stripe/checkout/success"
+                        "?session_id={CHECKOUT_SESSION_ID}"
+                    ),
+                    "cancel_url": f"{base_url}/stripe/checkout/cancel",
+                    "client_reference_id": str(adventure.id),
+                    "metadata": {
+                        "adventure_id": str(adventure.id),
+                        "phone_number": adventure.phone_number,
+                        "world": world,
+                        "season_list": ",".join(map(str, seasons)),
+                        "package": "collection",
+                        "bundle_id": f"{world}-collection",
+                        "amount_pence": str(amount_pence),
+                        "currency": "gbp",
+                    },
+                },
+                options={
+                    "idempotency_key": (
+                        f"{world}-collection-"
+                        f"{'-'.join(map(str, seasons))}-adventure-{adventure.id}"
+                    )
+                },
+            )
+        except Exception:
+            adventure.checkout_package = None
+            adventure.checkout_started_at = None
+            db.session.commit()
+            raise
+        adventure.checkout_session_id = getattr(session, "id", None)
+        adventure.checkout_url = session.url
+        db.session.commit()
+        return session
+
+    @staticmethod
+    def _validated_base_url(public_base_url):
+        base_url = public_base_url.strip().rstrip("/")
+        if "://" not in base_url:
+            base_url = f"https://{base_url}"
+        parsed_url = urlparse(base_url)
+        if parsed_url.scheme != "https" or not parsed_url.netloc:
+            raise RuntimeError("PUBLIC_BASE_URL must be a valid HTTPS URL.")
+        return base_url
+
     @staticmethod
     def _episode_for_adventure(adventure):
         from app.services.story_service import StoryService
 
         return StoryService().load_episode(adventure.episode_id)
+
+    @staticmethod
+    def _episode_for_season(world, season):
+        from app.services.story_service import StoryService
+
+        episodes = StoryService().list_season_episodes(world, season)
+        if not episodes:
+            raise ValueError(f"No episodes are available for Season {season}")
+        return episodes[0]

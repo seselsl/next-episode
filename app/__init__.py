@@ -81,7 +81,7 @@ def create_app(config_object=None):
             }
             purchase_additions = {
                 "package": "VARCHAR(16) NOT NULL DEFAULT 'standard'",
-                "amount_pence": "INTEGER NOT NULL DEFAULT 199",
+                "amount_pence": "INTEGER NOT NULL DEFAULT 299",
                 "currency": "VARCHAR(3) NOT NULL DEFAULT 'gbp'",
                 "stripe_payment_id": "VARCHAR(128)",
                 "paid_at": "DATETIME",

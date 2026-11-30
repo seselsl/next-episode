@@ -7,7 +7,11 @@ from app.services.adventure_service import AdventureService
 from app.services.payment_service import (
     CHRISTMAS_SEASON_PRICE,
     CHRISTMAS_WORLD,
+    COLLECTION_PRICES,
     PaymentService,
+    available_collection,
+    collection_price,
+    package_price,
 )
 from app.services.phone_service import normalize_phone_number
 from app.services.sms_service import SmsConfigurationError
@@ -41,6 +45,61 @@ def _render_checkout(adventure, token):
         world=episode.get("world"),
         season=episode.get("season"),
     ).first()
+    store = []
+    owned_purchases = {
+        (item.world, item.season)
+        for item in SeasonPurchase.query.filter_by(
+            phone_number=adventure.phone_number
+        ).all()
+    }
+    for world, full_price in COLLECTION_PRICES.items():
+        try:
+            seasons = available_collection(world)
+        except ValueError:
+            continue
+        remaining = [
+            season
+            for season in seasons
+            if (world, season) not in owned_purchases
+        ]
+        if len(seasons) < 2:
+            continue
+        store.append({
+            "world": world,
+            "title": (
+                "Christmas Mystery" if world == CHRISTMAS_WORLD
+                else "Platform 13 Collection"
+            ),
+            "seasons": seasons,
+            "remaining": remaining,
+            "full_price": full_price / 100,
+            "remaining_price": (
+                collection_price(world, remaining) / 100
+                if remaining
+                else 0
+            ),
+        })
+    seasons = []
+    for item in AdventureService().story_service.list_episodes():
+        key = (item.get("world"), int(item.get("season", 1)))
+        if any(
+            (entry["world"], entry["season"]) == key for entry in seasons
+        ):
+            continue
+        seasons.append({
+            "world": key[0],
+            "season": key[1],
+            "title": item.get("story_title", "Platform 13"),
+            "owned": key in owned_purchases,
+            "price": package_price(key[0], "standard") / 100,
+            "current": (
+                key
+                == (
+                    episode.get("world"),
+                    int(episode.get("season", 1)),
+                )
+            ),
+        })
     return render_template(
         "public/purchase.html",
         adventure=adventure,
@@ -51,6 +110,8 @@ def _render_checkout(adventure, token):
         christmas_price=CHRISTMAS_SEASON_PRICE / 100,
         show_store=True,
         purchase=purchase,
+        collections=store,
+        season_catalog=seasons,
     )
 
 
@@ -153,6 +214,67 @@ def purchase_package(adventure_id, token, package):
             )
         )
     return redirect(session.url)
+
+
+@public_bp.post("/purchase/<int:adventure_id>/<token>/collection/<world>")
+def purchase_collection(adventure_id, token, world):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    adventure = db.session.get(Adventure, adventure_id)
+    if adventure is None:
+        flash("That adventure could not be found.", "danger")
+        return redirect(url_for("public.home"))
+    if not PaymentService.validate_purchase_token(adventure_id, token):
+        flash("This Adventure Centre link is invalid or has expired.", "danger")
+        return redirect(url_for("public.checkout"))
+    try:
+        session = PaymentService().create_collection_checkout_session(
+            adventure, world
+        )
+    except (RuntimeError, ValueError) as exc:
+        flash(str(exc), "danger")
+        return redirect(
+            url_for(
+                "public.adventure_centre",
+                adventure_id=adventure_id,
+                token=token,
+            )
+        )
+    return redirect(session.url)
+
+
+@public_bp.post(
+    "/purchase/<int:adventure_id>/<token>/season/<world>/<int:season>"
+)
+def purchase_catalog_season(adventure_id, token, world, season):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    adventure = db.session.get(Adventure, adventure_id)
+    if adventure is None:
+        flash("That adventure could not be found.", "danger")
+        return redirect(url_for("public.home"))
+    if not PaymentService.validate_purchase_token(adventure_id, token):
+        flash("This Adventure Centre link is invalid or has expired.", "danger")
+        return redirect(url_for("public.checkout"))
+    try:
+        checkout = PaymentService().create_checkout_session(
+            adventure,
+            "standard",
+            world=world,
+            season=season,
+        )
+    except (RuntimeError, ValueError) as exc:
+        flash(str(exc), "danger")
+        return redirect(
+            url_for(
+                "public.adventure_centre",
+                adventure_id=adventure_id,
+                token=token,
+            )
+        )
+    return redirect(checkout.url)
 
 
 @public_bp.post("/start")

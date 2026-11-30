@@ -1,4 +1,4 @@
-# Traveller Packages Specification
+# Season Pass Specification
 
 ## Status
 
@@ -34,9 +34,9 @@ required.
 - Purpose: validate curiosity and Episode 1 completion
 - Purchase prompt: after the Episode 1 reveal
 
-### Standard Traveller
+### Season Pass
 
-**Price:** £1.99 per world and season
+**Price:** £2.99 per standard world and season
 
 **Entitlement:**
 
@@ -53,63 +53,46 @@ required.
   detected IANA timezone, falling back to `Europe/London`.
 - The next episode is released at the selected local time on the next eligible
   calendar day, with DST handled by the timezone.
-- A standard player may not use `NEXT` to bypass the release timer.
+- A purchased player may reply `NEXT` to bypass the release timer.
 - At the daily release point, send the opening scene of the episode if the
   player is consented and not opted out.
 
-### Priority Traveller
+### Immediate continuation
 
-**Price:** £3.99 per world and season
-
-**Entitlement:**
-
-- Full selected season
-- Best for weekends, holidays, and car journeys
-- All episodes available immediately
-- Player may continue at their own pace
-- Everything included in Standard Traveller
-
-**Release rule:**
-
-- No daily schedule restriction.
-- After completing an episode, sending `NEXT` starts the next unlocked episode.
-- The system must not auto-send all episode openings at purchase time.
-- The selected delivery schedule is ignored for Priority Traveller.
+There is no separate Priority package. All purchased seasons use the daily
+schedule by default, and `NEXT` starts the next episode immediately when the
+family wants to continue sooner.
 
 ## Purchase comparison
 
-| Capability | Start Free | Standard | Priority |
-|---|---:|---:|---:|
-| Introductory access | Yes | Yes | Yes |
-| Price | £0 | £1.99 | £3.99 |
-| Full season | No | Yes | Yes |
-| Daily episode release | Not applicable | Yes | No |
-| Instant full-season access | No | No | Yes |
-| Story/puzzle support | Included content | Yes | Yes |
-| Marketing SMS opt-in | Required | Required | Required |
+| Capability | Start Free | Season Pass |
+|---|---:|---:|
+| Introductory access | Yes | Yes |
+| Price | £0 | £2.99 |
+| Full season | No | Yes |
+| Daily episode release | Not applicable | Yes |
+| Immediate `NEXT` continuation | No | Yes |
+| Story/puzzle support | Included content | Yes |
+| Marketing SMS opt-in | Required | Required |
 
 ## User journeys
 
-### Standard purchase
+### Season purchase
 
 1. Player completes the configured free boundary.
 2. Player sends `BUY` or `NEXT`.
-3. The system presents Standard (£1.99) and Priority (£3.99).
-4. Player selects Standard.
+3. The Adventure Centre presents one Season Pass at £2.99.
+4. Player selects the Season Pass.
 5. Stripe Checkout confirms payment through a signed webhook.
 6. A season entitlement is created once.
 7. The next episode opens immediately if it is already due; otherwise the
    player receives a release date/time confirmation.
 8. Later episodes are released by the scheduler at one per day.
 
-### Priority purchase
+### Christmas purchase
 
-1. The player follows the same purchase prompt.
-2. Player selects Priority.
-3. Stripe confirms £3.99 payment.
-4. The entitlement records `priority` as the package.
-5. All season episodes become available immediately.
-6. `NEXT` opens the next episode without a waiting period.
+Christmas seasons remain £4.99. They use the same daily schedule and `NEXT`
+continuation behavior.
 
 ### Repeat purchase
 
@@ -123,11 +106,10 @@ required.
 | Command | Current entitlement | Expected result |
 |---|---|---|
 | `START` / form submit | No adventure | Start the free experience |
-| `BUY` | No entitlement | Send package-selection page/link |
+| `BUY` | No entitlement | Direct player to the website Adventure Centre |
 | `NEXT` before purchase | No entitlement | Same as `BUY` |
-| `NEXT` | Standard, next episode not due | Send remaining wait and release time |
-| `NEXT` | Standard, next episode due | Start next episode |
-| `NEXT` | Priority | Start next episode immediately |
+| `NEXT` | No entitlement | Direct player to the website Adventure Centre |
+| `NEXT` | Season Pass | Start the next episode immediately |
 | `STOP` | Any | Opt out and prevent all scheduled messages |
 | `HELP` | Any | Send support and opt-out instructions |
 
@@ -142,7 +124,7 @@ id
 phone_number
 world
 season
-package              # free, standard, priority
+package              # standard
 amount_pence
 currency             # gbp
 stripe_session_id
@@ -177,14 +159,14 @@ Checkout must accept a package choice, for example:
 {
   "world": "platform13",
   "season": 1,
-  "package": "priority"
+  "package": "standard"
 }
 ```
 
 The server owns prices:
 
-- `standard`: 199 pence
-- `priority`: 399 pence
+- `standard`: 299 pence
+- Christmas standard season: 499 pence
 
 The browser, SMS command, or API must never supply a trusted amount.
 
@@ -202,7 +184,7 @@ Stripe metadata must include:
 - Due work is selected idempotently and marked before sending.
 - A failed send is rescheduled or retained for retry.
 - Opted-out players are excluded.
-- Priority players are excluded from timed release work.
+- Paid players remain scheduled for daily release unless they use `NEXT`.
 - The release job must be timezone-aware and safe if multiple workers run.
 
 ## Success metrics

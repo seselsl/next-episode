@@ -197,13 +197,6 @@ class AdventureService:
         )
         if next_episode is None:
             return "season_complete"
-        now = self._utc_now()
-        if (
-            purchase.package == "standard"
-            and adventure.next_episode_available_at
-            and adventure.next_episode_available_at > now
-        ):
-            return "waiting"
         if self.start_next_episode(adventure):
             return "started"
         return "season_complete"
@@ -219,9 +212,6 @@ class AdventureService:
             adventure.status = AdventureStatus.COMPLETED
             db.session.commit()
             return "season_complete"
-        if purchase.package == "priority":
-            self.start_next_episode(adventure)
-            return "started"
         release_at = self.next_scheduled_release(adventure)
         if release_at <= self._utc_now():
             self.start_next_episode(adventure)
@@ -453,17 +443,14 @@ class AdventureService:
             else:
                 paywall_message = (
                     "You have completed the free episode.\n\n"
-                    "Visit the Next Episode Adventure Centre to choose "
-                    "Standard at 1.99 pounds or Priority at 3.99 pounds."
+                    "Visit the Next Episode Adventure Centre to unlock the "
+                    "full season for 2.99 pounds."
                 )
             self.sms_service.send_sms(adventure.phone_number, paywall_message)
         else:
             adventure.status = AdventureStatus.WAITING_EPISODE
-            if purchase.package == "priority":
-                adventure.next_episode_available_at = self._utc_now()
-            else:
-                adventure.next_episode_available_at = (
-                    self.next_scheduled_release(adventure)
-                )
+            adventure.next_episode_available_at = (
+                self.next_scheduled_release(adventure)
+            )
         db.session.commit()
         return adventure

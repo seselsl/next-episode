@@ -217,7 +217,7 @@ def test_standard_player_waits_one_day_after_episode_completion(app):
                 world="platform13",
                 season=1,
                 package="standard",
-                amount_pence=199,
+                amount_pence=299,
                 currency="gbp",
             )
         )
@@ -274,7 +274,7 @@ def test_standard_release_uses_detected_timezone(app):
         assert release == datetime(2026, 6, 11, 22, 0)
 
 
-def test_standard_purchase_cannot_bypass_24_hour_boundary(app):
+def test_purchase_uses_next_day_scheduled_release(app):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000034")
@@ -284,7 +284,7 @@ def test_standard_purchase_cannot_bypass_24_hour_boundary(app):
                 world="platform13",
                 season=1,
                 package="standard",
-                amount_pence=199,
+                amount_pence=299,
                 currency="gbp",
             )
         )
@@ -295,7 +295,7 @@ def test_standard_purchase_cannot_bypass_24_hour_boundary(app):
         assert adventure.status == AdventureStatus.WAITING_EPISODE
 
 
-def test_priority_player_can_start_next_episode_immediately(app):
+def test_paid_player_can_start_next_episode_immediately_with_next(app):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000032")
@@ -304,8 +304,8 @@ def test_priority_player_can_start_next_episode_immediately(app):
                 phone_number=adventure.phone_number,
                 world="platform13",
                 season=1,
-                package="priority",
-                amount_pence=399,
+                package="standard",
+                amount_pence=299,
                 currency="gbp",
             )
         )
@@ -334,7 +334,7 @@ def test_standard_scheduler_releases_due_episode(app, monkeypatch):
                 world="platform13",
                 season=1,
                 package="standard",
-                amount_pence=199,
+                amount_pence=299,
                 currency="gbp",
             )
         )

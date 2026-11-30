@@ -230,8 +230,7 @@ def get_metrics():
         purchases=purchases,
         purchase_conversion_rate=rate(purchases, paywall_reached),
         package_purchases={
-            package: package_purchases.get(package, 0)
-            for package in ("standard", "priority")
+            "standard": package_purchases.get("standard", 0)
         },
         package_episode_completions={
             package: (
@@ -249,7 +248,7 @@ def get_metrics():
                 .scalar()
                 or 0
             )
-            for package in ("standard", "priority")
+            for package in ("standard",)
         },
     )
 

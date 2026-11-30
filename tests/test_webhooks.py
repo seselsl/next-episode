@@ -71,11 +71,10 @@ def test_home_renders_quick_start_form(client):
     assert b"Together at home" in response.data
     assert b"On the school bus" in response.data
     assert b"Between activities" in response.data
-    assert b"Standard Traveller" in response.data
-    assert b"Priority Traveller" in response.data
-    assert b"daily 10-minute routine" in response.data
-    assert b"weekends, holidays and car journeys" in response.data
-    assert b"&pound;3.99" in response.data
+    assert b"Full Season" in response.data
+    assert b"Reply NEXT to continue immediately" in response.data
+    assert b"Season Pass" in response.data
+    assert b"&pound;2.99" in response.data
     assert b"Christmas Mystery" in response.data
     assert b"A festive mystery delivered by message." in response.data
     assert b"A special Christmas delivery has gone missing." in response.data
@@ -194,7 +193,7 @@ def test_quick_start_reports_active_adventure_reuse(client, monkeypatch):
     assert b"already have an active adventure" in response.data
 
 
-def test_purchase_page_offers_standard_and_priority(client):
+def test_purchase_page_offers_one_299_season_pass(client):
     from app.models.adventure import Adventure
     from app.services.payment_service import PaymentService
     from app.extensions import db
@@ -212,10 +211,10 @@ def test_purchase_page_offers_standard_and_priority(client):
     )
 
     assert response.status_code == 200
-    assert b"Standard Traveller" in response.data
-    assert b"&pound;1.99" in response.data
-    assert b"Priority Traveller" in response.data
-    assert b"&pound;3.99" in response.data
+    assert b"Season Pass" in response.data
+    assert b"&pound;2.99" in response.data
+    assert b"Reply NEXT" in response.data
+    assert b"Priority Traveller" not in response.data
 
 
 def test_christmas_purchase_page_offers_one_whole_season_pass(client):
@@ -807,6 +806,33 @@ def test_checkout_entry_page_explains_web_only_purchases(client):
     assert b"No purchases are made by SMS" in response.data
 
 
+def test_adventure_centre_groups_seasons_and_collection(client):
+    start = client.post(
+        "/api/adventures/start",
+        json={
+            "phone_number": "+15550000033",
+            "sms_consent": True,
+            "episode_id": "winter_wonderland_ep1",
+        },
+    )
+    from app.services.payment_service import PaymentService
+    from app.models.adventure import Adventure
+    from app.extensions import db
+
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, start.get_json()["id"])
+        token = PaymentService.create_purchase_token(adventure)
+
+    response = client.get(f"/adventure-centre/{adventure.id}/{token}")
+
+    assert response.status_code == 200
+    assert b"Available Seasons" in response.data
+    assert b"Christmas Winter Wonderland - Season 1" in response.data
+    assert b"Christmas Winter Wonderland - Season 2" in response.data
+    assert b"Seasons 1, 2" in response.data
+    assert b"Buy 2 Remaining Seasons" in response.data
+
+
 def test_buy_reports_missing_stripe_configuration(client, app):
     from app.extensions import db
     from app.models.adventure import Adventure
@@ -889,8 +915,8 @@ def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
                 phone_number=adventure.phone_number,
                 world="platform13",
                 season=1,
-                package="priority",
-                amount_pence=399,
+                package="standard",
+                amount_pence=299,
                 currency="gbp",
             )
         )

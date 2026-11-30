@@ -137,7 +137,7 @@ class SeasonPurchase(db.Model):
     world = db.Column(db.String(64), nullable=False)
     season = db.Column(db.Integer, nullable=False)
     package = db.Column(db.String(16), nullable=False, default="standard")
-    amount_pence = db.Column(db.Integer, nullable=False, default=199)
+    amount_pence = db.Column(db.Integer, nullable=False, default=299)
     currency = db.Column(db.String(3), nullable=False, default="gbp")
     stripe_session_id = db.Column(db.String(128), nullable=True, unique=True)
     stripe_payment_id = db.Column(db.String(128), nullable=True, unique=True)

@@ -49,38 +49,20 @@
         </form>
       </div>
       {% else %}
-      <div class="col-md-6">
+      <div class="col-md-8">
         <form method="post" action="{{ url_for('public.purchase_package', adventure_id=adventure.id, token=token, package='standard') }}">
           <div class="card h-100 bg-light text-dark">
             <div class="card-body">
-              <h2 class="h4">Standard Traveller</h2>
-              <p class="h2">&pound;1.99</p>
-              <p class="fw-semibold">Best for a daily 10-minute routine</p>
+              <h2 class="h4">Season Pass</h2>
+              <p class="h2">&pound;2.99</p>
+              <p class="fw-semibold">One complete season at your pace</p>
               <ul>
                 <li>Full season</li>
                 <li>One episode each day at {{ adventure.delivery_time }}</li>
-                <li>Delivered at {{ adventure.delivery_time }} {{ adventure.delivery_timezone }}</li>
-                <li>Complete each episode at your pace</li>
+                <li>Reply NEXT whenever you want the next episode immediately</li>
+                <li>Otherwise wait for the next scheduled daily episode</li>
               </ul>
-              <button class="btn btn-dark w-100" type="submit">Choose Standard</button>
-            </div>
-          </div>
-        </form>
-      </div>
-      <div class="col-md-6">
-        <form method="post" action="{{ url_for('public.purchase_package', adventure_id=adventure.id, token=token, package='priority') }}">
-          <div class="card h-100 bg-light text-dark border-warning">
-            <div class="card-body">
-              <h2 class="h4">Priority Traveller</h2>
-              <p class="h2">&pound;3.99</p>
-              <p class="fw-semibold">Perfect for weekends, holidays and car journeys</p>
-              <ul>
-                <li>Full season</li>
-                <li>All episodes unlocked immediately</li>
-                <li>Read at your own pace</li>
-                <li>Delivery schedule is not used</li>
-              </ul>
-              <button class="btn btn-warning w-100" type="submit">Choose Priority</button>
+              <button class="btn btn-dark w-100" type="submit">Unlock Season</button>
             </div>
           </div>
         </form>
@@ -91,23 +73,86 @@
     {% if show_store %}
     <section class="mt-5">
       <h2 class="h4 text-center mb-3">Adventure Store</h2>
+      <div class="mb-4">
+        <h3 class="h5">Available Seasons</h3>
+        <div class="row g-3">
+          {% for item in season_catalog %}
+          <div class="col-md-6">
+            <div class="card h-100 bg-transparent border-secondary text-light">
+              <div class="card-body">
+                <h4 class="h6">{{ item.title }} - Season {{ item.season }}</h4>
+                <p class="h6 text-warning">
+                  &pound;{{ "%.2f"|format(item.price) }}
+                </p>
+                {% if item.owned %}
+                <span class="badge bg-success">Owned</span>
+                {% elif item.current %}
+                <p class="small text-secondary mb-0">Choose a package above to unlock this season.</p>
+                {% else %}
+                <form method="post"
+                      action="{{ url_for('public.purchase_catalog_season', adventure_id=adventure.id, token=token, world=item.world, season=item.season) }}">
+                  <button class="btn btn-outline-warning btn-sm mt-2" type="submit">
+                    Buy Season
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
       <div class="row g-3">
         <div class="col-md-4">
           <div class="card h-100 bg-transparent border-secondary text-light">
             <div class="card-body">
               <h3 class="h5">Current Season</h3>
               <p class="small text-secondary mb-2">Continue the adventure shown above.</p>
-              <strong>&pound;1.99 - &pound;4.99</strong>
+              <strong>&pound;2.99 - &pound;4.99</strong>
             </div>
           </div>
         </div>
+        {% for collection in collections %}
+        <div class="col-md-4">
+          <form method="post" action="{{ url_for('public.purchase_collection', adventure_id=adventure.id, token=token, world=collection.world) }}"
+                class="h-100">
+            <div class="card h-100 bg-transparent border-warning text-light">
+              <div class="card-body d-flex flex-column">
+                <h3 class="h5">{{ collection.title }}</h3>
+                <p class="small text-secondary mb-2">
+                  Seasons {{ collection.seasons|join(", ") }}.
+                </p>
+                <ul class="small text-secondary ps-3">
+                  {% for season_number in collection.seasons %}
+                  <li>
+                    Season {{ season_number }}
+                    {% if season_number not in collection.remaining %}- Owned{% endif %}
+                  </li>
+                  {% endfor %}
+                </ul>
+                <div class="mt-auto">
+                  {% if collection.remaining %}
+                  <strong class="d-block mb-2">
+                    &pound;{{ "%.2f"|format(collection.remaining_price) }}
+                  </strong>
+                  <button class="btn btn-warning w-100" type="submit">
+                    Buy {{ collection.remaining|length }} Remaining Season{% if collection.remaining|length != 1 %}s{% endif %}
+                  </button>
+                  {% else %}
+                  <span class="badge bg-success">Collection Owned</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+        {% endfor %}
         <div class="col-md-4">
           <div class="card h-100 bg-transparent border-secondary text-light">
             <div class="card-body">
               <span class="badge bg-secondary mb-2">Coming Soon</span>
-              <h3 class="h5">Platform 13 Collection</h3>
-              <p class="small text-secondary mb-2">The complete story arc, Seasons 1-5.</p>
-              <strong>&pound;7.99</strong>
+              <h3 class="h5">Platform 13 Saga</h3>
+              <p class="small text-secondary mb-2">Seasons 1-5 will form one &pound;7.99 collection.</p>
             </div>
           </div>
         </div>

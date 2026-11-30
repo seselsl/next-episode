@@ -8,7 +8,11 @@ from app.models.adventure import (
     SeasonPurchase,
 )
 from app.services.adventure_service import AdventureService
-from app.services.payment_service import package_price
+from app.services.payment_service import (
+    collection_price,
+    package_price,
+    split_collection_price,
+)
 from app.services.sms_service import SmsService
 
 stripe_bp = Blueprint("stripe", __name__, url_prefix="/stripe")
@@ -52,55 +56,101 @@ def stripe_webhook():
             adventure_id,
         )
         return jsonify(error="Adventure not found"), 404
-    package = metadata.get("package")
-    if package not in {"standard", "priority"}:
-        return jsonify(error="Checkout session has invalid package metadata"), 400
     episode = AdventureService().story_service.load_episode(adventure.episode_id)
-    access = SeasonPurchase.query.filter_by(
+    package = metadata.get("package")
+    if package not in {"standard", "collection"}:
+        return jsonify(error="Checkout session has invalid package metadata"), 400
+    if (
+        metadata.get("phone_number")
+        and metadata["phone_number"] != adventure.phone_number
+    ):
+        return jsonify(error="Checkout session customer does not match adventure"), 400
+
+    if package == "collection":
+        world = metadata.get("world")
+        try:
+            seasons = sorted({
+                int(value)
+                for value in str(metadata.get("season_list", "")).split(",")
+                if value.strip()
+            })
+            expected_amount = collection_price(world, seasons)
+        except (TypeError, ValueError):
+            return jsonify(error="Checkout session has invalid collection metadata"), 400
+        if metadata.get("bundle_id") != f"{world}-collection":
+            return jsonify(error="Checkout session has invalid bundle metadata"), 400
+        allocations = split_collection_price(expected_amount, len(seasons))
+    else:
+        world = metadata.get("world") or episode.get("world")
+        try:
+            seasons = [int(metadata.get("season") or episode.get("season", 1))]
+        except (TypeError, ValueError):
+            return jsonify(error="Checkout session has invalid season metadata"), 400
+        try:
+            expected_amount = package_price(world, package)
+        except ValueError:
+            return jsonify(error="Checkout session has invalid package metadata"), 400
+        allocations = [expected_amount]
+
+    try:
+        metadata_amount = int(metadata.get("amount_pence", 0))
+    except (TypeError, ValueError):
+        metadata_amount = 0
+    if metadata_amount != expected_amount or metadata.get("currency") != "gbp":
+        return jsonify(error="Checkout metadata amount does not match package"), 400
+
+    grants = []
+    now = AdventureService._utc_now()
+    for season, amount_pence in zip(seasons, allocations):
+        existing = SeasonPurchase.query.filter_by(
+            phone_number=adventure.phone_number,
+            world=world,
+            season=season,
+        ).first()
+        if existing is not None:
+            continue
+        session_id = checkout_session.get("id")
+        payment_id = checkout_session.get("payment_intent")
+        if len(seasons) > 1:
+            session_id = f"{session_id}:{season}" if session_id else None
+            payment_id = f"{payment_id}:{season}" if payment_id else None
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world=world,
+                season=season,
+                package="standard",
+                amount_pence=amount_pence,
+                currency="gbp",
+                stripe_session_id=session_id,
+                stripe_payment_id=payment_id,
+                purchased_at=now,
+            )
+        )
+        grants.append(season)
+
+    current_season_owned = SeasonPurchase.query.filter_by(
         phone_number=adventure.phone_number,
         world=episode.get("world"),
         season=episode.get("season"),
-    ).first()
-    if access is not None:
-        adventure.purchased = True
-        adventure.checkout_package = None
-        adventure.checkout_session_id = None
-        adventure.checkout_url = None
-        adventure.checkout_started_at = None
-        db.session.commit()
-        if adventure.status == AdventureStatus.PAYWALL:
-            AdventureService().activate_purchase(adventure)
-        return jsonify(status="already_processed"), 200
-    try:
-        expected_amount = package_price(episode.get("world"), package)
-    except ValueError:
-        return jsonify(error="Checkout session has invalid package metadata"), 400
-    if (
-        int(metadata.get("amount_pence", 0)) != expected_amount
-        or metadata.get("currency") != "gbp"
-    ):
-        return jsonify(error="Checkout metadata amount does not match package"), 400
-    adventure.purchased = True
-    db.session.add(
-        SeasonPurchase(
-            phone_number=adventure.phone_number,
-            world=episode.get("world"),
-            season=episode.get("season"),
-            package=package,
-            amount_pence=expected_amount,
-            currency="gbp",
-            stripe_session_id=checkout_session.get("id"),
-            stripe_payment_id=checkout_session.get("payment_intent"),
-            purchased_at=AdventureService._utc_now(),
-        )
+    ).first() is not None or (
+        world == episode.get("world")
+        and int(episode.get("season", 1)) in grants
     )
+    if current_season_owned:
+        adventure.purchased = True
     adventure.checkout_package = None
     adventure.checkout_session_id = None
     adventure.checkout_url = None
     adventure.checkout_started_at = None
     db.session.commit()
+    if not grants:
+        if adventure.status == AdventureStatus.PAYWALL and current_season_owned:
+            AdventureService().activate_purchase(adventure)
+        return jsonify(status="already_processed"), 200
+
     result = None
-    if adventure.status == AdventureStatus.PAYWALL:
+    if adventure.status == AdventureStatus.PAYWALL and current_season_owned:
         result = AdventureService().activate_purchase(adventure)
         access_name = (
             "Christmas whole-season access"
@@ -121,7 +171,7 @@ def stripe_webhook():
             ),
         )
     current_app.logger.info("Payment completed; unlocked adventure %s", adventure_id)
-    return jsonify(status="unlocked"), 200
+    return jsonify(status="unlocked", seasons=grants), 200
 
 
 @stripe_bp.get("/checkout/success")

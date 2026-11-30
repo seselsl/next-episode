@@ -61,24 +61,19 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 - Solve your first mystery
 - No payment required
 
-#### Standard Traveller - £1.99 per season
+#### Season Pass - £2.99 per season
 
 - Best for building a daily 10-minute routine
 - One episode each day at your chosen time
 - Full season included
 - Reading and puzzle challenges
 
-#### Priority Traveller - £3.99 per season
-
-- Perfect for weekends, holidays, and car journeys
-- Instant access to all episodes
-- Read at your own pace
-- Everything included
+- Reply `NEXT` after an episode to continue immediately
+- Otherwise, receive the next episode on the daily schedule
 
 Families can choose Parent's Phone or Child's Phone and a daily delivery time
 of 5:00 PM, 6:00 PM, 7:13 PM, or 8:00 PM. The browser detects the family's
-timezone automatically, and Standard Traveller uses that local time each day.
-Priority Traveller unlocks every episode immediately.
+timezone automatically, and the Season Pass uses that local time each day.
 
 ### Frequently Asked Questions
 
@@ -123,20 +118,18 @@ complete purchases.
 ## How long does a season take?
 
 A typical season creates about 10 minutes of shared reading and puzzle-solving
-each evening across a week-long adventure. Standard Travellers receive one
-episode per day; Priority Travellers read at their own pace.
+each evening across a week-long adventure. Season Pass holders receive one
+episode per day and can reply `NEXT` to continue immediately.
 
 ## How do the packages differ?
 
-Standard Traveller costs £1.99 and is best for a daily 10-minute routine, with
-one episode delivered at your chosen time. Priority Traveller costs £3.99 and
-is perfect for weekends, holidays, or car journeys, unlocking the full season
-immediately.
+The Season Pass costs £2.99 and includes the full season. It delivers one
+episode daily, while `NEXT` lets families continue immediately.
 
 ## Why are episodes released daily?
 
-Daily release builds anticipation and a reading habit. Priority Traveller is
-available for readers who prefer immediate access.
+Daily release builds anticipation and a reading habit. Purchased families who
+prefer to continue can reply `NEXT` for immediate release.
 
 ## Is there advertising?
 
@@ -279,10 +272,9 @@ per episode: story choice, pattern puzzle, advanced maths, logic, vocabulary,
 and story reveal.
 
 Episode 1 is free. Completing it pauses the adventure at a package paywall.
-`BUY` or `NEXT` sends a package-selection page for Standard (£1.99, one
-episode per day) or Priority (£3.99, immediate access). A verified paid webhook
-creates the season entitlement; the checkout redirect alone does not unlock
-content.
+`BUY` or `NEXT` directs unpaid families to the website Adventure Centre. A
+verified £2.99 payment creates the season entitlement. After payment, `NEXT`
+starts the next episode immediately; without a reply, daily delivery continues.
 
 Scenes progress in the order they appear in the `scenes` array. Puzzle scenes
 declare a `question_type` and `difficulty`; the engine randomizes a question
@@ -566,10 +558,14 @@ verifies Twilio callback signatures and records queued/delivered/failed states.
 Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
 `PUBLIC_BASE_URL` in the private `.env`. Purchases are initiated from the web
 Adventure Centre at `/checkout`; SMS replies direct families to the website
-without sending payment links. Server-owned prices are £1.99 Standard, £3.99
-Priority, and £4.99 for a Christmas season. Configure the
+without sending payment links. Server-owned prices are £2.99 per standard
+season and £4.99 for a Christmas season. Configure the
 Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+The Adventure Centre groups available seasons by story and excludes seasons
+already owned by the customer. Multi-season collection checkout uses one Stripe
+session with one line item per remaining season; the webhook grants each season
+as a separate idempotent entitlement.
 
 Production persistence should use a PostgreSQL `DATABASE_URL`; the included
 `psycopg` driver supports Render PostgreSQL and avoids ephemeral SQLite data
