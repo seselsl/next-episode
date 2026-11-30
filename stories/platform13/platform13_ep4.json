@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E4-S1",
-      "message": "THE CONDUCTOR ARRIVES\n\nA figure steps from the tunnel carrying a black ledger.\n\nEvery page bears a traveller's name.\n\nThe conductor offers you three routes to the truth.",
+      "message": "[THE CONDUCTOR] ARRIVES\n\nA figure steps from the tunnel carrying a black ledger.\n\nEvery page bears a traveller's name.\n\nThe conductor offers you three routes to the truth.",
       "question_id": "P13-E4-CHOICE",
       "on_success": "The routes converge at a locked timetable room.",
       "on_failure": "The conductor waits beside the ledger."

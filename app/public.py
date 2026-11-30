@@ -4,6 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from twilio.base.exceptions import TwilioRestException
 
 from app.services.adventure_service import AdventureService
+from app.services.payment_service import PaymentService
 from app.services.sms_service import SmsConfigurationError
 
 public_bp = Blueprint("public", __name__)
@@ -29,6 +30,55 @@ def terms():
 @public_bp.get("/privacy")
 def privacy():
     return render_template("public/privacy.html")
+
+
+@public_bp.get("/purchase/<int:adventure_id>/<token>")
+def purchase(adventure_id, token):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    adventure = db.session.get(Adventure, adventure_id)
+    if adventure is None:
+        flash("That adventure could not be found.", "danger")
+        return redirect(url_for("public.home"))
+    if not PaymentService.validate_purchase_token(adventure_id, token):
+        flash("This package link is invalid or has expired.", "danger")
+        return redirect(url_for("public.home"))
+    episode = AdventureService().story_service.load_episode(
+        adventure.episode_id
+    )
+    return render_template(
+        "public/purchase.html",
+        adventure=adventure,
+        token=token,
+        season=episode.get("season", 1),
+    )
+
+
+@public_bp.post("/purchase/<int:adventure_id>/<token>/<package>")
+def purchase_package(adventure_id, token, package):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    adventure = db.session.get(Adventure, adventure_id)
+    if adventure is None:
+        flash("That adventure could not be found.", "danger")
+        return redirect(url_for("public.home"))
+    if not PaymentService.validate_purchase_token(adventure_id, token):
+        flash("This package link is invalid or has expired.", "danger")
+        return redirect(url_for("public.home"))
+    try:
+        session = PaymentService().create_checkout_session(adventure, package)
+    except (RuntimeError, ValueError) as exc:
+        flash(str(exc), "danger")
+        return redirect(
+            url_for(
+                "public.purchase",
+                adventure_id=adventure_id,
+                token=token,
+            )
+        )
+    return redirect(session.url)
 
 
 @public_bp.post("/start")

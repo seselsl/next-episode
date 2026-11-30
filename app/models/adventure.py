@@ -6,6 +6,8 @@ from app.extensions import db
 class AdventureStatus:
     ACTIVE = "ACTIVE"
     PAYWALL = "PAYWALL"
+    WAITING_EPISODE = "WAITING_EPISODE"
+    RELEASING_EPISODE = "RELEASING"
     COMPLETED = "COMPLETED"
     OPTED_OUT = "OPTED_OUT"
 
@@ -21,13 +23,21 @@ class Adventure(db.Model):
     opted_out_at = db.Column(db.DateTime, nullable=True)
     episode_id = db.Column(db.String(64), nullable=False)
     current_scene_id = db.Column(db.String(64), nullable=True)
-    status = db.Column(db.String(16), nullable=False, default=AdventureStatus.ACTIVE)
+    episode_number = db.Column(db.Integer, nullable=False, default=1)
+    status = db.Column(db.String(32), nullable=False, default=AdventureStatus.ACTIVE)
     mistakes = db.Column(db.Integer, nullable=False, default=0)
     question_attempts = db.Column(db.Integer, nullable=False, default=0)
     hints_used = db.Column(db.Integer, nullable=False, default=0)
     questions_answered = db.Column(db.Integer, nullable=False, default=0)
     current_question_id = db.Column(db.String(64), nullable=True)
     purchased = db.Column(db.Boolean, nullable=False, default=False)
+    next_episode_available_at = db.Column(db.DateTime, nullable=True)
+    episode_available_at = db.Column(db.DateTime, nullable=True)
+    last_episode_sent_at = db.Column(db.DateTime, nullable=True)
+    checkout_package = db.Column(db.String(16), nullable=True)
+    checkout_session_id = db.Column(db.String(128), nullable=True)
+    checkout_url = db.Column(db.Text, nullable=True)
+    checkout_started_at = db.Column(db.DateTime, nullable=True)
     next_available_at = db.Column(db.DateTime, nullable=True)
     started_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
     completed_at = db.Column(db.DateTime, nullable=True)
@@ -42,6 +52,7 @@ class Adventure(db.Model):
             "opted_out_at": self.opted_out_at.isoformat() if self.opted_out_at else None,
             "episode_id": self.episode_id,
             "current_scene_id": self.current_scene_id,
+            "episode_number": self.episode_number,
             "status": self.status,
             "mistakes": self.mistakes,
             "question_attempts": self.question_attempts,
@@ -49,6 +60,28 @@ class Adventure(db.Model):
             "questions_answered": self.questions_answered,
             "current_question_id": self.current_question_id,
             "purchased": self.purchased,
+            "next_episode_available_at": (
+                self.next_episode_available_at.isoformat()
+                if self.next_episode_available_at
+                else None
+            ),
+            "episode_available_at": (
+                self.episode_available_at.isoformat()
+                if self.episode_available_at
+                else None
+            ),
+            "last_episode_sent_at": (
+                self.last_episode_sent_at.isoformat()
+                if self.last_episode_sent_at
+                else None
+            ),
+            "checkout_package": self.checkout_package,
+            "checkout_session_id": self.checkout_session_id,
+            "checkout_started_at": (
+                self.checkout_started_at.isoformat()
+                if self.checkout_started_at
+                else None
+            ),
             "next_available_at": self.next_available_at.isoformat() if self.next_available_at else None,
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
@@ -95,7 +128,34 @@ class SeasonPurchase(db.Model):
     phone_number = db.Column(db.String(32), nullable=False, index=True)
     world = db.Column(db.String(64), nullable=False)
     season = db.Column(db.Integer, nullable=False)
+    package = db.Column(db.String(16), nullable=False, default="standard")
+    amount_pence = db.Column(db.Integer, nullable=False, default=199)
+    currency = db.Column(db.String(3), nullable=False, default="gbp")
     stripe_session_id = db.Column(db.String(128), nullable=True, unique=True)
-    purchased_at = db.Column(
+    stripe_payment_id = db.Column(db.String(128), nullable=True, unique=True)
+    purchased_at = db.Column(db.DateTime, nullable=True)
+    paid_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class EpisodeCompletion(db.Model):
+    __tablename__ = "episode_completions"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "adventure_id", "episode_id", name="uq_adventure_episode_completion"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    adventure_id = db.Column(
+        db.Integer, db.ForeignKey("adventures.id"), nullable=False, index=True
+    )
+    phone_number = db.Column(db.String(32), nullable=False, index=True)
+    episode_id = db.Column(db.String(64), nullable=False)
+    world = db.Column(db.String(64), nullable=False)
+    season = db.Column(db.Integer, nullable=False)
+    episode_number = db.Column(db.Integer, nullable=False)
+    completed_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )

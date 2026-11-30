@@ -53,6 +53,14 @@ def create_app(config_object=None):
                 "current_question_id": "VARCHAR(64)",
                 "purchased": "BOOLEAN NOT NULL DEFAULT 0",
                 "player_name": "VARCHAR(80)",
+                "episode_number": "INTEGER NOT NULL DEFAULT 1",
+                "next_episode_available_at": "DATETIME",
+                "episode_available_at": "DATETIME",
+                "last_episode_sent_at": "DATETIME",
+                "checkout_package": "VARCHAR(16)",
+                "checkout_session_id": "VARCHAR(128)",
+                "checkout_url": "TEXT",
+                "checkout_started_at": "DATETIME",
                 "sms_consent": "BOOLEAN NOT NULL DEFAULT 0",
                 "consented_at": "DATETIME",
                 "opted_out_at": "DATETIME",
@@ -61,6 +69,22 @@ def create_app(config_object=None):
                 if name not in columns:
                     db.session.execute(
                         text(f"ALTER TABLE adventures ADD COLUMN {name} {definition}")
+                    )
+            purchase_columns = {
+                column["name"]
+                for column in inspect(db.engine).get_columns("season_purchases")
+            }
+            purchase_additions = {
+                "package": "VARCHAR(16) NOT NULL DEFAULT 'standard'",
+                "amount_pence": "INTEGER NOT NULL DEFAULT 199",
+                "currency": "VARCHAR(3) NOT NULL DEFAULT 'gbp'",
+                "stripe_payment_id": "VARCHAR(128)",
+                "paid_at": "DATETIME",
+            }
+            for name, definition in purchase_additions.items():
+                if name not in purchase_columns:
+                    db.session.execute(
+                        text(f"ALTER TABLE season_purchases ADD COLUMN {name} {definition}")
                     )
             db.session.execute(
                 text("UPDATE adventures SET status = 'ACTIVE' WHERE status = 'PENALTY'")

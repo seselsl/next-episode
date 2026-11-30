@@ -3,7 +3,13 @@ from datetime import timedelta
 import pytest
 
 from app.extensions import db
-from app.models.adventure import Adventure, AdventureStatus, QuestionUsage
+from app.models.adventure import (
+    Adventure,
+    AdventureStatus,
+    QuestionUsage,
+    SeasonPurchase,
+    EpisodeCompletion,
+)
 from app.services.adventure_service import AdventureService, REMINDER_MINUTES
 
 
@@ -68,12 +74,12 @@ def test_second_wrong_answer_reveals_answer_and_continues(app, monkeypatch):
         result = service.process_answer(adventure, choose_wrong(question))
 
         assert result == "continued"
-        assert adventure.status == AdventureStatus.PAYWALL
-        assert adventure.current_scene_id == "P13-E1-S2"
+        assert adventure.status == AdventureStatus.ACTIVE
+        assert adventure.current_scene_id == "P13-E1-S3"
         assert "Correct answer:" in sent[-1]
 
 
-def test_trial_paywall_after_two_scenes(app):
+def test_free_episode_has_no_scene_paywall(app):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000005")
@@ -81,8 +87,8 @@ def test_trial_paywall_after_two_scenes(app):
         question = service.load_current_question(adventure)
 
         assert service.process_answer(adventure, question["correct"]) == "correct"
-        assert adventure.status == AdventureStatus.PAYWALL
-        assert adventure.current_scene_id == "P13-E1-S2"
+        assert adventure.status == AdventureStatus.ACTIVE
+        assert adventure.current_scene_id == "P13-E1-S3"
 
 
 def test_question_reminder_deadline_is_ten_minutes(app):
@@ -172,3 +178,133 @@ def test_scheduler_reschedules_reminder_when_sms_fails(app, monkeypatch):
         db.session.refresh(adventure)
         assert adventure.next_available_at is not None
         assert adventure.next_available_at > service._utc_now()
+
+
+def complete_episode_one(service, adventure):
+    scene = service.story_service.get_scene(
+        adventure.episode_id, "P13-E1-S5"
+    )
+    adventure.current_scene_id = scene["scene_id"]
+    question = service.select_scene_question(adventure, scene)
+    db.session.commit()
+    service.process_answer(adventure, question["correct"])
+    return adventure
+
+
+def test_free_player_reaches_paywall_after_episode_one(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure("+15550000030")
+
+        complete_episode_one(service, adventure)
+
+        assert adventure.status == AdventureStatus.PAYWALL
+        assert adventure.episode_id == "platform13_ep1"
+        assert adventure.next_episode_available_at is None
+        assert EpisodeCompletion.query.filter_by(
+            adventure_id=adventure.id,
+            episode_id="platform13_ep1",
+        ).one()
+
+
+def test_standard_player_waits_one_day_after_episode_completion(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure("+15550000031")
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world="platform13",
+                season=1,
+                package="standard",
+                amount_pence=199,
+                currency="gbp",
+            )
+        )
+        db.session.commit()
+
+        complete_episode_one(service, adventure)
+
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert (
+            adventure.next_episode_available_at
+            - adventure.episode_available_at
+        ).total_seconds() == 24 * 60 * 60
+
+
+def test_standard_purchase_cannot_bypass_24_hour_boundary(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure("+15550000034")
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world="platform13",
+                season=1,
+                package="standard",
+                amount_pence=199,
+                currency="gbp",
+            )
+        )
+        db.session.commit()
+
+        assert service.activate_purchase(adventure) == "waiting"
+        assert adventure.episode_id == "platform13_ep1"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+
+
+def test_priority_player_can_start_next_episode_immediately(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure("+15550000032")
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world="platform13",
+                season=1,
+                package="priority",
+                amount_pence=399,
+                currency="gbp",
+            )
+        )
+        db.session.commit()
+        complete_episode_one(service, adventure)
+
+        assert service.request_next_episode(adventure) == "started"
+        assert adventure.episode_id == "platform13_ep2"
+        assert adventure.status == AdventureStatus.ACTIVE
+
+
+def test_standard_scheduler_releases_due_episode(app, monkeypatch):
+    from app.scheduler.jobs import release_due_episodes
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure("+15550000033")
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world="platform13",
+                season=1,
+                package="standard",
+                amount_pence=199,
+                currency="gbp",
+            )
+        )
+        adventure.status = AdventureStatus.WAITING_EPISODE
+        adventure.sms_consent = True
+        adventure.next_episode_available_at = service._utc_now()
+        db.session.commit()
+        sent.clear()
+
+        release_due_episodes(app)
+
+        db.session.refresh(adventure)
+        assert adventure.episode_id == "platform13_ep2"
+        assert adventure.status == AdventureStatus.ACTIVE
+        assert sent

@@ -8,6 +8,7 @@ from app.models.adventure import (
     SeasonPurchase,
 )
 from app.services.adventure_service import AdventureService
+from app.services.sms_service import SmsService
 
 stripe_bp = Blueprint("stripe", __name__, url_prefix="/stripe")
 
@@ -50,28 +51,66 @@ def stripe_webhook():
             adventure_id,
         )
         return jsonify(error="Adventure not found"), 404
-    if adventure.purchased:
-        return jsonify(status="already_processed"), 200
-
-    adventure.purchased = True
+    package = metadata.get("package")
+    if package not in {"standard", "priority"}:
+        return jsonify(error="Checkout session has invalid package metadata"), 400
     episode = AdventureService().story_service.load_episode(adventure.episode_id)
     access = SeasonPurchase.query.filter_by(
         phone_number=adventure.phone_number,
         world=episode.get("world"),
         season=episode.get("season"),
     ).first()
-    if access is None:
-        db.session.add(
-            SeasonPurchase(
-                phone_number=adventure.phone_number,
-                world=episode.get("world"),
-                season=episode.get("season"),
-                stripe_session_id=checkout_session.get("id"),
-            )
+    if access is not None:
+        adventure.purchased = True
+        adventure.checkout_package = None
+        adventure.checkout_session_id = None
+        adventure.checkout_url = None
+        adventure.checkout_started_at = None
+        db.session.commit()
+        if adventure.status == AdventureStatus.PAYWALL:
+            AdventureService().activate_purchase(adventure)
+        return jsonify(status="already_processed"), 200
+    expected_amount = {"standard": 199, "priority": 399}[package]
+    if (
+        int(metadata.get("amount_pence", 0)) != expected_amount
+        or metadata.get("currency") != "gbp"
+    ):
+        return jsonify(error="Checkout metadata amount does not match package"), 400
+    adventure.purchased = True
+    db.session.add(
+        SeasonPurchase(
+            phone_number=adventure.phone_number,
+            world=episode.get("world"),
+            season=episode.get("season"),
+            package=package,
+            amount_pence=expected_amount,
+            currency="gbp",
+            stripe_session_id=checkout_session.get("id"),
+            stripe_payment_id=checkout_session.get("payment_intent"),
+            purchased_at=AdventureService._utc_now(),
         )
+    )
+    adventure.checkout_package = None
+    adventure.checkout_session_id = None
+    adventure.checkout_url = None
+    adventure.checkout_started_at = None
     db.session.commit()
+    result = None
     if adventure.status == AdventureStatus.PAYWALL:
-        AdventureService().load_next_scene(adventure, bypass_paywall=True)
+        result = AdventureService().activate_purchase(adventure)
+        SmsService().send_sms(
+            adventure.phone_number,
+            (
+                f"Payment confirmed. {package.title()} Traveller access is "
+                "active for this season."
+                + (
+                    f" Your next episode is available at "
+                    f"{adventure.next_episode_available_at.isoformat()}."
+                    if result == "waiting"
+                    else ""
+                )
+            ),
+        )
     current_app.logger.info("Payment completed; unlocked adventure %s", adventure_id)
     return jsonify(status="unlocked"), 200
 

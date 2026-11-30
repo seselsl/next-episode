@@ -147,22 +147,53 @@ def reply():
             return reply_response({"error": "Unknown phone number"}, 404)
         episode = service.story_service.load_episode(adventure.episode_id)
         season = episode.get("season", 1)
+        purchase = service.get_season_purchase(
+            adventure.phone_number, adventure.episode_id
+        )
+        if purchase:
+            result = service.request_next_episode(adventure)
+            if result == "waiting":
+                SmsService().send_sms(
+                    adventure.phone_number,
+                    (
+                        "Your next episode is scheduled for "
+                        f"{adventure.next_episode_available_at.isoformat()}."
+                    ),
+                )
+            elif result == "started":
+                pass
+            elif result == "season_complete":
+                SmsService().send_sms(
+                    adventure.phone_number,
+                    "You have completed the current season.",
+                )
+            elif result == "active":
+                SmsService().send_sms(
+                    adventure.phone_number,
+                    "Your current episode is still active. Reply to its question.",
+                )
+            return reply_response({
+                "status": result.upper(),
+                "package": purchase.package,
+                "season": season,
+            })
+
         try:
-            session = PaymentService().create_checkout_session(adventure)
+            purchase_url = PaymentService.purchase_url(adventure)
         except RuntimeError as exc:
-            current_app.logger.warning("Stripe Checkout is not configured: %s", exc)
             return reply_response({"error": str(exc)}, 503)
         SmsService().send_sms(
             adventure.phone_number,
             (
-                f"Unlock Platform 13 Season {season} for 1.99 pounds: "
-                f"{session.url}\n\n"
-                "You will receive the current season's remaining story after payment."
+                f"Choose your Platform 13 Season {season} package:\n\n"
+                f"Standard: 1.99 pounds, one episode per day\n"
+                f"Priority: 3.99 pounds, instant season access\n\n"
+                f"{purchase_url}"
             ),
         )
         return reply_response({
-            "status": "CHECKOUT",
-            "checkout_url": session.url,
+            "status": "PURCHASE_OPTIONS",
+            "checkout_url": purchase_url,
             "season": season,
         })
     if adventure is None:
@@ -172,7 +203,10 @@ def reply():
     if adventure.status == AdventureStatus.PAYWALL:
         return reply_response({
             "status": AdventureStatus.PAYWALL,
-            "message": "Reply BUY or NEXT to unlock the current season for 1.99 pounds.",
+            "message": (
+                "Reply BUY or NEXT to choose Standard at 1.99 pounds or "
+                "Priority at 3.99 pounds."
+            ),
         })
 
     result = service.process_answer(adventure, body)

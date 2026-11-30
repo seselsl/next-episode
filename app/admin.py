@@ -5,13 +5,22 @@ import hmac
 from flask import Blueprint, current_app, jsonify, render_template, request
 
 from app.extensions import db
-from app.models.adventure import Adventure, AdventureStatus, QuestionUsage
+from app.services.story_service import StoryService
+from app.models.adventure import (
+    Adventure,
+    AdventureStatus,
+    EpisodeCompletion,
+    QuestionUsage,
+    SeasonPurchase,
+)
 
 admin_bp = Blueprint("admin", __name__)
 
 ALLOWED_STATUS_VALUES = {
     AdventureStatus.ACTIVE,
     AdventureStatus.PAYWALL,
+    AdventureStatus.WAITING_EPISODE,
+    AdventureStatus.RELEASING_EPISODE,
     AdventureStatus.COMPLETED,
     AdventureStatus.OPTED_OUT,
 }
@@ -20,6 +29,7 @@ EDITABLE_FIELDS = {
     "player_name",
     "sms_consent",
     "episode_id",
+    "episode_number",
     "current_scene_id",
     "status",
     "mistakes",
@@ -29,12 +39,18 @@ EDITABLE_FIELDS = {
     "current_question_id",
     "purchased",
     "next_available_at",
+    "next_episode_available_at",
+    "episode_available_at",
+    "last_episode_sent_at",
     "consented_at",
     "opted_out_at",
     "completed_at",
 }
 DATETIME_FIELDS = {
     "next_available_at",
+    "next_episode_available_at",
+    "episode_available_at",
+    "last_episode_sent_at",
     "consented_at",
     "opted_out_at",
     "completed_at",
@@ -44,6 +60,7 @@ INTEGER_FIELDS = {
     "question_attempts",
     "hints_used",
     "questions_answered",
+    "episode_number",
 }
 BOOLEAN_FIELDS = {"sms_consent", "purchased"}
 
@@ -96,7 +113,25 @@ def parse_record_payload(payload, require_required=False):
 @admin_bp.get("/admin/adventures")
 def adventures():
     rows = Adventure.query.order_by(Adventure.started_at.desc()).all()
-    return render_template("admin/adventures.html", adventures=rows)
+    purchases = {
+        (purchase.phone_number, purchase.world, purchase.season): purchase
+        for purchase in SeasonPurchase.query.all()
+    }
+    story_service = StoryService()
+    adventure_packages = {}
+    for adventure in rows:
+        episode = story_service.load_episode(adventure.episode_id)
+        purchase = purchases.get((
+            adventure.phone_number,
+            episode.get("world"),
+            episode.get("season"),
+        ))
+        adventure_packages[adventure.id] = purchase.package if purchase else "free"
+    return render_template(
+        "admin/adventures.html",
+        adventures=rows,
+        adventure_packages=adventure_packages,
+    )
 
 
 @admin_bp.get("/api/admin/adventures")
@@ -151,6 +186,7 @@ def delete_adventure_record(adventure_id):
     if adventure is None:
         return jsonify(error="Adventure not found"), 404
     QuestionUsage.query.filter_by(adventure_id=adventure_id).delete()
+    EpisodeCompletion.query.filter_by(adventure_id=adventure_id).delete()
     db.session.delete(adventure)
     db.session.commit()
     return jsonify(status="deleted", adventure_id=adventure_id)

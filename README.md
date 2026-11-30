@@ -32,7 +32,7 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 
 #### Start Free
 
-- Episode 1-3 available immediately
+- Episode 1 available immediately
 - No commitment required
 
 #### Standard Traveller - £1.99 per season
@@ -142,6 +142,8 @@ ACTIVE
  
 PAYWALL
  
+WAITING_EPISODE
+ 
 COMPLETED
  
 Story Format
@@ -152,7 +154,6 @@ JSON
 {
 "episode_id": "platform13_ep1",
 "title": "The Impossible Ticket",
-"trial_scene_count": 2,
 "scenes": [
 {
 "scene_id": "P13-E1-S1",
@@ -169,9 +170,11 @@ options and hint. Platform 13 Season 1 contains Episodes 1-5, with six scenes
 per episode: story choice, pattern puzzle, advanced maths, logic, vocabulary,
 and story reveal.
 
-After the configured trial scenes, the adventure pauses at a paywall. Replying
-`BUY` creates a Stripe Checkout session; a verified paid webhook unlocks the
-next scene. The checkout success redirect alone does not unlock content.
+Episode 1 is free. Completing it pauses the adventure at a package paywall.
+`BUY` or `NEXT` sends a package-selection page for Standard (£1.99, one
+episode per day) or Priority (£3.99, immediate access). A verified paid webhook
+creates the season entitlement; the checkout redirect alone does not unlock
+content.
 
 Scenes progress in the order they appear in the `scenes` array. Puzzle scenes
 declare a `question_type` and `difficulty`; the engine randomizes a question
@@ -454,6 +457,10 @@ Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
 fixed GBP amount of 1.99 per current season. Configure the
 Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+Production persistence should use a PostgreSQL `DATABASE_URL`; the included
+`psycopg` driver supports Render PostgreSQL and avoids ephemeral SQLite data
+loss.
 
 Season 1
 

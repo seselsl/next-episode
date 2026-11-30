@@ -1,14 +1,57 @@
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from urllib.parse import urlparse
 
 import stripe
 from flask import current_app
+from itsdangerous import BadData, URLSafeTimedSerializer
+
+from app.models.adventure import SeasonPurchase
+from app.extensions import db
 
 
-SEASON_PRICE_PENCE = 199
+PACKAGE_PRICES = {
+    "standard": 199,
+    "priority": 399,
+}
 
 
 class PaymentService:
-    def create_checkout_session(self, adventure):
+    @staticmethod
+    def create_purchase_token(adventure):
+        serializer = URLSafeTimedSerializer(
+            current_app.config["SECRET_KEY"],
+            salt="next-episode-season-purchase",
+        )
+        return serializer.dumps(adventure.id)
+
+    @staticmethod
+    def validate_purchase_token(adventure_id, token, max_age=604800):
+        serializer = URLSafeTimedSerializer(
+            current_app.config["SECRET_KEY"],
+            salt="next-episode-season-purchase",
+        )
+        try:
+            return serializer.loads(token, max_age=max_age) == adventure_id
+        except BadData:
+            return False
+
+    @classmethod
+    def purchase_url(cls, adventure):
+        base_url = current_app.config.get("PUBLIC_BASE_URL")
+        if not base_url:
+            raise RuntimeError("Set PUBLIC_BASE_URL to enable checkout.")
+        base_url = base_url.strip().rstrip("/")
+        if "://" not in base_url:
+            base_url = f"https://{base_url}"
+        return (
+            f"{base_url}/purchase/{adventure.id}/"
+            f"{cls.create_purchase_token(adventure)}"
+        )
+
+    def create_checkout_session(self, adventure, package="standard"):
+        if package not in PACKAGE_PRICES:
+            raise ValueError("package must be 'standard' or 'priority'")
         secret_key = current_app.config.get("STRIPE_SECRET_KEY")
         public_base_url = current_app.config.get("PUBLIC_BASE_URL")
         if not secret_key or not public_base_url:
@@ -26,41 +69,83 @@ class PaymentService:
         episode = self._episode_for_adventure(adventure)
         world = episode.get("world", "platform13")
         season = int(episode.get("season", 1))
-        client = stripe.StripeClient(secret_key)
-        return client.v1.checkout.sessions.create(
-            params={
-                "mode": "payment",
-                "line_items": [
-                    {
-                        "price_data": {
-                            "currency": "gbp",
-                            "unit_amount": SEASON_PRICE_PENCE,
-                            "product_data": {
-                                "name": f"Platform 13 Season {season}"
-                            },
-                        },
-                        "quantity": 1,
-                    }
-                ],
-                "success_url": (
-                    f"{base_url}/stripe/checkout/success"
-                    "?session_id={CHECKOUT_SESSION_ID}"
-                ),
-                "cancel_url": f"{base_url}/stripe/checkout/cancel",
-                "client_reference_id": str(adventure.id),
-                "metadata": {
-                    "adventure_id": str(adventure.id),
-                    "phone_number": adventure.phone_number,
-                    "world": world,
-                    "season": str(season),
-                },
-            },
-            options={
-                "idempotency_key": (
-                    f"platform13-season-{season}-adventure-{adventure.id}"
+        if SeasonPurchase.query.filter_by(
+            phone_number=adventure.phone_number,
+            world=world,
+            season=season,
+        ).first():
+            raise RuntimeError("This season is already purchased.")
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        checkout_started_at = getattr(adventure, "checkout_started_at", None)
+        if (
+            checkout_started_at
+            and checkout_started_at >= now - timedelta(hours=24)
+        ):
+            if adventure.checkout_package != package:
+                raise RuntimeError(
+                    f"A {adventure.checkout_package} checkout is already in progress."
                 )
-            },
-        )
+            if adventure.checkout_url:
+                return SimpleNamespace(url=adventure.checkout_url)
+            raise RuntimeError("A checkout is already being prepared.")
+        adventure.checkout_package = package
+        adventure.checkout_session_id = None
+        adventure.checkout_url = None
+        adventure.checkout_started_at = now
+        db.session.commit()
+        amount_pence = PACKAGE_PRICES[package]
+        client = stripe.StripeClient(secret_key)
+        try:
+            session = client.v1.checkout.sessions.create(
+                params={
+                    "mode": "payment",
+                    "line_items": [
+                        {
+                            "price_data": {
+                                "currency": "gbp",
+                                "unit_amount": amount_pence,
+                                "product_data": {
+                                    "name": (
+                                        f"Platform 13 Season {season} "
+                                        f"- {package.title()} Traveller"
+                                    )
+                                },
+                            },
+                            "quantity": 1,
+                        }
+                    ],
+                    "success_url": (
+                        f"{base_url}/stripe/checkout/success"
+                        "?session_id={CHECKOUT_SESSION_ID}"
+                    ),
+                    "cancel_url": f"{base_url}/stripe/checkout/cancel",
+                    "client_reference_id": str(adventure.id),
+                    "metadata": {
+                        "adventure_id": str(adventure.id),
+                        "phone_number": adventure.phone_number,
+                        "world": world,
+                        "season": str(season),
+                        "package": package,
+                        "amount_pence": str(amount_pence),
+                        "currency": "gbp",
+                    },
+                },
+                options={
+                    "idempotency_key": (
+                        f"platform13-season-{season}-{package}-"
+                        f"adventure-{adventure.id}"
+                    )
+                },
+            )
+        except Exception:
+            adventure.checkout_package = None
+            adventure.checkout_started_at = None
+            db.session.commit()
+            raise
+        adventure.checkout_session_id = getattr(session, "id", None)
+        adventure.checkout_url = session.url
+        db.session.commit()
+        return session
 
     @staticmethod
     def _episode_for_adventure(adventure):

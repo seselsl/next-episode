@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E5-S1",
-      "message": "FINAL DEPARTURE\n\nThe silver train waits beneath Platform 13's silent clock.\n\nFuture You, the conductor and every missing traveller wait for your first move.",
+      "message": "[FINAL DEPARTURE]\n\nThe silver train waits beneath Platform 13's silent clock.\n\nFuture You, the conductor and every missing traveller wait for your first move.",
       "question_id": "P13-E5-CHOICE",
       "on_success": "Every possible route leads to the same departure board.",
       "on_failure": "The platform clock waits."

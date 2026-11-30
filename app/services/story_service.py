@@ -39,6 +39,38 @@ class StoryService:
             for episode_file in episode_files
         ]
 
+    def list_season_episodes(self, world, season):
+        return sorted(
+            [
+                episode
+                for episode in self.list_episodes()
+                if episode.get("world") == world
+                and int(episode.get("season", 0)) == int(season)
+            ],
+            key=lambda episode: int(episode["episode_id"].rsplit("_ep", 1)[1]),
+        )
+
+    def get_next_episode(self, episode_id):
+        current = self.load_episode(episode_id)
+        episodes = self.list_season_episodes(
+            current.get("world"), current.get("season")
+        )
+        for index, episode in enumerate(episodes):
+            if episode["episode_id"] == episode_id:
+                return episodes[index + 1] if index + 1 < len(episodes) else None
+        raise KeyError(f"Episode '{episode_id}' not found in its season")
+
+    def get_episode_number(self, episode_id):
+        episode = self.load_episode(episode_id)
+        episodes = self.list_season_episodes(
+            episode.get("world"), episode.get("season")
+        )
+        return next(
+            index
+            for index, candidate in enumerate(episodes, start=1)
+            if candidate["episode_id"] == episode_id
+        )
+
     def question_service_for_episode(self, episode_id):
         return QuestionService(self._find_episode_file(episode_id).parent)
 

@@ -6,6 +6,7 @@ from app.extensions import db
 from app.models.adventure import (
     Adventure,
     AdventureStatus,
+    EpisodeCompletion,
     QuestionUsage,
     SeasonPurchase,
 )
@@ -15,9 +16,11 @@ from app.services.story_service import StoryService
 
 
 REMINDER_MINUTES = 10
+STANDARD_RELEASE_HOURS = 24
 PAYWALL_MESSAGE = (
-    "Trial complete. You have reached the end of the free preview.\n\n"
-    "Reply BUY or NEXT to unlock the current season for 1.99 pounds."
+    "You have completed the free episode.\n\n"
+    "Reply BUY or NEXT to choose Standard at 1.99 pounds or Priority at "
+    "3.99 pounds for the current season."
 )
 
 
@@ -54,9 +57,12 @@ class AdventureService:
             sms_consent=sms_consent,
             consented_at=self._utc_now() if sms_consent else None,
             episode_id=episode_id,
+            episode_number=self.story_service.get_episode_number(episode_id),
             current_scene_id=first_scene["scene_id"],
             status=AdventureStatus.ACTIVE,
             mistakes=0,
+            episode_available_at=self._utc_now(),
+            last_episode_sent_at=self._utc_now(),
         )
         db.session.add(adventure)
         db.session.flush()
@@ -103,14 +109,106 @@ class AdventureService:
 
     def has_season_access(self, phone_number, episode_id):
         episode = self.story_service.load_episode(episode_id)
-        return (
-            SeasonPurchase.query.filter_by(
-                phone_number=phone_number,
-                world=episode.get("world"),
-                season=episode.get("season"),
-            ).first()
-            is not None
+        return self.get_season_purchase(phone_number, episode_id) is not None
+
+    def get_season_purchase(self, phone_number, episode_id):
+        episode = self.story_service.load_episode(episode_id)
+        return SeasonPurchase.query.filter_by(
+            phone_number=phone_number,
+            world=episode.get("world"),
+            season=episode.get("season"),
+        ).first()
+
+    def start_next_episode(self, adventure, send_message=True):
+        next_episode = self.story_service.get_next_episode(adventure.episode_id)
+        if next_episode is None:
+            adventure.status = AdventureStatus.COMPLETED
+            adventure.next_episode_available_at = None
+            db.session.commit()
+            return None
+        first_scene = next_episode["scenes"][0]
+        adventure.episode_id = next_episode["episode_id"]
+        adventure.episode_number = self.story_service.get_episode_number(
+            next_episode["episode_id"]
         )
+        adventure.current_scene_id = first_scene["scene_id"]
+        adventure.status = AdventureStatus.ACTIVE
+        adventure.question_attempts = 0
+        adventure.current_question_id = None
+        adventure.completed_at = None
+        adventure.next_episode_available_at = None
+        adventure.episode_available_at = self._utc_now()
+        adventure.last_episode_sent_at = (
+            self._utc_now() if send_message else None
+        )
+        question = self.select_scene_question(adventure, first_scene)
+        self._schedule_reminder(adventure)
+        if send_message:
+            try:
+                personalized_scene = self.personalize_scene(
+                    first_scene, adventure.player_name
+                )
+                self.sms_service.send_scene(
+                    adventure.phone_number, personalized_scene, question
+                )
+            except Exception:
+                db.session.rollback()
+                raise
+        db.session.commit()
+        return next_episode
+
+    def request_next_episode(self, adventure):
+        purchase = self.get_season_purchase(
+            adventure.phone_number, adventure.episode_id
+        )
+        if purchase is None:
+            return "purchase_required"
+        if adventure.status not in {
+            AdventureStatus.WAITING_EPISODE,
+            AdventureStatus.COMPLETED,
+            AdventureStatus.PAYWALL,
+        }:
+            return "active"
+        next_episode = self.story_service.get_next_episode(
+            adventure.episode_id
+        )
+        if next_episode is None:
+            return "season_complete"
+        now = self._utc_now()
+        if (
+            purchase.package == "standard"
+            and adventure.next_episode_available_at
+            and adventure.next_episode_available_at > now
+        ):
+            return "waiting"
+        if self.start_next_episode(adventure):
+            return "started"
+        return "season_complete"
+
+    def activate_purchase(self, adventure):
+        purchase = self.get_season_purchase(
+            adventure.phone_number, adventure.episode_id
+        )
+        if purchase is None:
+            return "purchase_required"
+        next_episode = self.story_service.get_next_episode(adventure.episode_id)
+        if next_episode is None:
+            adventure.status = AdventureStatus.COMPLETED
+            db.session.commit()
+            return "season_complete"
+        if purchase.package == "priority":
+            self.start_next_episode(adventure)
+            return "started"
+        release_at = (
+            adventure.episode_available_at or adventure.started_at
+        ) + timedelta(hours=STANDARD_RELEASE_HOURS)
+        if release_at <= self._utc_now():
+            self.start_next_episode(adventure)
+            return "started"
+        adventure.status = AdventureStatus.WAITING_EPISODE
+        adventure.next_episode_available_at = release_at
+        db.session.commit()
+        return "waiting"
 
     def select_scene_question(self, adventure, scene):
         if scene.get("reveal"):
@@ -170,23 +268,6 @@ class AdventureService:
         )
         if next_scene is None:
             return self.complete_adventure(adventure, on_success)
-
-        trial_scene_count = episode.get("trial_scene_count")
-        if (
-            not bypass_paywall
-            and not adventure.purchased
-            and not self.has_season_access(
-                adventure.phone_number, adventure.episode_id
-            )
-            and trial_scene_count
-            and scene_index + 1 >= trial_scene_count
-        ):
-            adventure.status = AdventureStatus.PAYWALL
-            adventure.next_available_at = None
-            db.session.commit()
-            message = f"{on_success}\n\n{PAYWALL_MESSAGE}" if on_success else PAYWALL_MESSAGE
-            self.sms_service.send_sms(adventure.phone_number, message)
-            return adventure
 
         adventure.current_scene_id = next_scene["scene_id"]
         adventure.status = AdventureStatus.ACTIVE
@@ -292,11 +373,48 @@ class AdventureService:
         return adventure
 
     def complete_adventure(self, adventure, on_success):
-        adventure.status = AdventureStatus.COMPLETED
+        if on_success:
+            self.sms_service.send_sms(adventure.phone_number, on_success)
+
+        next_episode = self.story_service.get_next_episode(adventure.episode_id)
+        current_episode = self.story_service.load_episode(adventure.episode_id)
+        purchase = self.get_season_purchase(
+            adventure.phone_number, adventure.episode_id
+        )
         adventure.completed_at = self._utc_now()
         adventure.next_available_at = None
         adventure.current_question_id = None
+        existing_completion = EpisodeCompletion.query.filter_by(
+            adventure_id=adventure.id,
+            episode_id=adventure.episode_id,
+        ).first()
+        if existing_completion is None:
+            db.session.add(
+                EpisodeCompletion(
+                    adventure_id=adventure.id,
+                    phone_number=adventure.phone_number,
+                    episode_id=adventure.episode_id,
+                    world=current_episode.get("world"),
+                    season=current_episode.get("season"),
+                    episode_number=adventure.episode_number,
+                    completed_at=adventure.completed_at,
+                )
+            )
+        if next_episode is None:
+            adventure.status = AdventureStatus.COMPLETED
+            adventure.next_episode_available_at = None
+        elif purchase is None:
+            adventure.status = AdventureStatus.PAYWALL
+            adventure.next_episode_available_at = None
+            self.sms_service.send_sms(adventure.phone_number, PAYWALL_MESSAGE)
+        else:
+            adventure.status = AdventureStatus.WAITING_EPISODE
+            if purchase.package == "priority":
+                adventure.next_episode_available_at = self._utc_now()
+            else:
+                adventure.next_episode_available_at = (
+                    (adventure.episode_available_at or self._utc_now())
+                    + timedelta(hours=STANDARD_RELEASE_HOURS)
+                )
         db.session.commit()
-        if on_success:
-            self.sms_service.send_sms(adventure.phone_number, on_success)
         return adventure

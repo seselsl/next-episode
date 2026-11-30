@@ -163,12 +163,18 @@ def get_metrics():
     from sqlalchemy import func
 
     from app.extensions import db
-    from app.models.adventure import AdventureStatus, QuestionUsage
+    from app.models.adventure import (
+        AdventureStatus,
+        EpisodeCompletion,
+        QuestionUsage,
+        SeasonPurchase,
+    )
 
     started = db.session.query(func.count(Adventure.id)).scalar() or 0
-    completed = (
-        db.session.query(func.count(Adventure.id))
-        .filter(Adventure.status == AdventureStatus.COMPLETED)
+    completed = db.session.query(func.count(EpisodeCompletion.id)).scalar() or 0
+    episode_one_completions = (
+        db.session.query(func.count(EpisodeCompletion.id))
+        .filter(EpisodeCompletion.episode_number == 1)
         .scalar()
         or 0
     )
@@ -189,11 +195,13 @@ def get_metrics():
         .scalar()
         or 0
     )
-    purchases = (
-        db.session.query(func.count(Adventure.id))
-        .filter(Adventure.purchased.is_(True))
-        .scalar()
-        or 0
+    purchases = db.session.query(func.count(SeasonPurchase.id)).scalar() or 0
+    package_purchases = dict(
+        db.session.query(
+            SeasonPurchase.package, func.count(SeasonPurchase.id)
+        )
+        .group_by(SeasonPurchase.package)
+        .all()
     )
     paywall_reached = (
         db.session.query(func.count(Adventure.id))
@@ -210,7 +218,7 @@ def get_metrics():
     return jsonify(
         adventures_started=started,
         episodes_completed=completed,
-        episode_completion_rate=rate(completed, started),
+        episode_completion_rate=rate(episode_one_completions, started),
         questions_sent=questions_sent,
         questions_completed=questions_answered,
         question_completion_rate=rate(questions_answered, questions_sent),
@@ -220,6 +228,28 @@ def get_metrics():
         season_completion_rate=rate(season_completed, started),
         purchases=purchases,
         purchase_conversion_rate=rate(purchases, paywall_reached),
+        package_purchases={
+            package: package_purchases.get(package, 0)
+            for package in ("standard", "priority")
+        },
+        package_episode_completions={
+            package: (
+                db.session.query(func.count(EpisodeCompletion.id))
+                .join(
+                    SeasonPurchase,
+                    SeasonPurchase.phone_number
+                    == EpisodeCompletion.phone_number,
+                )
+                .filter(
+                    SeasonPurchase.package == package,
+                    SeasonPurchase.world == EpisodeCompletion.world,
+                    SeasonPurchase.season == EpisodeCompletion.season,
+                )
+                .scalar()
+                or 0
+            )
+            for package in ("standard", "priority")
+        },
     )
 
 

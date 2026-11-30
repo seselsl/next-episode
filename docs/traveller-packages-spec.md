@@ -6,9 +6,8 @@
 - Owner: Product / Business
 - Audience: Engineering, design, support, marketing
 - Currency: GBP
-- Current decision required: The free entitlement is inconsistent. The home
-  page promises Episodes 1-3 free, while the business-analyst rule and current
-  engine allow only the first two scenes of Episode 1 before a paywall.
+- Implemented decision: The free entitlement is Episode 1 only, matching the
+  business-analyst recommendation and the updated product copy.
 
 ## Product promise
 
@@ -28,21 +27,11 @@ required.
 - No commitment required
 - Free content is explicitly limited and does not grant a full-season licence
 
-**Product boundary to approve:**
+**Implemented boundary:**
 
-Choose exactly one before development proceeds:
-
-1. **Recommended: Business-analyst rule**
-   - Episodes: Episode 1 only
-   - Purpose: validate curiosity and Episode 1 completion
-   - Purchase prompt: after the Episode 1 reveal
-2. **Current marketing rule**
-   - Episodes: Episodes 1-3
-   - Purchase prompt: after the Episode 3 reveal
-   - This has a higher content cost and a lower early conversion opportunity.
-
-The current "first two scenes of Episode 1" implementation does not match
-either package promise and should be replaced.
+- Episodes: Episode 1 only
+- Purpose: validate curiosity and Episode 1 completion
+- Purchase prompt: after the Episode 1 reveal
 
 ### Standard Traveller
 
@@ -244,43 +233,44 @@ Business validation milestones:
 
 ## Required development work
 
-### P0: Resolve product contract
+### P0: Resolve product contract (implemented)
 
-- Decide Episode 1 versus Episodes 1-3 as the free boundary.
+- Use Episode 1 as the free boundary.
 - Align home page, Terms, README, Twilio copy, and engine paywall logic.
 
-### P0: Package model and checkout
+### P0: Package model and checkout (implemented)
 
 - Add package selection to `BUY`/`NEXT`.
 - Add `standard` and `priority` prices.
 - Persist package and Stripe payment identifiers.
 - Prevent repeat checkout for an existing entitlement.
 
-### P0: Episode lifecycle
+### P0: Episode lifecycle (implemented)
 
 - Add episode-to-episode progression.
 - Record the current episode and next release timestamp.
 - Replace the scene-level Episode 1-only paywall with season entitlement logic.
 
-### P1: Standard release scheduler
+### P1: Standard release scheduler (implemented)
 
 - Schedule one Standard episode per day.
 - Send due episode openings.
 - Implement retries and idempotency.
 
-### P1: Priority bypass
+### P1: Priority bypass (implemented)
 
 - Allow `NEXT` to start any available episode immediately.
 - Keep the same story engine and scene rules for both packages.
 
-### P1: Admin and analytics
+### P1: Admin and analytics (implemented)
 
 - Expose package, entitlement, and release date in admin views.
 - Segment conversion and completion metrics by package.
 
-### P1: Deployment reliability
+### P1: Deployment reliability (partially implemented)
 
-- Replace ephemeral SQLite on Render with PostgreSQL.
+- PostgreSQL driver and schema migrations are included. The deployment owner
+  must set a persistent PostgreSQL `DATABASE_URL`.
 - Add real schema migrations for entitlement fields.
 - Run migration validation before deployment.
 
@@ -300,18 +290,21 @@ Business validation milestones:
 - Signed payment webhooks unlock paid access.
 - `BUY` and `NEXT` both request checkout.
 - SMS consent, STOP, HELP, and Terms/Privacy links exist.
+- Standard and Priority package records are persisted with server-owned prices.
+- Priority Checkout charges £3.99; Standard Checkout charges £1.99.
+- Signed purchase links provide Standard/Priority selection.
+- Episode 1 is the explicit free boundary.
+- Episode completion transitions into package entitlement and next-episode
+  lifecycle state.
+- Standard releases one episode per day with an atomic scheduler claim.
+- Priority `NEXT` starts the next episode without waiting.
+- Episode completion and package conversion metrics are exposed.
+- PostgreSQL driver support is installed in project dependencies.
 
-### Missing
+### Remaining deployment/commercial work
 
-- No `standard` versus `priority` package model exists.
-- Priority has no £3.99 checkout or immediate-access implementation.
-- Standard has no one-episode-per-day release scheduler.
-- Completion of an episode does not start or schedule the next episode.
-- Free marketing promises Episodes 1-3, but the engine gates after two
-  scenes of Episode 1.
-- Checkout sends one fixed £1.99 link without package selection.
-- Entitlement does not yet persist package, amount, currency, or payment ID.
-- Metrics are not segmented by package.
-- SQLite remains a production data-loss risk on Render.
-- The original five-episode Season 1 plan now coexists with Season 2 Episode
-  files, but no season ordering/transition model is implemented.
+- Configure a persistent PostgreSQL `DATABASE_URL` in Render.
+- Run migration 002 and 003 against production before deployment.
+- Decide and publish the production refund policy.
+- Add child/guardian purchase copy and an emailed/SMS purchase receipt.
+- Add full support/data-deletion workflows to the admin UI.

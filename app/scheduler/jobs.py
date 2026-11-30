@@ -1,7 +1,10 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
+from flask import current_app
+from sqlalchemy import update
 
+from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus
 from app.services.adventure_service import AdventureService
 
@@ -20,6 +23,50 @@ def send_reminders(app):
             service.resend_question_only(adventure)
 
 
+def release_due_episodes(app):
+    with app.app_context():
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        due = Adventure.query.filter(
+            Adventure.status == AdventureStatus.WAITING_EPISODE,
+            Adventure.next_episode_available_at <= now,
+            Adventure.sms_consent.is_(True),
+        ).all()
+        service = AdventureService()
+        for adventure in due:
+            purchase = service.get_season_purchase(
+                adventure.phone_number, adventure.episode_id
+            )
+            if purchase is None or purchase.package != "standard":
+                continue
+            claimed = db.session.execute(
+                update(Adventure)
+                .where(
+                    Adventure.id == adventure.id,
+                    Adventure.status == AdventureStatus.WAITING_EPISODE,
+                    Adventure.next_episode_available_at <= now,
+                )
+                .values(status=AdventureStatus.RELEASING_EPISODE)
+            )
+            if claimed.rowcount != 1:
+                db.session.rollback()
+                continue
+            db.session.commit()
+            try:
+                service.start_next_episode(adventure)
+            except Exception:
+                db.session.rollback()
+                adventure = db.session.get(Adventure, adventure.id)
+                adventure.status = AdventureStatus.WAITING_EPISODE
+                adventure.next_episode_available_at = (
+                    now + timedelta(minutes=1)
+                )
+                db.session.commit()
+                current_app.logger.exception(
+                    "Could not release due episode for adventure %s",
+                    adventure.id,
+                )
+
+
 def start_scheduler(app):
     if scheduler.running:
         return
@@ -29,6 +76,14 @@ def start_scheduler(app):
         minutes=1,
         args=[app],
         id="send_question_reminders",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        release_due_episodes,
+        "interval",
+        minutes=1,
+        args=[app],
+        id="release_due_episodes",
         replace_existing=True,
     )
     scheduler.start()

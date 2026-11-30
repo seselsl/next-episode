@@ -64,7 +64,7 @@ def test_home_renders_quick_start_form(client):
     assert b"Priority Traveller" in response.data
     assert b"&pound;3.99" in response.data
     assert b"Start Free" in response.data
-    assert b"Episodes 1-3 available immediately" in response.data
+    assert b"Episode 1 available immediately" in response.data
     assert b"No commitment required" in response.data
 
 
@@ -147,6 +147,44 @@ def test_quick_start_reports_active_adventure_reuse(client, monkeypatch):
     response = client.post("/start", data=form, follow_redirects=True)
 
     assert b"already have an active adventure" in response.data
+
+
+def test_purchase_page_offers_standard_and_priority(client):
+    from app.models.adventure import Adventure
+    from app.services.payment_service import PaymentService
+    from app.extensions import db
+
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000026", "sms_consent": True},
+    )
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, start.get_json()["id"])
+        token = PaymentService.create_purchase_token(adventure)
+
+    response = client.get(
+        f"/purchase/{start.get_json()['id']}/{token}"
+    )
+
+    assert response.status_code == 200
+    assert b"Standard Traveller" in response.data
+    assert b"&pound;1.99" in response.data
+    assert b"Priority Traveller" in response.data
+    assert b"&pound;3.99" in response.data
+
+
+def test_purchase_page_rejects_invalid_token(client):
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000027", "sms_consent": True},
+    )
+
+    response = client.get(
+        f"/purchase/{start.get_json()['id']}/invalid",
+        follow_redirects=True,
+    )
+
+    assert b"invalid or has expired" in response.data
 
 
 def test_quick_start_twilio_rejection_does_not_leave_active_adventure(
@@ -456,8 +494,6 @@ def test_twilio_wrong_answer_returns_retry(client):
 
 @pytest.mark.parametrize("command", ["BUY", "NEXT"])
 def test_purchase_command_sends_checkout_url(client, app, monkeypatch, command):
-    from types import SimpleNamespace
-
     from app.extensions import db
     from app.models.adventure import Adventure
 
@@ -473,10 +509,7 @@ def test_purchase_command_sends_checkout_url(client, app, monkeypatch, command):
         adventure.current_scene_id = "P13-E1-S2"
         db.session.commit()
 
-    monkeypatch.setattr(
-        "app.webhooks.twilio.PaymentService.create_checkout_session",
-        lambda self, adventure: SimpleNamespace(url="https://checkout.example/session"),
-    )
+    app.config["PUBLIC_BASE_URL"] = "https://next.example"
     monkeypatch.setattr(
         "app.webhooks.twilio.SmsService.send_sms",
         lambda self, phone_number, body: sent.append((phone_number, body)),
@@ -487,14 +520,18 @@ def test_purchase_command_sends_checkout_url(client, app, monkeypatch, command):
     )
 
     assert response.status_code == 200
-    assert response.get_json()["checkout_url"] == "https://checkout.example/session"
+    checkout_url = response.get_json()["checkout_url"]
+    assert checkout_url.startswith(
+        f"https://next.example/purchase/{adventure_id}/"
+    )
     assert sent == [
         (
             "+15550000018",
             (
-                "Unlock Platform 13 Season 1 for 1.99 pounds: "
-                "https://checkout.example/session\n\n"
-                "You will receive the current season's remaining story after payment."
+                "Choose your Platform 13 Season 1 package:\n\n"
+                "Standard: 1.99 pounds, one episode per day\n"
+                "Priority: 3.99 pounds, instant season access\n\n"
+                f"{checkout_url}"
             ),
         )
     ]
@@ -521,7 +558,7 @@ def test_buy_reports_missing_stripe_configuration(client, app):
     )
 
     assert response.status_code == 503
-    assert "STRIPE_SECRET_KEY" in response.get_json()["error"]
+    assert "PUBLIC_BASE_URL" in response.get_json()["error"]
 
 
 def test_resume_reply_is_not_a_question_in_new_flow(client, app):
@@ -576,6 +613,17 @@ def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
         adventure = db.session.get(Adventure, adventure_id)
         adventure.current_scene_id = "P13-E1-S5"
         adventure.purchased = True
+        from app.models.adventure import SeasonPurchase
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world="platform13",
+                season=1,
+                package="priority",
+                amount_pence=399,
+                currency="gbp",
+            )
+        )
         scene = AdventureService().story_service.get_scene(
             adventure.episode_id, adventure.current_scene_id
         )
@@ -587,7 +635,7 @@ def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
         data={"From": "+15550000014", "Body": question["correct"]},
     )
 
-    assert response.get_json()["status"] == AdventureStatus.COMPLETED
+    assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
     assert "FRONT PAGE" in sent[-1]
 
 
@@ -602,4 +650,6 @@ def test_metrics_expose_plan_success_rates(client):
         "hint_usage_rate",
         "season_completion_rate",
         "purchase_conversion_rate",
+        "package_purchases",
+        "package_episode_completions",
     }.issubset(metrics)

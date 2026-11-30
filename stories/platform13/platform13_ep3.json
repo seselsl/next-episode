@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E3-S1",
-      "message": "BLACKWOOD STATION\n\nDozens of versions of you stand silently on the platform.\n\nSome are older.\n\nSome are younger.\n\nOne appears to be exactly your age.\n\nThat version of you steps forward.\n\n\"I've been waiting for you.\"\n\nFuture You grabs your arm.\n\n\"Don't talk to them.\"",
+      "message": "[BLACKWOOD STATION]\n\nDozens of versions of you stand silently on the platform.\n\nSome are older.\n\nSome are younger.\n\nOne appears to be exactly your age.\n\nThat version of you steps forward.\n\n\"I've been waiting for you.\"\n\nFuture You grabs your arm.\n\n\"Don't talk to them.\"",
       "question_id": "P13-E3-CHOICE",
       "on_success": "Your double smiles.\n\n\"Good. Nobody ever trusts me at first.\"\n\nThey hand you a torn railway ticket.",
       "on_failure": " Future You pulls you back.\n\n\"Think carefully. Every version of us wants something.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now."
@@ -41,7 +41,7 @@
     },
     {
       "scene_id": "P13-E3-S6",
-      "message": "The notebook contains entries for Journeys 2 through 37.\n\nOnly one sentence remains:\n\nYOU DO NOT LOSE MEMORIES ON PLATFORM 13.\n\nSOMEONE TAKES THEM.\n\nFuture You looks towards the tunnel.\n\nThe Conductor is arriving.\n\nEND OF EPISODE 3",
+      "message": "The final page falls from Traveller 4517's notebook.\n\nMost of the writing has faded.\n\nOnly one message remains.\n\nYOU DO NOT LOSE MEMORIES ON PLATFORM 13.\n\nSOMEONE TAKES THEM.\n\nBeneath the message is a smaller note.\n\nI HAD A FAMILY.\n\nNOW I CAN'T REMEMBER THEIR FACES.\n\nFuture You closes the notebook.\n\nNeither of you speaks.\n\nThe tunnel ahead grows darker.\n\nThe Conductor is arriving.\n\nEND OF EPISODE 3",
       "reveal": true
     }
   ]
