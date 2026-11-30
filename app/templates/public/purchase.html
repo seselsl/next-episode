@@ -9,6 +9,7 @@
 <body class="bg-dark text-light">
   <main class="container py-5" style="max-width: 760px">
     <div class="text-center mb-4">
+      <p class="text-uppercase text-warning fw-semibold mb-2">Adventure Centre</p>
       <h1>Continue {{ story_title }} Season {{ season }}</h1>
       <p class="text-secondary">
         Around 10 minutes of shared reading and puzzle-solving each evening,
@@ -20,6 +21,12 @@
         <div class="alert alert-{{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
+    {% if purchase %}
+    <div class="alert alert-success text-center py-4">
+      <h2 class="h4 mb-2">{{ purchase.package.title() }} access is active</h2>
+      <p class="mb-0">This season is already unlocked for your adventure.</p>
+    </div>
+    {% else %}
     <div class="row g-3 {% if is_christmas %}justify-content-center{% endif %}">
       {% if is_christmas %}
       <div class="col-md-8">
@@ -80,6 +87,43 @@
       </div>
       {% endif %}
     </div>
+    {% endif %}
+    {% if show_store %}
+    <section class="mt-5">
+      <h2 class="h4 text-center mb-3">Adventure Store</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="card h-100 bg-transparent border-secondary text-light">
+            <div class="card-body">
+              <h3 class="h5">Current Season</h3>
+              <p class="small text-secondary mb-2">Continue the adventure shown above.</p>
+              <strong>&pound;1.99 - &pound;4.99</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 bg-transparent border-secondary text-light">
+            <div class="card-body">
+              <span class="badge bg-secondary mb-2">Coming Soon</span>
+              <h3 class="h5">Platform 13 Collection</h3>
+              <p class="small text-secondary mb-2">The complete story arc, Seasons 1-5.</p>
+              <strong>&pound;7.99</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 bg-transparent border-secondary text-light">
+            <div class="card-body">
+              <span class="badge bg-secondary mb-2">Coming Soon</span>
+              <h3 class="h5">Seasonal Adventures</h3>
+              <p class="small text-secondary mb-2">Easter, Halloween and Birthday mysteries.</p>
+              <strong>&pound;4.99+</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
     <p class="small text-secondary text-center mt-4">
       Standard SMS rates may apply. Reply STOP to unsubscribe or HELP for support.
     </p>

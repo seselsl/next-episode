@@ -564,8 +564,10 @@ HTTPS URL of `/twilio/status` and keep `TWILIO_AUTH_TOKEN` configured. The app
 verifies Twilio callback signatures and records queued/delivered/failed states.
 
 Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
-`PUBLIC_BASE_URL` in the private `.env`. The season checkout is created at the
-fixed GBP amount of 1.99 per current season. Configure the
+`PUBLIC_BASE_URL` in the private `.env`. Purchases are initiated from the web
+Adventure Centre at `/checkout`; SMS replies direct families to the website
+without sending payment links. Server-owned prices are £1.99 Standard, £3.99
+Priority, and £4.99 for a Christmas season. Configure the
 Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
 

@@ -447,13 +447,14 @@ class AdventureService:
             if current_episode.get("world") == "christmas_winter_wonderland":
                 paywall_message = (
                     "You have completed the free Christmas episode.\n\n"
-                    "Reply BUY or NEXT to unlock the full season for 4.99 pounds."
+                    "Visit the Next Episode Adventure Centre to unlock the "
+                    "full season for 4.99 pounds."
                 )
             else:
                 paywall_message = (
                     "You have completed the free episode.\n\n"
-                    "Reply BUY or NEXT to choose Standard at 1.99 pounds or "
-                    "Priority at 3.99 pounds for the current season."
+                    "Visit the Next Episode Adventure Centre to choose "
+                    "Standard at 1.99 pounds or Priority at 3.99 pounds."
                 )
             self.sms_service.send_sms(adventure.phone_number, paywall_message)
         else:

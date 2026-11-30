@@ -135,6 +135,6 @@ def checkout_success():
 @stripe_bp.get("/checkout/cancel")
 def checkout_cancel():
     return Response(
-        "Checkout cancelled. Reply BUY or NEXT when you are ready to try again.",
+        "Checkout cancelled. Return to the Adventure Centre to try again.",
         mimetype="text/plain",
     )

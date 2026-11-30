@@ -30,6 +30,90 @@ def privacy():
     return render_template("public/privacy.html")
 
 
+def _render_checkout(adventure, token):
+    from app.models.adventure import SeasonPurchase
+
+    episode = AdventureService().story_service.load_episode(
+        adventure.episode_id
+    )
+    purchase = SeasonPurchase.query.filter_by(
+        phone_number=adventure.phone_number,
+        world=episode.get("world"),
+        season=episode.get("season"),
+    ).first()
+    return render_template(
+        "public/purchase.html",
+        adventure=adventure,
+        token=token,
+        season=episode.get("season", 1),
+        story_title=episode.get("story_title", "Platform 13"),
+        is_christmas=episode.get("world") == CHRISTMAS_WORLD,
+        christmas_price=CHRISTMAS_SEASON_PRICE / 100,
+        show_store=True,
+        purchase=purchase,
+    )
+
+
+@public_bp.route("/checkout", methods=["GET", "POST"])
+def checkout():
+    from app.extensions import db
+    from app.models.adventure import Adventure, AdventureStatus
+
+    if request.method == "GET":
+        return render_template("public/checkout.html")
+    phone_number = normalize_phone_number(request.form.get("phone_number"))
+    if phone_number is None:
+        flash(
+            "Enter a valid mobile number with its country code, for example "
+            "+447700900123.",
+            "danger",
+        )
+        return redirect(url_for("public.checkout"))
+    adventures = (
+        db.session.query(Adventure)
+        .filter(Adventure.status != AdventureStatus.OPTED_OUT)
+        .order_by(Adventure.started_at.desc())
+        .all()
+    )
+    adventure = next(
+        (
+            candidate
+            for candidate in adventures
+            if normalize_phone_number(candidate.phone_number) == phone_number
+        ),
+        None,
+    )
+    if adventure is None:
+        flash(
+            "We could not find an adventure for that number. Start a free "
+            "episode first.",
+            "danger",
+        )
+        return redirect(url_for("public.checkout"))
+    return redirect(
+        url_for(
+            "public.adventure_centre",
+            adventure_id=adventure.id,
+            token=PaymentService.create_purchase_token(adventure),
+        )
+    )
+
+
+@public_bp.get("/adventure-centre/<int:adventure_id>/<token>")
+def adventure_centre(adventure_id, token):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    adventure = db.session.get(Adventure, adventure_id)
+    if adventure is None:
+        flash("That adventure could not be found.", "danger")
+        return redirect(url_for("public.checkout"))
+    if not PaymentService.validate_purchase_token(adventure_id, token):
+        flash("This Adventure Centre link is invalid or has expired.", "danger")
+        return redirect(url_for("public.checkout"))
+    return _render_checkout(adventure, token)
+
+
 @public_bp.get("/purchase/<int:adventure_id>/<token>")
 def purchase(adventure_id, token):
     from app.extensions import db
@@ -42,18 +126,7 @@ def purchase(adventure_id, token):
     if not PaymentService.validate_purchase_token(adventure_id, token):
         flash("This package link is invalid or has expired.", "danger")
         return redirect(url_for("public.home"))
-    episode = AdventureService().story_service.load_episode(
-        adventure.episode_id
-    )
-    return render_template(
-        "public/purchase.html",
-        adventure=adventure,
-        token=token,
-        season=episode.get("season", 1),
-        story_title=episode.get("story_title", "Platform 13"),
-        is_christmas=episode.get("world") == CHRISTMAS_WORLD,
-        christmas_price=CHRISTMAS_SEASON_PRICE / 100,
-    )
+    return _render_checkout(adventure, token)
 
 
 @public_bp.post("/purchase/<int:adventure_id>/<token>/<package>")
@@ -149,10 +222,22 @@ def quick_start():
             "or ask an administrator to reset the adventure.",
             "warning",
         )
-        return redirect(url_for("public.home", adventure=adventure.id))
+        return redirect(
+            url_for(
+                "public.adventure_centre",
+                adventure_id=adventure.id,
+                token=PaymentService.create_purchase_token(adventure),
+            )
+        )
     flash(
         f"Adventure started for {name}. "
         "Twilio accepted the Platform 13 opening message. It should arrive shortly.",
         "success",
     )
-    return redirect(url_for("public.home", adventure=adventure.id))
+    return redirect(
+        url_for(
+            "public.adventure_centre",
+            adventure_id=adventure.id,
+            token=PaymentService.create_purchase_token(adventure),
+        )
+    )

@@ -145,8 +145,16 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
     assert response.status_code == 302
     assert sent[0][0] == "+447700900123"
     assert "Passenger:\nAlex Smith" in sent[0][1]
-    detail = client.get(f"/api/adventures/{response.headers['Location'].split('=')[-1]}")
-    assert detail.get_json()["delivery_time"] == "18:00"
+    with client.application.app_context():
+        from app.models.adventure import Adventure
+
+        adventure = Adventure.query.filter_by(
+            phone_number="+447700900123"
+        ).one()
+        assert adventure.delivery_time == "18:00"
+        assert f"/adventure-centre/{adventure.id}/" in response.headers[
+            "Location"
+        ]
 
     follow_up = client.get(response.headers["Location"])
     assert b"Twilio accepted the Platform 13 opening message" in follow_up.data
@@ -650,6 +658,41 @@ def test_twilio_unknown_phone(client):
     assert response.status_code == 404
 
 
+def test_buy_logs_story_and_database_context(client, monkeypatch, caplog):
+    client.application.config["PUBLIC_BASE_URL"] = "https://next.example"
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: (
+            sent.append((phone_number, body))
+            or type("Message", (), {"sid": "SM_BUY", "status": "queued"})()
+        ),
+    )
+    client.post(
+        "/api/adventures/start",
+        json={
+            "phone_number": "+447999381298",
+            "sms_consent": True,
+            "episode_id": "platform13_ep1",
+        },
+    )
+    sent.clear()
+
+    with caplog.at_level("INFO"):
+        response = client.post(
+            "/twilio/reply",
+            data={"From": "+447999381298", "Body": "BUY"},
+        )
+
+    assert response.status_code == 200
+    assert "BUY/NEXT purchase options sent" in caplog.text
+    assert "world=platform13" in caplog.text
+    assert "season=1" in caplog.text
+    assert "episode=platform13_ep1" in caplog.text
+    assert "scene=P13-E1-S1" in caplog.text
+    assert "adventure_changed=False" in caplog.text
+
+
 def test_twilio_wrong_answer_returns_retry(client):
     from app.extensions import db
     from app.models.adventure import Adventure
@@ -675,7 +718,9 @@ def test_twilio_wrong_answer_returns_retry(client):
 
 
 @pytest.mark.parametrize("command", ["BUY", "NEXT"])
-def test_purchase_command_sends_checkout_url(client, app, monkeypatch, command):
+def test_purchase_command_directs_user_to_website(
+    client, app, monkeypatch, command
+):
     from app.extensions import db
     from app.models.adventure import Adventure
 
@@ -702,21 +747,64 @@ def test_purchase_command_sends_checkout_url(client, app, monkeypatch, command):
     )
 
     assert response.status_code == 200
-    checkout_url = response.get_json()["checkout_url"]
-    assert checkout_url.startswith(
-        f"https://next.example/purchase/{adventure_id}/"
-    )
+    assert response.get_json() == {
+        "status": "ADVENTURE_CENTRE",
+        "website": "https://next.example",
+        "season": 1,
+    }
     assert sent == [
         (
             "+15550000018",
             (
-                "Choose your Platform 13 Season 1 package:\n\n"
-                "Standard: 1.99 pounds, one episode per day\n"
-                "Priority: 3.99 pounds, instant season access\n\n"
-                f"{checkout_url}"
+                "Choose your Platform 13 Season 1 package in the "
+                "Adventure Centre on the Next Episode website. "
+                "Enter your mobile number at checkout."
             ),
         )
     ]
+    assert "purchase/" not in sent[0][1]
+    assert "http" not in sent[0][1]
+
+
+def test_checkout_finds_latest_adventure_by_phone(client):
+    from datetime import datetime, timedelta, timezone
+
+    from app.extensions import db
+    from app.models.adventure import Adventure
+
+    with client.application.app_context():
+        first = Adventure(
+            phone_number="+447999381298",
+            episode_id="platform13_ep1",
+            started_at=(
+                datetime.now(timezone.utc) - timedelta(days=1)
+            ).replace(tzinfo=None),
+        )
+        latest = Adventure(
+            phone_number="+447999381298",
+            episode_id="winter_wonderland_ep1",
+            player_name="Lili",
+            started_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        )
+        db.session.add_all([first, latest])
+        db.session.commit()
+        latest_id = latest.id
+
+    response = client.post(
+        "/checkout",
+        data={"phone_number": "07999 381298"},
+    )
+
+    assert response.status_code == 302
+    assert f"/adventure-centre/{latest_id}/" in response.headers["Location"]
+
+
+def test_checkout_entry_page_explains_web_only_purchases(client):
+    response = client.get("/checkout")
+
+    assert response.status_code == 200
+    assert b"Adventure Centre" in response.data
+    assert b"No purchases are made by SMS" in response.data
 
 
 def test_buy_reports_missing_stripe_configuration(client, app):

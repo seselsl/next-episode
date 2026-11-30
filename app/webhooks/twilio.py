@@ -5,7 +5,6 @@ from twilio.twiml.messaging_response import MessagingResponse
 from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus, SmsDelivery
 from app.services.adventure_service import AdventureService
-from app.services.payment_service import PaymentService
 from app.services.phone_service import incoming_phone_number, normalize_phone_number
 from app.services.sms_service import SmsService
 
@@ -134,6 +133,7 @@ def reply():
     service = AdventureService()
     adventure = service.load_active_adventure(phone_number)
     if body.strip().upper() in {"BUY", "NEXT"}:
+        keyword = body.strip().upper()
         if adventure is None:
             recent_adventures = Adventure.query.order_by(
                 Adventure.started_at.desc()
@@ -148,10 +148,26 @@ def reply():
                 None,
             )
         if adventure is None:
+            current_app.logger.warning(
+                "BUY/NEXT lookup failed: keyword=%s destination=%s",
+                keyword,
+                SmsService.destination_hint(phone_number),
+            )
             return reply_response({"error": "Unknown phone number"}, 404)
         episode = service.story_service.load_episode(adventure.episode_id)
         season = episode.get("season", 1)
         story_title = episode.get("story_title", "Platform 13")
+        state_before = {
+            "episode_id": adventure.episode_id,
+            "scene_id": adventure.current_scene_id,
+            "status": adventure.status,
+            "next_episode_available_at": (
+                adventure.next_episode_available_at
+            ),
+            "deliveries": SmsDelivery.query.filter_by(
+                phone_number=adventure.phone_number
+            ).count(),
+        }
         purchase = service.get_season_purchase(
             adventure.phone_number, adventure.episode_id
         )
@@ -177,35 +193,93 @@ def reply():
                     adventure.phone_number,
                     "Your current episode is still active. Reply to its question.",
                 )
+            db.session.commit()
+            state_after = {
+                "episode_id": adventure.episode_id,
+                "scene_id": adventure.current_scene_id,
+                "status": adventure.status,
+                "next_episode_available_at": (
+                    adventure.next_episode_available_at
+                ),
+                "deliveries": SmsDelivery.query.filter_by(
+                    phone_number=adventure.phone_number
+                ).count(),
+            }
+            current_app.logger.info(
+                "BUY/NEXT processed: keyword=%s destination=%s adventure_id=%s "
+                "world=%s season=%s episode=%s scene_before=%s scene_after=%s "
+                "status_before=%s status_after=%s package=%s result=%s "
+                "db_changed=%s",
+                keyword,
+                SmsService.destination_hint(phone_number),
+                adventure.id,
+                episode.get("world"),
+                season,
+                state_before["episode_id"],
+                state_before["scene_id"],
+                state_after["scene_id"],
+                state_before["status"],
+                state_after["status"],
+                purchase.package,
+                result,
+                state_before != state_after,
+            )
             return reply_response({
                 "status": result.upper(),
                 "package": purchase.package,
                 "season": season,
             })
 
-        try:
-            purchase_url = PaymentService.purchase_url(adventure)
-        except RuntimeError as exc:
-            return reply_response({"error": str(exc)}, 503)
-        SmsService().send_sms(
+        public_base_url = current_app.config.get("PUBLIC_BASE_URL")
+        if not public_base_url:
+            return reply_response(
+                {"error": "Set PUBLIC_BASE_URL to enable the Adventure Centre"},
+                503,
+            )
+        public_base_url = public_base_url.strip().rstrip("/")
+        if "://" not in public_base_url:
+            public_base_url = f"https://{public_base_url}"
+        delivery = SmsService().send_sms(
             adventure.phone_number,
             (
                 (
                     f"Unlock the full {story_title} Season {season} "
-                    f"adventure for 4.99 pounds.\n\n{purchase_url}"
+                    "adventure in the Adventure Centre on the Next Episode "
+                    "website."
                 )
                 if episode.get("world") == "christmas_winter_wonderland"
                 else (
-                    f"Choose your {story_title} Season {season} package:\n\n"
-                    "Standard: 1.99 pounds, one episode per day\n"
-                    "Priority: 3.99 pounds, instant season access\n\n"
-                    f"{purchase_url}"
+                    f"Choose your {story_title} Season {season} package in "
+                    "the Adventure Centre on the Next Episode website. "
+                    "Enter your mobile number at checkout."
                 )
             ),
         )
+        db.session.commit()
+        deliveries_after = SmsDelivery.query.filter_by(
+            phone_number=adventure.phone_number
+        ).count()
+        current_app.logger.info(
+            "BUY/NEXT purchase options sent: keyword=%s destination=%s "
+            "adventure_id=%s world=%s season=%s episode=%s scene=%s "
+            "status=%s package=unpaid delivery_sid=%s delivery_status=%s "
+            "db_changed=%s adventure_changed=%s",
+            keyword,
+            SmsService.destination_hint(phone_number),
+            adventure.id,
+            episode.get("world"),
+            season,
+            adventure.episode_id,
+            adventure.current_scene_id,
+            adventure.status,
+            getattr(delivery, "sid", None),
+            getattr(delivery, "status", None),
+            deliveries_after != state_before["deliveries"],
+            False,
+        )
         return reply_response({
-            "status": "PURCHASE_OPTIONS",
-            "checkout_url": purchase_url,
+            "status": "ADVENTURE_CENTRE",
+            "website": public_base_url,
             "season": season,
         })
     if adventure is None:
@@ -217,11 +291,10 @@ def reply():
             "status": AdventureStatus.PAYWALL,
             "message": (
                 "Reply BUY or NEXT to unlock the full Christmas adventure "
-                "for 4.99 pounds."
+                "in the Adventure Centre."
                 if adventure.episode_id.startswith("winter_wonderland_")
                 else (
-                    "Reply BUY or NEXT to choose Standard at 1.99 pounds or "
-                    "Priority at 3.99 pounds."
+                    "Visit the Adventure Centre to choose your season package."
                 )
             ),
         })
