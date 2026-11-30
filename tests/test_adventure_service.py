@@ -259,6 +259,21 @@ def test_standard_release_handles_uk_winter_offset(app):
         assert release == datetime(2026, 12, 11, 20, 0)
 
 
+def test_standard_release_uses_detected_timezone(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure(
+            "+15550000037",
+            delivery_time="18:00",
+            delivery_timezone="America/New_York",
+        )
+        adventure.episode_available_at = datetime(2026, 6, 10, 20, 0)
+
+        release = service.next_scheduled_release(adventure)
+
+        assert release == datetime(2026, 6, 11, 22, 0)
+
+
 def test_standard_purchase_cannot_bypass_24_hour_boundary(app):
     with app.app_context():
         service = AdventureService()

@@ -45,8 +45,10 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 
 #### Start Free
 
-- Episode 1 available immediately
-- No commitment required
+- Episode 1 arrives immediately
+- Meet Future You
+- Solve your first mystery
+- No payment required
 
 #### Standard Traveller - £1.99 per season
 
@@ -61,8 +63,9 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 - Everything included
 
 Families can choose Parent's Phone or Child's Phone and a daily delivery time
-of 5:00 PM, 6:00 PM, 7:13 PM, or 8:00 PM. Standard Traveller uses the selected
-UK time each day; Priority Traveller unlocks every episode immediately.
+of 5:00 PM, 6:00 PM, 7:13 PM, or 8:00 PM. The browser detects the family's
+timezone automatically, and Standard Traveller uses that local time each day.
+Priority Traveller unlocks every episode immediately.
 
 ### Frequently Asked Questions
 

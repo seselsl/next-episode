@@ -41,11 +41,16 @@ class AdventureService:
         self, phone_number, episode_id="platform13_ep1", player_name=None,
         sms_consent=False, delivery_target="parent",
         delivery_time=DEFAULT_DELIVERY_TIME,
+        delivery_timezone=DEFAULT_DELIVERY_TIMEZONE,
     ):
         if delivery_target not in {"parent", "child"}:
             raise ValueError("delivery_target must be 'parent' or 'child'")
         if delivery_time not in ALLOWED_DELIVERY_TIMES:
             raise ValueError("delivery_time is not an available adventure time")
+        try:
+            ZoneInfo(delivery_timezone)
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("delivery_timezone must be a valid IANA timezone")
         episode = self.story_service.load_episode(episode_id)
         active = self.load_active_adventure(phone_number, episode_id)
         if active:
@@ -64,7 +69,7 @@ class AdventureService:
             player_name=player_name,
             delivery_target=delivery_target,
             delivery_time=delivery_time,
-            delivery_timezone=DEFAULT_DELIVERY_TIMEZONE,
+            delivery_timezone=delivery_timezone,
             sms_consent=sms_consent,
             consented_at=self._utc_now() if sms_consent else None,
             episode_id=episode_id,

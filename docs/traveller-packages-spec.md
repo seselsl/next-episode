@@ -48,7 +48,8 @@ required.
 **Release rule:**
 
 - Purchasing records a `paid_at` date and unlocks the next eligible episode.
-- Each family selects 17:00, 18:00, 19:13, or 20:00 in `Europe/London`.
+- Each family selects 17:00, 18:00, 19:13, or 20:00 in an automatically
+  detected IANA timezone, falling back to `Europe/London`.
 - The next episode is released at the selected local time on the next eligible
   calendar day, with DST handled by the timezone.
 - A standard player may not use `NEXT` to bypass the release timer.

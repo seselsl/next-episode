@@ -86,6 +86,9 @@ def quick_start():
     name = str(request.form.get("name", "")).strip()
     delivery_target = request.form.get("delivery_target", "parent")
     delivery_time = request.form.get("delivery_time", "19:13")
+    delivery_timezone = request.form.get(
+        "delivery_timezone", "Europe/London"
+    )
     phone_number = normalize_phone_number(request.form.get("phone_number"))
     sms_consent = request.form.get("sms_consent") == "yes"
     if (
@@ -117,6 +120,7 @@ def quick_start():
             sms_consent=True,
             delivery_target=delivery_target,
             delivery_time=delivery_time,
+            delivery_timezone=delivery_timezone,
         )
     except (FileNotFoundError, ValueError) as exc:
         if isinstance(exc, ValueError):

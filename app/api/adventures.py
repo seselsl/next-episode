@@ -265,6 +265,9 @@ def start_adventure():
     player_name = str(data.get("name", "")).strip() or None
     delivery_target = data.get("delivery_target", "parent")
     delivery_time = data.get("delivery_time", "19:13")
+    delivery_timezone = data.get(
+        "delivery_timezone", "Europe/London"
+    )
     episode_id = data.get("episode_id", "platform13_ep1")
     try:
         adventure = AdventureService().create_adventure(
@@ -274,6 +277,7 @@ def start_adventure():
             sms_consent=True,
             delivery_target=delivery_target,
             delivery_time=delivery_time,
+            delivery_timezone=delivery_timezone,
         )
     except FileNotFoundError as exc:
         return jsonify(error=str(exc)), 404

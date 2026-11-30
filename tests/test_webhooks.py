@@ -53,6 +53,9 @@ def test_home_renders_quick_start_form(client):
 
     assert response.status_code == 200
     assert b"Start my adventure" in response.data
+    assert b"Take the First Journey" in response.data
+    assert b"A ticket has appeared in your child's name." in response.data
+    assert b"Nobody knows where Platform 13 is." in response.data
     assert b'name="name"' in response.data
     assert b'name="phone_number"' in response.data
     assert b'name="sms_consent"' in response.data
@@ -69,8 +72,10 @@ def test_home_renders_quick_start_form(client):
     assert b"Priority Traveller" in response.data
     assert b"&pound;3.99" in response.data
     assert b"Start Free" in response.data
-    assert b"Episode 1 available immediately" in response.data
-    assert b"No commitment required" in response.data
+    assert b"Episode 1 arrives immediately" in response.data
+    assert b"Meet Future You" in response.data
+    assert b"Solve your first mystery" in response.data
+    assert b"No payment required" in response.data
     assert b"Frequently Asked Questions" in response.data
     assert b"What is Platform 13?" in response.data
     assert b"Can I see the messages before my child receives them?" in response.data
@@ -80,6 +85,8 @@ def test_home_renders_quick_start_form(client):
     assert b"Parent's Phone" in response.data
     assert b"Child's Phone" in response.data
     assert b'7:13 PM - Official Platform 13 Time' in response.data
+    assert b"Timezone detected:" in response.data
+    assert b'name="delivery_timezone"' in response.data
     assert b"Is Platform 13 safe?" in response.data
     assert b"family mystery first" in response.data
     assert b"approximately 10 minutes" not in response.data
@@ -123,6 +130,7 @@ def test_quick_start_creates_personalized_adventure(client, monkeypatch):
             "sms_consent": "yes",
             "delivery_target": "parent",
             "delivery_time": "18:00",
+            "delivery_timezone": "Europe/London",
         },
     )
 
@@ -362,6 +370,20 @@ def test_start_api_requires_sms_consent(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == "sms_consent must be true"
+
+
+def test_start_api_rejects_invalid_timezone(client):
+    response = client.post(
+        "/api/adventures/start",
+        json={
+            "phone_number": "+15550000029",
+            "sms_consent": True,
+            "delivery_timezone": "Not/A_Timezone",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "valid IANA timezone" in response.get_json()["error"]
 
 
 def test_stop_keyword_opts_player_out(client):
