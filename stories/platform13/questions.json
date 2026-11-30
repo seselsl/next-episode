@@ -114,7 +114,7 @@
       "difficulty": 1,
       "question": "A G L P S ?",
       "options": {"A": "T", "B": "U", "C": "V"},
-      "correct": "C",
+      "correct": "B",
       "hint": "The gaps between the letters become smaller."
     },
     {
@@ -199,14 +199,18 @@
       "hint": "Calculate each percentage change from the latest price."
     },
     {
-      "question_id": "LOGIC_TIME_001",
-      "type": "logic",
-      "difficulty": 1,
-      "question": "The report says the train arrived at 7:20, but a witness boarded at 7:25. Which claim reveals a contradiction?",
-      "options": {"A": "The departure", "B": "The arrival", "C": "Boarding after arrival"},
-      "correct": "C",
-      "hint": "Compare the boarding time with the train's departure."
-    },
+  "question_id": "LOGIC_TIME_001",
+  "type": "logic",
+  "difficulty": 1,
+  "question": "The report says the train arrived at 7:10 and departed at 7:20. A witness claims they boarded at 7:25. Which claim reveals a contradiction?",
+  "options": {
+    "A": "The departure",
+    "B": "The arrival",
+    "C": "Boarding after departure"
+  },
+  "correct": "C",
+  "hint": "Compare the boarding time with the train's departure."
+},
     {
       "question_id": "LOGIC_DOOR_001",
       "type": "logic",
