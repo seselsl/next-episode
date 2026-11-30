@@ -247,7 +247,7 @@
       "question_id": "VOCAB_APPREHENSIVE_001",
       "type": "vocabulary",
       "difficulty": 1,
-      "question": "The speaker seems apprehensive. What does apprehensive mean?",
+      "question": "For a moment, they seem apprehensive.\n\n\"You shouldn't be here yet.\"\n\nWhat does apprehensive mean?",
       "options": {"A": "Nervous", "B": "Hungry", "C": "Bored"},
       "correct": "A",
       "hint": "Use the warning scene to infer the speaker's feeling."
