@@ -68,6 +68,35 @@
           </ul>
         </section>
 
+        <section class="card start-card rounded-4 mb-4">
+          <div class="card-body p-4">
+            <h2 class="h5 mb-3 text-center">Perfect for everyday family moments</h2>
+            <div class="row g-3">
+              <div class="col-sm-4">
+                <h3 class="h6">Together at home</h3>
+                <p class="small text-secondary mb-0">
+                  A family sits together to read the message and work out the
+                  puzzles as a team.
+                </p>
+              </div>
+              <div class="col-sm-4">
+                <h3 class="h6">On the school bus</h3>
+                <p class="small text-secondary mb-0">
+                  Students can discuss each mystery and compare ideas with
+                  friends on the journey.
+                </p>
+              </div>
+              <div class="col-sm-4">
+                <h3 class="h6">Between activities</h3>
+                <p class="small text-secondary mb-0">
+                  Fit a focused 10-minute adventure into the space between
+                  school, clubs and evening routines.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% for category, message in messages %}
             <div class="alert alert-{{ category }} py-2" role="alert">{{ message }}</div>

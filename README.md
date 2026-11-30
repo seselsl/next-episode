@@ -31,6 +31,13 @@ Just one exciting episode a day.
 - A week-long family mystery
 - Reading, vocabulary, maths and logical thinking
 
+Platform 13 fits everyday moments:
+
+- Families can sit together and work out the puzzles as a team.
+- Students can discuss each mystery with friends on the school bus.
+- A focused 10-minute adventure can fit between school, clubs, and evening
+  activities.
+
 ### Traveller Plans
 
 The implementation-ready package requirements and gap analysis are documented

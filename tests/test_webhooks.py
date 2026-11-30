@@ -62,6 +62,9 @@ def test_home_renders_quick_start_form(client):
     assert b"A mystery delivered by message." in response.data
     assert b"10 minutes of shared reading and puzzle-solving each evening" in response.data
     assert b"without feeling like they're doing homework" in response.data
+    assert b"Together at home" in response.data
+    assert b"On the school bus" in response.data
+    assert b"Between activities" in response.data
     assert b"Standard Traveller" in response.data
     assert b"Priority Traveller" in response.data
     assert b"&pound;3.99" in response.data
