@@ -59,6 +59,13 @@ def test_home_renders_quick_start_form(client):
     assert b"Reply STOP to end or HELP" in response.data
     assert b"/privacy" in response.data
     assert b"/terms" in response.data
+    assert b"A mystery adventure delivered by text message." in response.data
+    assert b"Standard Traveller" in response.data
+    assert b"Priority Traveller" in response.data
+    assert b"&pound;3.99" in response.data
+    assert b"Start Free" in response.data
+    assert b"Episodes 1-3 available immediately" in response.data
+    assert b"No commitment required" in response.data
 
 
 def test_terms_and_privacy_pages_publish_sms_disclosures(client):

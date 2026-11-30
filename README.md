@@ -14,6 +14,36 @@ Plain Text
 Platform 13
 Episode 1: The Impossible Ticket
 
+Platform 13 is a mystery adventure delivered by text message.
+
+Every day, a new clue arrives.
+
+Children solve puzzles, uncover secrets, and build confidence in reading,
+vocabulary and problem-solving.
+
+No app. No adverts. No endless scrolling.
+
+Just one exciting episode a day.
+
+### Traveller Plans
+
+#### Start Free
+
+- Episode 1-3 available immediately
+- No commitment required
+
+#### Standard Traveller - £1.99 per season
+
+- New episode every day
+- Full season included
+- Reading and puzzle challenges
+
+#### Priority Traveller - £3.99 per season
+
+- Instant access to all episodes
+- Read at your own pace
+- Everything included
+
 Users receive story messages by SMS.
 
 Users reply with answers.
