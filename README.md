@@ -27,6 +27,9 @@ Just one exciting episode a day.
 
 ### Traveller Plans
 
+The implementation-ready package requirements and gap analysis are documented
+in [Traveller Packages Specification](docs/traveller-packages-spec.md).
+
 #### Start Free
 
 - Episode 1-3 available immediately
