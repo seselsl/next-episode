@@ -25,6 +25,12 @@ def twilio_client():
 
 
 class SmsService:
+    REMINDER_INTRO = (
+        "The train is still waiting, and the mystery remains unsolved.\n\n"
+        "Your next clue is ready whenever you are. Come back and help us "
+        "crack the case!"
+    )
+
     def send_sms(self, to_number, body):
         if current_app.config.get("TWILIO_SMS_TEST_MODE"):
             from types import SimpleNamespace
@@ -145,7 +151,8 @@ class SmsService:
         return self.send_sms(phone_number, message)
 
     def send_question_only(self, phone_number, question):
-        return self.send_sms(phone_number, self.format_question(question))
+        message = f"{self.REMINDER_INTRO}\n\n{self.format_question(question)}"
+        return self.send_sms(phone_number, message)
 
     @staticmethod
     def format_question(question):

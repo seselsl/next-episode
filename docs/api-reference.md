@@ -1,0 +1,288 @@
+# Next Episode API Reference
+
+## Base URLs
+
+```text
+Local:      http://127.0.0.1:5000
+Production: https://next-episode.onrender.com
+```
+
+Examples below use PowerShell. Set one base URL:
+
+```powershell
+$BaseUrl = "https://next-episode.onrender.com"
+$AdminKey = "YOUR_ADMIN_API_KEY"
+```
+
+Do not commit or share real Stripe, Twilio, database, or admin credentials.
+
+## Health
+
+```powershell
+curl.exe "$BaseUrl/health"
+```
+
+Expected:
+
+```json
+{"status":"ok"}
+```
+
+## Start an Adventure
+
+`POST /api/adventures/start`
+
+```powershell
+curl.exe -X POST "$BaseUrl/api/adventures/start" `
+  -H "Content-Type: application/json" `
+  --data-raw '{"phone_number":"+447700900123","name":"Alex","sms_consent":true,"episode_id":"platform13_ep1","delivery_target":"parent","delivery_time":"19:13","delivery_timezone":"Europe/London"}'
+```
+
+Required:
+
+- `phone_number`: E.164 format.
+- `sms_consent`: must be `true`.
+
+Optional:
+
+- `name`
+- `episode_id` — default `platform13_ep1`
+- `delivery_target` — `parent` or `child`
+- `delivery_time` — `17:00`, `18:00`, `19:13`, or `20:00`
+- `delivery_timezone` — IANA timezone, default `Europe/London`
+
+Success returns `201` and an adventure containing its numeric `id`.
+
+## Reply to an Answer
+
+`POST /twilio/reply`  
+Alias: `POST /sms`
+
+```powershell
+curl.exe -X POST "$BaseUrl/twilio/reply" `
+  --data-urlencode "From=+447700900123" `
+  --data-urlencode "Body=A" `
+  --data-urlencode "MessageSid=SM_LOCAL_TEST"
+```
+
+Typical bodies:
+
+- `A`, `B`, `C`, or another displayed option.
+- `NEXT` — starts the next episode immediately when the season is owned.
+- `BUY` — directs the family to the website Adventure Centre.
+- `HELP` — sends support and opt-out information.
+- `STOP` — opts the number out of future messages.
+
+Without `MessageSid` the response is JSON. With a Twilio message SID it is
+TwiML suitable for a Twilio webhook.
+
+WhatsApp requests may also include:
+
+```powershell
+--data-urlencode "From=whatsapp:+447700900123" `
+--data-urlencode "WaId=447700900123"
+```
+
+## Read Adventure Progress
+
+`GET /api/adventures/{adventure_id}`
+
+```powershell
+curl.exe "$BaseUrl/api/adventures/7"
+```
+
+## List Stories and Questions
+
+```powershell
+curl.exe "$BaseUrl/api/episodes"
+curl.exe "$BaseUrl/api/episodes/platform13_ep1"
+curl.exe "$BaseUrl/api/episodes/winter_wonderland_ep1/scenes/CWW-S1-E1-S1"
+```
+
+The episode endpoint can also resolve a scene ID directly:
+
+```powershell
+curl.exe "$BaseUrl/episodes/P13-E1-S1"
+```
+
+## Metrics
+
+```powershell
+curl.exe "$BaseUrl/api/metrics"
+```
+
+## Adventure Centre
+
+Open the browser entry point:
+
+```text
+GET /checkout
+```
+
+Submit the same phone number used to start the adventure:
+
+```powershell
+curl.exe -i -X POST "$BaseUrl/checkout" `
+  --data-urlencode "phone_number=+447700900123"
+```
+
+The response redirects to a signed `/adventure-centre/{id}/{token}` page.
+
+## Admin Adventure APIs
+
+All `/api/admin/*` requests require:
+
+```text
+X-Admin-Key: YOUR_ADMIN_API_KEY
+```
+
+### List adventures
+
+```powershell
+curl.exe "$BaseUrl/api/admin/adventures" `
+  -H "X-Admin-Key: $AdminKey"
+```
+
+### Create a database record
+
+Use the normal start API when a message should be sent. Use this endpoint for
+controlled administrative restoration or testing.
+
+```powershell
+curl.exe -X POST "$BaseUrl/api/admin/adventures" `
+  -H "Content-Type: application/json" `
+  -H "X-Admin-Key: $AdminKey" `
+  --data-raw '{"phone_number":"+447700900123","player_name":"Alex","episode_id":"platform13_ep1","sms_consent":true,"status":"ACTIVE"}'
+```
+
+### Update database fields
+
+`PATCH /api/admin/adventures/{adventure_id}`
+
+```powershell
+curl.exe -X PATCH "$BaseUrl/api/admin/adventures/7" `
+  -H "Content-Type: application/json" `
+  -H "X-Admin-Key: $AdminKey" `
+  --data-raw '{"episode_id":"platform13_ep1","current_scene_id":"P13-E1-S2","status":"ACTIVE"}'
+```
+
+Common editable fields:
+
+- `phone_number`, `player_name`, `sms_consent`
+- `delivery_target`, `delivery_time`, `delivery_timezone`
+- `episode_id`, `episode_number`, `current_scene_id`, `current_question_id`
+- `status`, `purchased`, `mistakes`, `question_attempts`
+- `hints_used`, `questions_answered`
+- release timestamps and consent/opt-out timestamps
+
+Do not set `purchased=true` as the sole grant. Season access is sourced from
+`season_purchases` by `(phone_number, world, season)`.
+
+### Delete an adventure
+
+```powershell
+curl.exe -X DELETE "$BaseUrl/api/admin/adventures/7" `
+  -H "X-Admin-Key: $AdminKey"
+```
+
+This also removes linked question-usage and episode-completion records.
+
+### Send a specific story scene by SMS
+
+`POST /api/admin/messages/send`
+
+```powershell
+curl.exe -X POST "$BaseUrl/api/admin/messages/send" `
+  -H "Content-Type: application/json" `
+  -H "X-Admin-Key: $AdminKey" `
+  --data-raw '{"phone_number":"+447700900123","episode_id":"platform13_ep1","scene_id":"P13-E1-S1","player_name":"Alex"}'
+```
+
+Optional: `question_id`.
+
+The response includes the generated message and Twilio delivery SID/status.
+
+## Browser Admin View
+
+```text
+GET /admin/adventures
+```
+
+This page is currently a read-only operational table and is not itself
+protected by the admin API key. Protect it at the hosting/network layer if it
+is exposed publicly.
+
+## Stripe Webhooks
+
+Do not call production Stripe webhooks manually with arbitrary payloads.
+
+```text
+POST /stripe/webhook
+```
+
+Configure Stripe to send:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+
+The server verifies the Stripe signature, amount, package, currency, customer,
+world, and season before creating entitlements.
+
+Checkout redirects:
+
+- `GET /stripe/checkout/success`
+- `GET /stripe/checkout/cancel`
+
+## Twilio Status Webhook
+
+```text
+POST /twilio/status
+```
+
+Twilio calls this with message delivery updates. Signature validation requires
+`TWILIO_AUTH_TOKEN` and `TWILIO_STATUS_CALLBACK_URL`.
+
+## Grant Full Complimentary Access
+
+There is intentionally no public HTTP endpoint for writing season entitlements.
+Run a controlled, one-time database operation for a specific normalized phone:
+
+```sql
+INSERT INTO season_purchases (
+    phone_number, world, season, package, amount_pence, currency,
+    purchased_at, paid_at
+)
+VALUES
+    ('+447700900123', 'platform13', 1, 'standard', 0, 'gbp', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('+447700900123', 'christmas_winter_wonderland', 1, 'standard', 0, 'gbp', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('+447700900123', 'christmas_winter_wonderland', 2, 'standard', 0, 'gbp', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (phone_number, world, season) DO NOTHING;
+```
+
+Review access:
+
+```sql
+SELECT world, season, package, amount_pence, purchased_at
+FROM season_purchases
+WHERE phone_number = '+447700900123'
+ORDER BY world, season;
+```
+
+Use PostgreSQL for production, never a rendered production SQLite file.
+
+## Database Migrations
+
+```powershell
+flask --app wsgi:app db current
+flask --app wsgi:app db heads
+flask --app wsgi:app db upgrade
+```
+
+Render's fresh PostgreSQL schema should remain at migration head:
+
+```text
+004 (head)
+```
+
+Back up production before any manual data change. Prefer a one-off admin
+script or migration for repeated entitlement operations.

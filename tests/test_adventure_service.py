@@ -132,7 +132,17 @@ def test_invalid_answer_does_not_change_attempts(app):
 def test_scheduler_sends_question_only_without_story_or_hint(app, monkeypatch):
     from app.scheduler.jobs import send_reminders
 
+    class DaytimeDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 1, 10, 12, 0)
+            return value.replace(tzinfo=tz) if tz else value
+
     sent = []
+    monkeypatch.setattr(
+        "app.services.adventure_service.datetime", DaytimeDatetime
+    )
+    monkeypatch.setattr("app.scheduler.jobs.datetime", DaytimeDatetime)
     monkeypatch.setattr(
         "app.services.sms_service.SmsService.send_sms",
         lambda self, phone_number, body: sent.append(body),
@@ -152,6 +162,8 @@ def test_scheduler_sends_question_only_without_story_or_hint(app, monkeypatch):
 
         db.session.refresh(adventure)
         assert len(sent) == 1
+        assert "The train is still waiting" in sent[0]
+        assert "Come back and help us crack the case!" in sent[0]
         assert question["question"] in sent[0]
         assert "Hint:" not in sent[0]
         assert scene["message"] not in sent[0]
@@ -178,6 +190,74 @@ def test_scheduler_reschedules_reminder_when_sms_fails(app, monkeypatch):
         db.session.refresh(adventure)
         assert adventure.next_available_at is not None
         assert adventure.next_available_at > service._utc_now()
+
+
+def test_quiet_hours_defer_21_00_until_next_local_morning(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure(
+            "+15550000041",
+            delivery_timezone="Europe/London",
+        )
+
+        allowed_at = service.next_allowed_message_time(
+            adventure, datetime(2026, 1, 10, 21, 0)
+        )
+
+        assert allowed_at == datetime(2026, 1, 11, 8, 0)
+        assert service.is_within_quiet_hours(
+            adventure, datetime(2026, 1, 10, 21, 0)
+        )
+
+
+def test_quiet_hours_allow_daytime_messages(app):
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure(
+            "+15550000042",
+            delivery_timezone="Europe/London",
+        )
+        daytime = datetime(2026, 1, 10, 15, 0)
+
+        assert service.next_allowed_message_time(adventure, daytime) == daytime
+        assert not service.is_within_quiet_hours(adventure, daytime)
+
+
+def test_scheduler_defers_reminder_during_quiet_hours(
+    app, monkeypatch
+):
+    from app.scheduler.jobs import send_reminders
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 1, 10, 22, 0)
+            return value.replace(tzinfo=tz) if tz else value
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.adventure_service.datetime", FrozenDatetime
+    )
+    monkeypatch.setattr("app.scheduler.jobs.datetime", FrozenDatetime)
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure(
+            "+15550000043",
+            delivery_timezone="Europe/London",
+        )
+        adventure.next_available_at = datetime(2026, 1, 10, 22, 0)
+        db.session.commit()
+        sent.clear()
+
+        send_reminders(app)
+
+        db.session.refresh(adventure)
+        assert sent == []
+        assert adventure.next_available_at == datetime(2026, 1, 11, 8, 0)
 
 
 def complete_episode_one(service, adventure):
@@ -320,7 +400,17 @@ def test_paid_player_can_start_next_episode_immediately_with_next(app):
 def test_standard_scheduler_releases_due_episode(app, monkeypatch):
     from app.scheduler.jobs import release_due_episodes
 
+    class DaytimeDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 1, 10, 12, 0)
+            return value.replace(tzinfo=tz) if tz else value
+
     sent = []
+    monkeypatch.setattr(
+        "app.services.adventure_service.datetime", DaytimeDatetime
+    )
+    monkeypatch.setattr("app.scheduler.jobs.datetime", DaytimeDatetime)
     monkeypatch.setattr(
         "app.services.sms_service.SmsService.send_sms",
         lambda self, phone_number, body: sent.append(body),
@@ -350,3 +440,51 @@ def test_standard_scheduler_releases_due_episode(app, monkeypatch):
         assert adventure.episode_id == "platform13_ep2"
         assert adventure.status == AdventureStatus.ACTIVE
         assert sent
+
+
+def test_scheduler_defers_due_episode_during_quiet_hours(app, monkeypatch):
+    from app.scheduler.jobs import release_due_episodes
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 1, 10, 22, 0)
+            return value.replace(tzinfo=tz) if tz else value
+
+    sent = []
+    monkeypatch.setattr("app.scheduler.jobs.datetime", FrozenDatetime)
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure(
+            "+15550000044",
+            delivery_timezone="Europe/London",
+        )
+        db.session.add(
+            SeasonPurchase(
+                phone_number=adventure.phone_number,
+                world="platform13",
+                season=1,
+                package="standard",
+                amount_pence=299,
+                currency="gbp",
+            )
+        )
+        adventure.status = AdventureStatus.WAITING_EPISODE
+        adventure.sms_consent = True
+        adventure.next_episode_available_at = datetime(2026, 1, 10, 22, 0)
+        db.session.commit()
+        sent.clear()
+
+        release_due_episodes(app)
+
+        db.session.refresh(adventure)
+        assert sent == []
+        assert adventure.episode_id == "platform13_ep1"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert adventure.next_episode_available_at == datetime(
+            2026, 1, 11, 8, 0
+        )

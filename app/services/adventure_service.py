@@ -21,6 +21,8 @@ REMINDER_MINUTES = 10
 ALLOWED_DELIVERY_TIMES = {"17:00", "18:00", "19:13", "20:00"}
 DEFAULT_DELIVERY_TIME = "19:13"
 DEFAULT_DELIVERY_TIMEZONE = "Europe/London"
+QUIET_HOURS_START = "21:00"
+QUIET_HOURS_END = "08:00"
 class AdventureService:
     def __init__(self):
         self.story_service = StoryService()
@@ -238,6 +240,44 @@ class AdventureService:
         )
         return scheduled.astimezone(timezone.utc).replace(tzinfo=None)
 
+    def next_allowed_message_time(self, adventure, from_time=None):
+        local_timezone = ZoneInfo(
+            adventure.delivery_timezone or DEFAULT_DELIVERY_TIMEZONE
+        )
+        candidate = from_time or self._utc_now()
+        if candidate.tzinfo is None:
+            candidate = candidate.replace(tzinfo=timezone.utc)
+        local_candidate = candidate.astimezone(local_timezone)
+        quiet_start_hour, quiet_start_minute = map(
+            int, QUIET_HOURS_START.split(":")
+        )
+        quiet_end_hour, quiet_end_minute = map(
+            int, QUIET_HOURS_END.split(":")
+        )
+        local_minutes = local_candidate.hour * 60 + local_candidate.minute
+        start_minutes = quiet_start_hour * 60 + quiet_start_minute
+        end_minutes = quiet_end_hour * 60 + quiet_end_minute
+        in_quiet_hours = (
+            local_minutes >= start_minutes or local_minutes < end_minutes
+        )
+        if not in_quiet_hours:
+            return candidate.replace(tzinfo=None)
+        next_morning = local_candidate.replace(
+            hour=quiet_end_hour,
+            minute=quiet_end_minute,
+            second=0,
+            microsecond=0,
+        )
+        if local_minutes >= start_minutes:
+            next_morning += timedelta(days=1)
+        return next_morning.astimezone(timezone.utc).replace(tzinfo=None)
+
+    def is_within_quiet_hours(self, adventure, at_time=None):
+        candidate = at_time or self._utc_now()
+        allowed = self.next_allowed_message_time(adventure, candidate)
+        comparable = candidate.replace(tzinfo=None) if candidate.tzinfo else candidate
+        return allowed != comparable
+
     def select_scene_question(self, adventure, scene):
         if scene.get("reveal"):
             adventure.current_question_id = None
@@ -381,6 +421,16 @@ class AdventureService:
         )
 
     def resend_question_only(self, adventure):
+        allowed_at = self.next_allowed_message_time(adventure)
+        if allowed_at > self._utc_now():
+            adventure.next_available_at = allowed_at
+            db.session.commit()
+            current_app.logger.info(
+                "Reminder deferred for adventure %s until %s UTC during quiet hours",
+                adventure.id,
+                allowed_at.isoformat(),
+            )
+            return adventure
         question = self.load_current_question(adventure)
         if question:
             try:

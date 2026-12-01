@@ -33,6 +33,17 @@ def release_due_episodes(app):
         ).all()
         service = AdventureService()
         for adventure in due:
+            allowed_at = service.next_allowed_message_time(adventure, now)
+            if allowed_at > now:
+                adventure.next_episode_available_at = allowed_at
+                db.session.commit()
+                current_app.logger.info(
+                    "Episode release deferred for adventure %s until %s UTC "
+                    "during quiet hours",
+                    adventure.id,
+                    allowed_at.isoformat(),
+                )
+                continue
             purchase = service.get_season_purchase(
                 adventure.phone_number, adventure.episode_id
             )

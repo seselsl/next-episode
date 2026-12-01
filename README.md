@@ -555,6 +555,12 @@ For final delivery tracking, set `TWILIO_STATUS_CALLBACK_URL` to the public
 HTTPS URL of `/twilio/status` and keep `TWILIO_AUTH_TOKEN` configured. The app
 verifies Twilio callback signatures and records queued/delivered/failed states.
 
+Automated reminders and scheduled episode releases observe quiet hours from
+21:00 to 08:00 in each family's `delivery_timezone`. A due automated message is
+not sent during that interval; its database timestamp is moved to 08:00 local
+time. Replies sent immediately by a player remain user-initiated and are not
+deferred.
+
 Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
 `PUBLIC_BASE_URL` in the private `.env`. Purchases are initiated from the web
 Adventure Centre at `/checkout`; SMS replies direct families to the website
