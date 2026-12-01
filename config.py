@@ -25,6 +25,12 @@ class Config:
         os.getenv("DATABASE_URL") or "sqlite:///next_episode.db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    REMINDERS_ENABLED = os.getenv("REMINDERS_ENABLED", "false").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
     TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
     TWILIO_API_KEY = os.getenv("TWILIO_API_KEY")
     TWILIO_API_SECRET = os.getenv("TWILIO_API_SECRET")

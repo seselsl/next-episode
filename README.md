@@ -561,6 +561,10 @@ not sent during that interval; its database timestamp is moved to 08:00 local
 time. Replies sent immediately by a player remain user-initiated and are not
 deferred.
 
+Question reminders are disabled by default. Set `REMINDERS_ENABLED=true` in the
+environment to create 10-minute reminder deadlines and schedule reminder
+delivery. Daily episode releases remain active independently.
+
 Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
 `PUBLIC_BASE_URL` in the private `.env`. Purchases are initiated from the web
 Adventure Centre at `/checkout`; SMS replies direct families to the website

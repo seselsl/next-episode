@@ -416,11 +416,18 @@ class AdventureService:
         return "continued"
 
     def _schedule_reminder(self, adventure):
+        if not current_app.config.get("REMINDERS_ENABLED", False):
+            adventure.next_available_at = None
+            return
         adventure.next_available_at = self._utc_now() + timedelta(
             minutes=REMINDER_MINUTES
         )
 
     def resend_question_only(self, adventure):
+        if not current_app.config.get("REMINDERS_ENABLED", False):
+            adventure.next_available_at = None
+            db.session.commit()
+            return adventure
         allowed_at = self.next_allowed_message_time(adventure)
         if allowed_at > self._utc_now():
             adventure.next_available_at = allowed_at

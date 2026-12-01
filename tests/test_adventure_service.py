@@ -92,6 +92,7 @@ def test_free_episode_has_no_scene_paywall(app):
 
 
 def test_question_reminder_deadline_is_ten_minutes(app):
+    app.config["REMINDERS_ENABLED"] = True
     with app.app_context():
         adventure = AdventureService().create_adventure("+15550000007")
         assert adventure.next_available_at is not None
@@ -132,6 +133,7 @@ def test_invalid_answer_does_not_change_attempts(app):
 def test_scheduler_sends_question_only_without_story_or_hint(app, monkeypatch):
     from app.scheduler.jobs import send_reminders
 
+    app.config["REMINDERS_ENABLED"] = True
     class DaytimeDatetime(datetime):
         @classmethod
         def now(cls, tz=None):
@@ -173,6 +175,7 @@ def test_scheduler_sends_question_only_without_story_or_hint(app, monkeypatch):
 def test_scheduler_reschedules_reminder_when_sms_fails(app, monkeypatch):
     from app.scheduler.jobs import send_reminders
 
+    app.config["REMINDERS_ENABLED"] = True
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000009")
@@ -228,6 +231,7 @@ def test_scheduler_defers_reminder_during_quiet_hours(
 ):
     from app.scheduler.jobs import send_reminders
 
+    app.config["REMINDERS_ENABLED"] = True
     class FrozenDatetime(datetime):
         @classmethod
         def now(cls, tz=None):
@@ -258,6 +262,29 @@ def test_scheduler_defers_reminder_during_quiet_hours(
         db.session.refresh(adventure)
         assert sent == []
         assert adventure.next_available_at == datetime(2026, 1, 11, 8, 0)
+
+
+def test_reminders_are_disabled_by_default(app, monkeypatch):
+    from app.scheduler.jobs import send_reminders
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    with app.app_context():
+        adventure = AdventureService().create_adventure("+15550000045")
+        assert adventure.next_available_at is None
+        due_at = AdventureService._utc_now()
+        adventure.next_available_at = due_at
+        db.session.commit()
+        sent.clear()
+
+        send_reminders(app)
+
+        db.session.refresh(adventure)
+        assert sent == []
+        assert adventure.next_available_at == due_at
 
 
 def complete_episode_one(service, adventure):

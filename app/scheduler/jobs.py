@@ -13,6 +13,8 @@ scheduler = BackgroundScheduler(timezone="UTC")
 
 def send_reminders(app):
     with app.app_context():
+        if not app.config.get("REMINDERS_ENABLED", False):
+            return
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         due = Adventure.query.filter(
             Adventure.status == AdventureStatus.ACTIVE,
@@ -81,14 +83,18 @@ def release_due_episodes(app):
 def start_scheduler(app):
     if scheduler.running:
         return
-    scheduler.add_job(
-        send_reminders,
-        "interval",
-        minutes=1,
-        args=[app],
-        id="send_question_reminders",
-        replace_existing=True,
-    )
+    if app.config.get("REMINDERS_ENABLED", False):
+        scheduler.add_job(
+            send_reminders,
+            "interval",
+            minutes=1,
+            args=[app],
+            id="send_question_reminders",
+            replace_existing=True,
+        )
+    else:
+        if scheduler.get_job("send_question_reminders"):
+            scheduler.remove_job("send_question_reminders")
     scheduler.add_job(
         release_due_episodes,
         "interval",
