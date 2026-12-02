@@ -5,6 +5,7 @@ from app.services.adventure_service import AdventureService
 from app.services.phone_service import normalize_phone_number
 from app.services.question_service import QuestionService
 from app.services.sms_service import SmsService
+from app.services.story_message_lengths import episode_message_lengths
 from app.services.story_service import StoryService
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -109,6 +110,20 @@ def list_episodes():
         episodes=[
             _episode_payload(episode)
             for episode in StoryService().list_episodes()
+        ]
+    )
+
+
+@api_bp.get("/episodes/message-lengths")
+def get_story_message_lengths():
+    story_service = StoryService()
+    return jsonify(
+        episodes=[
+            episode_message_lengths(
+                episode,
+                story_service.question_service_for_episode(episode["episode_id"]),
+            )
+            for episode in story_service.list_episodes()
         ]
     )
 

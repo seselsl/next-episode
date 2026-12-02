@@ -142,17 +142,35 @@ class SmsService:
         return self.send_sms(phone_number, self.format_scene(scene, question))
 
     def send_transition(self, phone_number, on_success, next_scene, question=None):
-        message = f"{on_success}\n\n{self.format_scene(next_scene, question)}"
+        message = self.format_transition(on_success, next_scene, question)
         return self.send_sms(phone_number, message)
 
     def send_hint_retry(self, phone_number, question, hint, story_message=None):
-        prefix = f"{story_message}\n\n" if story_message else ""
-        message = f"{prefix}Hint: {hint}\n\n{self.format_question(question)}"
+        message = self.format_hint_retry(question, hint, story_message)
         return self.send_sms(phone_number, message)
 
     def send_question_only(self, phone_number, question):
-        message = f"{self.REMINDER_INTRO}\n\n{self.format_question(question)}"
+        message = self.format_question_reminder(question)
         return self.send_sms(phone_number, message)
+
+    @staticmethod
+    def format_transition(on_success, next_scene, question=None):
+        return f"{on_success}\n\n{SmsService.format_scene(next_scene, question)}"
+
+    @staticmethod
+    def format_hint_retry(question, hint, story_message=None):
+        prefix = f"{story_message}\n\n" if story_message else ""
+        return f"{prefix}Hint: {hint}\n\n{SmsService.format_question(question)}"
+
+    @staticmethod
+    def format_question_reminder(question):
+        return f"{SmsService.REMINDER_INTRO}\n\n{SmsService.format_question(question)}"
+
+    @staticmethod
+    def format_answer_reveal(question, on_success):
+        correct_key = question["correct"]
+        correct_text = question["options"][correct_key]
+        return f"Correct answer: {correct_key}) {correct_text}\n\n{on_success}"
 
     @staticmethod
     def format_question(question):

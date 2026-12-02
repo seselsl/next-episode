@@ -404,14 +404,9 @@ class AdventureService:
 
         adventure.questions_answered += 1
         db.session.commit()
-        correct_key = question["correct"]
-        correct_text = question["options"][correct_key]
         self.load_next_scene(
             adventure,
-            (
-                f"Correct answer: {correct_key}) {correct_text}\n\n"
-                f"{scene['on_success']}"
-            ),
+            self.sms_service.format_answer_reveal(question, scene["on_success"]),
         )
         return "continued"
 

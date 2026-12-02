@@ -349,6 +349,103 @@ def test_list_episodes_returns_every_scene_message_and_outcome(client):
     assert first_scene["wrong_message"] is None
 
 
+def test_story_message_lengths_reports_scene_and_delivery_variants(client):
+    from app.services.sms_service import SmsService
+    from app.services.story_service import StoryService
+
+    response = client.get("/api/episodes/message-lengths")
+
+    assert response.status_code == 200
+    episodes = response.get_json()["episodes"]
+    assert all(
+        message["characters"] == len(message["message"])
+        for episode in episodes
+        for scene in episode["scenes"]
+        for message in scene["messages"]
+    )
+    episode = next(e for e in episodes if e["episode_id"] == "platform13_ep1")
+    story = StoryService()
+    source = story.load_episode("platform13_ep1")
+    questions = story.question_service_for_episode("platform13_ep1")
+    first_question = questions.load_question(source["scenes"][0]["question_id"])
+    second_question = questions.load_question(source["scenes"][1]["question_id"])
+    opening = episode["scenes"][0]["messages"]
+    assert next(m for m in opening if m["kind"] == "scene")["message"] == (
+        SmsService.format_scene(source["scenes"][0], first_question)
+    )
+    assert not any(m["kind"] == "retry" for m in opening)
+
+    second = episode["scenes"][1]["messages"]
+    assert next(m for m in second if m["kind"] == "transition")["message"] == (
+        source["scenes"][0]["on_success"]
+        + "\n\n"
+        + SmsService.format_scene(source["scenes"][1], second_question)
+    )
+    assert next(m for m in second if m["kind"] == "retry")["message"] == (
+        source["scenes"][1]["on_failure"]
+        + "\n\nHint: "
+        + second_question["hint"]
+        + "\n\n"
+        + SmsService.format_question(second_question)
+    )
+    assert next(m for m in second if m["kind"] == "reminder")["message"] == (
+        SmsService.REMINDER_INTRO + "\n\n" + SmsService.format_question(second_question)
+    )
+    third = episode["scenes"][2]["messages"]
+    wrong = next(m for m in third if m["kind"] == "transition_after_second_wrong_answer")
+    assert wrong["previous_question_id"] == second_question["question_id"]
+    assert wrong["message"].startswith(
+        f"Correct answer: {second_question['correct']}) "
+        f"{second_question['options'][second_question['correct']]}\n\n"
+        f"{source['scenes'][1]['on_success']}\n\n"
+    )
+    reveal = episode["scenes"][-1]["messages"]
+    assert next(m for m in reveal if m["kind"] == "scene")["message"] == (
+        source["scenes"][-1]["message"]
+    )
+    assert any(m["kind"] == "transition" for m in reveal)
+
+
+def test_story_message_lengths_includes_randomized_questions():
+    from types import SimpleNamespace
+
+    from app.services.story_message_lengths import episode_message_lengths
+
+    questions = [
+        {
+            "question_id": question_id,
+            "type": "pattern",
+            "question": text,
+            "options": {"A": "yes", "B": "no"},
+            "correct": "A",
+            "hint": "Try again",
+        }
+        for question_id, text in [("one", "Short?"), ("two", "Longer?")]
+    ]
+    episode = {
+        "episode_id": "test_ep1",
+        "title": "Test",
+        "scenes": [{
+            "scene_id": "S1",
+            "message": "Scene",
+            "question_type": "pattern",
+            "difficulty": 1,
+            "on_success": "Success",
+            "on_failure": "Failure",
+        }],
+    }
+    result = episode_message_lengths(
+        episode, SimpleNamespace(list_questions=lambda: questions)
+    )
+    messages = result["scenes"][0]["messages"]
+    assert {m["question_id"] for m in messages if m["kind"] == "scene"} == {
+        "one", "two"
+    }
+    assert {m["question_id"] for m in messages if m["kind"] == "completion_after_second_wrong_answer"} == {
+        "one", "two"
+    }
+
+
 def test_get_episode_scene_returns_message_and_outcomes(client):
     response = client.get("/api/episodes/platform13_ep1/scenes/P13-E1-S2")
 

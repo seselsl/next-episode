@@ -521,6 +521,14 @@ The app will run at `http://127.0.0.1:5000`.
 
 - Quick start page: `GET /`
 - Health: `GET /health`
+- Story SMS character counts: `GET /api/episodes/message-lengths`. The response
+  lists each scene's standalone, transition, retry, reminder, and completion
+  message variants with their text, question IDs, and Unicode character counts.
+  Counts use the story templates (including `[YOUR NAME]`); personalization can
+  change them. They are character counts, not SMS segment or billing estimates.
+  Randomized question variants include all questions of the matching type;
+  actual selection depends on difficulty and previous usage. Paywall and other
+  non-scene messages are not included.
 - Admin: `GET /admin/adventures`
 - Admin CRUD: `GET/POST /api/admin/adventures`,
   `PATCH/DELETE /api/admin/adventures/{id}` using the `X-Admin-Key` header
