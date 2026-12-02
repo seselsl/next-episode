@@ -3,17 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Choose your package - Next Episode</title>
+  <title>Choose your episode pass - Next Episode</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-dark text-light">
-  <main class="container py-5" style="max-width: 760px">
+  <main class="container py-5" style="max-width: 960px">
     <div class="text-center mb-4">
       <p class="text-uppercase text-warning fw-semibold mb-2">Adventure Centre</p>
       <h1>Continue {{ story_title }} Season {{ season }}</h1>
       <p class="text-secondary">
-        Around 10 minutes of shared reading and puzzle-solving each evening,
-        building into a week-long family mystery.
+        Episode 1 is free. Choose a pass for the episodes ahead.
       </p>
     </div>
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -21,153 +20,43 @@
         <div class="alert alert-{{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
-    {% if purchase %}
+    {% if active_pass %}
     <div class="alert alert-success text-center py-4">
-      <h2 class="h4 mb-2">{{ purchase.package.title() }} access is active</h2>
-      <p class="mb-0">This season is already unlocked for your adventure.</p>
+      <h2 class="h4 mb-2">{{ pass_name }} access is active</h2>
+      <p class="mb-0">
+        {% if active_pass.remaining is none %}
+        All remaining episodes in this season are included.
+        {% else %}
+        {{ active_pass.remaining }} episode{% if active_pass.remaining != 1 %}s{% endif %} remaining.
+        {% endif %}
+        Reply NEXT for the next episode.
+      </p>
     </div>
     {% else %}
-    <div class="row g-3 {% if is_christmas %}justify-content-center{% endif %}">
-      {% if is_christmas %}
-      <div class="col-md-8">
-        <form method="post" action="{{ url_for('public.purchase_package', adventure_id=adventure.id, token=token, package='standard') }}">
-          <div class="card h-100 bg-light text-dark border-warning">
-            <div class="card-body p-4">
-              <span class="badge bg-warning text-dark mb-2">Whole Season</span>
-              <h2 class="h4">Christmas Mystery Pass</h2>
-              <p class="h2">&pound;{{ "%.2f"|format(christmas_price) }}</p>
-              <p class="fw-semibold">Unlock the full Christmas adventure.</p>
-              <ul>
-                <li>Episode 1 is free</li>
-                <li>Every remaining episode in the season</li>
-                <li>One festive mystery delivered by message</li>
-                <li>Reading and puzzle-solving for the whole family</li>
-              </ul>
-              <button class="btn btn-warning w-100" type="submit">Unlock the Full Adventure</button>
-            </div>
-          </div>
-        </form>
-      </div>
-      {% else %}
-      <div class="col-md-8">
-        <form method="post" action="{{ url_for('public.purchase_package', adventure_id=adventure.id, token=token, package='standard') }}">
+    <div class="row g-3">
+      {% for product, title, price, description in [
+        ("PASS_7_EPISODES", "7 Episode Pass", "2.99", "Unlock any 7 episodes."),
+        ("PASS_30_EPISODES", "30 Episode Pass", "8.99", "Unlock any 30 episodes."),
+        ("PASS_FULL_SEASON", "Full Season Pass", "20.99", "Unlock every remaining episode in this season.")
+      ] %}
+      <div class="col-md-4">
+        <form method="post" action="{{ url_for('public.purchase_package', adventure_id=adventure.id, token=token, package=product) }}">
           <div class="card h-100 bg-light text-dark">
-            <div class="card-body">
-              <h2 class="h4">Season Pass</h2>
-              <p class="h2">&pound;2.99</p>
-              <p class="fw-semibold">One complete season at your pace</p>
-              <ul>
-                <li>Full season</li>
-                <li>One episode each day at {{ adventure.delivery_time }}</li>
-                <li>Reply NEXT whenever you want the next episode immediately</li>
-                <li>Otherwise wait for the next scheduled daily episode</li>
+            <div class="card-body d-flex flex-column p-4">
+              <h2 class="h4">{{ title }}</h2>
+              <p class="h2">&pound;{{ price }}</p>
+              <p class="fw-semibold">{{ description }}</p>
+              <ul class="mb-4">
+                <li>One episode delivered each day at {{ adventure.delivery_time }}</li>
+                <li>Reply NEXT to continue immediately</li>
               </ul>
-              <button class="btn btn-dark w-100" type="submit">Unlock Season</button>
+              <button class="btn btn-dark w-100 mt-auto" type="submit">Choose {{ title }}</button>
             </div>
           </div>
         </form>
       </div>
-      {% endif %}
+      {% endfor %}
     </div>
-    {% endif %}
-    {% if show_store %}
-    <section class="mt-5">
-      <h2 class="h4 text-center mb-3">Adventure Store</h2>
-      <div class="mb-4">
-        <h3 class="h5">Available Seasons</h3>
-        <div class="row g-3">
-          {% for item in season_catalog %}
-          <div class="col-md-6">
-            <div class="card h-100 bg-transparent border-secondary text-light">
-              <div class="card-body">
-                <h4 class="h6">{{ item.title }} - Season {{ item.season }}</h4>
-                <p class="h6 text-warning">
-                  &pound;{{ "%.2f"|format(item.price) }}
-                </p>
-                {% if item.owned %}
-                <span class="badge bg-success">Owned</span>
-                {% elif item.current %}
-                <p class="small text-secondary mb-0">Choose a package above to unlock this season.</p>
-                {% else %}
-                <form method="post"
-                      action="{{ url_for('public.purchase_catalog_season', adventure_id=adventure.id, token=token, world=item.world, season=item.season) }}">
-                  <button class="btn btn-outline-warning btn-sm mt-2" type="submit">
-                    Buy Season
-                  </button>
-                </form>
-                {% endif %}
-              </div>
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-      <div class="row g-3">
-        <div class="col-md-4">
-          <div class="card h-100 bg-transparent border-secondary text-light">
-            <div class="card-body">
-              <h3 class="h5">Current Season</h3>
-              <p class="small text-secondary mb-2">Continue the adventure shown above.</p>
-              <strong>&pound;2.99 - &pound;4.99</strong>
-            </div>
-          </div>
-        </div>
-        {% for collection in collections %}
-        <div class="col-md-4">
-          <form method="post" action="{{ url_for('public.purchase_collection', adventure_id=adventure.id, token=token, world=collection.world) }}"
-                class="h-100">
-            <div class="card h-100 bg-transparent border-warning text-light">
-              <div class="card-body d-flex flex-column">
-                <h3 class="h5">{{ collection.title }}</h3>
-                <p class="small text-secondary mb-2">
-                  Seasons {{ collection.seasons|join(", ") }}.
-                </p>
-                <ul class="small text-secondary ps-3">
-                  {% for season_number in collection.seasons %}
-                  <li>
-                    Season {{ season_number }}
-                    {% if season_number not in collection.remaining %}- Owned{% endif %}
-                  </li>
-                  {% endfor %}
-                </ul>
-                <div class="mt-auto">
-                  {% if collection.remaining %}
-                  <strong class="d-block mb-2">
-                    &pound;{{ "%.2f"|format(collection.remaining_price) }}
-                  </strong>
-                  <button class="btn btn-warning w-100" type="submit">
-                    Buy {{ collection.remaining|length }} Remaining Season{% if collection.remaining|length != 1 %}s{% endif %}
-                  </button>
-                  {% else %}
-                  <span class="badge bg-success">Collection Owned</span>
-                  {% endif %}
-                </div>
-              </div>
-            </div>
-          </form>
-        </div>
-        {% endfor %}
-        <div class="col-md-4">
-          <div class="card h-100 bg-transparent border-secondary text-light">
-            <div class="card-body">
-              <span class="badge bg-secondary mb-2">Coming Soon</span>
-              <h3 class="h5">Platform 13 Saga</h3>
-              <p class="small text-secondary mb-2">Seasons 1-5 will form one &pound;7.99 collection.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="card h-100 bg-transparent border-secondary text-light">
-            <div class="card-body">
-              <span class="badge bg-secondary mb-2">Coming Soon</span>
-              <h3 class="h5">Seasonal Adventures</h3>
-              <p class="small text-secondary mb-2">Easter, Halloween and Birthday mysteries.</p>
-              <strong>&pound;4.99+</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
     {% endif %}
     <p class="small text-secondary text-center mt-4">
       Standard SMS rates may apply. Reply STOP to unsubscribe or HELP for support.

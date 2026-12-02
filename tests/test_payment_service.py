@@ -62,46 +62,38 @@ def test_checkout_uses_configured_price_and_public_urls(app, monkeypatch):
 
     assert session.url == "https://checkout.stripe.test/session"
     assert client_keys == ["sk_test_value"]
-    assert calls == [{
-        "params": {
-            "mode": "payment",
-            "line_items": [
-                {
-                    "price_data": {
-                        "currency": "gbp",
-                        "unit_amount": 299,
-                        "product_data": {
-                            "name": (
-                                "Platform 13 Season 1 - "
-                                "Season Pass"
-                            )
-                        },
+    assert len(calls) == 1
+    assert calls[0]["params"] == {
+        "mode": "payment",
+        "line_items": [
+            {
+                "price_data": {
+                    "currency": "gbp",
+                    "unit_amount": 299,
+                    "product_data": {
+                        "name": "Platform 13 Season 1 - 7 Episode Pass"
                     },
-                    "quantity": 1,
-                }
-            ],
-            "success_url": (
-                "https://www.mockmate.org.uk/stripe/checkout/success"
-                "?session_id={CHECKOUT_SESSION_ID}"
-            ),
-            "cancel_url": "https://www.mockmate.org.uk/stripe/checkout/cancel",
-            "client_reference_id": "12",
-            "metadata": {
-                "adventure_id": "12",
-                "phone_number": "+15550000000",
-                "world": "platform13",
-                "season": "1",
-                "package": "standard",
-                "amount_pence": "299",
-                "currency": "gbp",
-            },
+                },
+                "quantity": 1,
+            }
+        ],
+        "success_url": (
+            "https://www.mockmate.org.uk/stripe/checkout/success"
+            "?session_id={CHECKOUT_SESSION_ID}"
+        ),
+        "cancel_url": "https://www.mockmate.org.uk/stripe/checkout/cancel",
+        "client_reference_id": "12",
+        "metadata": {
+            "adventure_id": "12",
+            "phone_number": "+15550000000",
+            "world": "platform13",
+            "season": "1",
+            "product": "PASS_7_EPISODES",
+            "amount_pence": "299",
+            "currency": "gbp",
         },
-        "options": {
-            "idempotency_key": (
-                "platform13-season-1-standard-adventure-12"
-            )
-        },
-    }]
+    }
+    assert calls[0]["options"]["idempotency_key"].startswith("pass-")
 
 
 def test_priority_checkout_is_rejected(app, monkeypatch):
@@ -131,7 +123,7 @@ def test_priority_checkout_is_rejected(app, monkeypatch):
             STRIPE_SECRET_KEY="sk_test_value",
             PUBLIC_BASE_URL="https://mockmate.org.uk",
         )
-        with pytest.raises(ValueError, match="package must be 'standard'"):
+        with pytest.raises(ValueError, match="valid episode pass"):
             PaymentService().create_checkout_session(
                 SimpleNamespace(
                     id=12,
@@ -144,7 +136,7 @@ def test_priority_checkout_is_rejected(app, monkeypatch):
     assert calls == []
 
 
-def test_christmas_checkout_uses_499_pence_for_whole_season(app, monkeypatch):
+def test_christmas_full_season_checkout_uses_new_price(app, monkeypatch):
     calls = []
 
     class Sessions:
@@ -176,14 +168,16 @@ def test_christmas_checkout_uses_499_pence_for_whole_season(app, monkeypatch):
                 id=13,
                 phone_number="+15550000013",
                 episode_id="winter_wonderland_ep1",
-            )
+            ),
+            "PASS_FULL_SEASON",
         )
 
-    assert calls[0]["line_items"][0]["price_data"]["unit_amount"] == 499
+    assert calls[0]["line_items"][0]["price_data"]["unit_amount"] == 2099
     assert calls[0]["line_items"][0]["price_data"]["product_data"]["name"] == (
-        "Christmas Winter Wonderland Season 1 - Whole-Season Pass"
+        "Christmas Winter Wonderland Season 1 - Full Season Pass"
     )
-    assert calls[0]["metadata"]["amount_pence"] == "499"
+    assert calls[0]["metadata"]["amount_pence"] == "2099"
+    assert calls[0]["metadata"]["product"] == "PASS_FULL_SEASON"
 
 
 def test_christmas_collection_checkout_prices_every_remaining_season(
@@ -328,9 +322,11 @@ def test_pending_checkout_reuses_link_and_blocks_other_package(app, monkeypatch)
         db.session.add(adventure)
         db.session.commit()
 
-        first = PaymentService().create_checkout_session(adventure, "standard")
+        first = PaymentService().create_checkout_session(
+            adventure, "PASS_7_EPISODES"
+        )
         repeated = PaymentService().create_checkout_session(
-            adventure, "standard"
+            adventure, "PASS_7_EPISODES"
         )
 
         assert repeated.url == first.url

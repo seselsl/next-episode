@@ -56,7 +56,7 @@ Success returns `201` and an adventure containing its numeric `id`.
 ## Reply to an Answer
 
 `POST /twilio/reply`  
-Alias: `POST /sms`
+Aliases: `POST /sms`, `POST /twilio/inbound`
 
 ```powershell
 curl.exe -X POST "$BaseUrl/twilio/reply" `
@@ -75,6 +75,15 @@ Typical bodies:
 
 Without `MessageSid` the response is JSON. With a Twilio message SID it is
 TwiML suitable for a Twilio webhook.
+
+Inbound webhook requests and Twilio-accepted outbound sends are recorded in
+`sms_message_logs` with direction, phone number, SID when available, status,
+message length, and timestamps, but not message text. Retries are separate
+inbound records. A `twiml_response` record denotes a generated error response,
+not confirmed delivery; test-mode and rejected API sends are not recorded.
+Twilio status callbacks update outbound status when configured. Database access
+should be restricted because phone numbers are personal data. See the README
+for an example history query and migration instructions.
 
 WhatsApp requests may also include:
 
@@ -242,29 +251,30 @@ POST /twilio/status
 Twilio calls this with message delivery updates. Signature validation requires
 `TWILIO_AUTH_TOKEN` and `TWILIO_STATUS_CALLBACK_URL`.
 
-## Grant Full Complimentary Access
+## Grant a Complimentary Full Season Pass
 
-There is intentionally no public HTTP endpoint for writing season entitlements.
-Run a controlled, one-time database operation for a specific normalized phone:
+There is intentionally no public HTTP endpoint for writing episode passes.
+Run a controlled database operation for one phone, story world, and season.
+Confirm that the customer does not already have an active pass for that world.
 
 ```sql
-INSERT INTO season_purchases (
-    phone_number, world, season, package, amount_pence, currency,
-    purchased_at, paid_at
+INSERT INTO episode_passes (
+    phone_number, world, season, product, remaining, amount_pence,
+    stripe_session_id, paid_at, replaced_at
 )
-VALUES
-    ('+447700900123', 'platform13', 1, 'standard', 0, 'gbp', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('+447700900123', 'christmas_winter_wonderland', 1, 'standard', 0, 'gbp', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('+447700900123', 'christmas_winter_wonderland', 2, 'standard', 0, 'gbp', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT (phone_number, world, season) DO NOTHING;
+VALUES (
+    '+447700900123', 'platform13', 1, 'PASS_FULL_SEASON', NULL, 0,
+    'manual:grant:+447700900123:platform13:1', CURRENT_TIMESTAMP, NULL
+);
 ```
 
 Review access:
 
 ```sql
-SELECT world, season, package, amount_pence, purchased_at
-FROM season_purchases
+SELECT world, season, product, remaining, amount_pence, paid_at
+FROM episode_passes
 WHERE phone_number = '+447700900123'
+  AND replaced_at IS NULL
 ORDER BY world, season;
 ```
 

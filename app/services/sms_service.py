@@ -115,13 +115,13 @@ class SmsService:
             getattr(message, "error_code", None),
             getattr(message, "error_message", None),
         )
-        self._record_delivery(message, to_number)
+        self._record_delivery(message, to_number, len(body))
         return message
 
     @staticmethod
-    def _record_delivery(message, to_number):
+    def _record_delivery(message, to_number, body_length):
         from app.extensions import db
-        from app.models.adventure import SmsDelivery
+        from app.models.adventure import SmsDelivery, SmsMessageLog
 
         delivery = SmsDelivery(
             twilio_sid=message.sid,
@@ -131,6 +131,15 @@ class SmsService:
             error_message=getattr(message, "error_message", None),
         )
         db.session.add(delivery)
+        db.session.add(
+            SmsMessageLog(
+                direction="outbound",
+                phone_number=to_number,
+                twilio_sid=message.sid,
+                status=message.status,
+                body_length=body_length,
+            )
+        )
         db.session.flush()
 
     @staticmethod

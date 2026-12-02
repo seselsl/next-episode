@@ -7,10 +7,10 @@ from app.models.adventure import (
     Adventure,
     AdventureStatus,
     QuestionUsage,
-    SeasonPurchase,
     EpisodeCompletion,
 )
 from app.services.adventure_service import AdventureService, REMINDER_MINUTES
+from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
 
 
 def choose_wrong(question):
@@ -298,16 +298,16 @@ def complete_episode_one(service, adventure):
     return adventure
 
 
-def test_free_player_reaches_paywall_after_episode_one(app):
+def test_free_player_waits_for_next_delivery_after_episode_one(app):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000030")
 
         complete_episode_one(service, adventure)
 
-        assert adventure.status == AdventureStatus.PAYWALL
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
         assert adventure.episode_id == "platform13_ep1"
-        assert adventure.next_episode_available_at is None
+        assert adventure.next_episode_available_at is not None
         assert EpisodeCompletion.query.filter_by(
             adventure_id=adventure.id,
             episode_id="platform13_ep1",
@@ -318,15 +318,8 @@ def test_standard_player_waits_one_day_after_episode_completion(app):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000031")
-        db.session.add(
-            SeasonPurchase(
-                phone_number=adventure.phone_number,
-                world="platform13",
-                season=1,
-                package="standard",
-                amount_pence=299,
-                currency="gbp",
-            )
+        create_pass(
+            adventure.phone_number, "platform13", 1, PASS_7_EPISODES, "cs_schedule"
         )
         db.session.commit()
 
@@ -385,15 +378,8 @@ def test_purchase_uses_next_day_scheduled_release(app):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000034")
-        db.session.add(
-            SeasonPurchase(
-                phone_number=adventure.phone_number,
-                world="platform13",
-                season=1,
-                package="standard",
-                amount_pence=299,
-                currency="gbp",
-            )
+        purchase = create_pass(
+            adventure.phone_number, "platform13", 1, PASS_7_EPISODES, "cs_next"
         )
         db.session.commit()
 
@@ -406,15 +392,12 @@ def test_paid_player_can_start_next_episode_immediately_with_next(app):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000032")
-        db.session.add(
-            SeasonPurchase(
-                phone_number=adventure.phone_number,
-                world="platform13",
-                season=1,
-                package="standard",
-                amount_pence=299,
-                currency="gbp",
-            )
+        purchase = create_pass(
+            adventure.phone_number,
+            "platform13",
+            1,
+            PASS_7_EPISODES,
+            "cs_next_now",
         )
         db.session.commit()
         complete_episode_one(service, adventure)
@@ -422,6 +405,8 @@ def test_paid_player_can_start_next_episode_immediately_with_next(app):
         assert service.request_next_episode(adventure) == "started"
         assert adventure.episode_id == "platform13_ep2"
         assert adventure.status == AdventureStatus.ACTIVE
+        db.session.refresh(purchase)
+        assert purchase.remaining == 6
 
 
 def test_standard_scheduler_releases_due_episode(app, monkeypatch):
@@ -445,15 +430,8 @@ def test_standard_scheduler_releases_due_episode(app, monkeypatch):
     with app.app_context():
         service = AdventureService()
         adventure = service.create_adventure("+15550000033")
-        db.session.add(
-            SeasonPurchase(
-                phone_number=adventure.phone_number,
-                world="platform13",
-                season=1,
-                package="standard",
-                amount_pence=299,
-                currency="gbp",
-            )
+        purchase = create_pass(
+            adventure.phone_number, "platform13", 1, PASS_7_EPISODES, "cs_daily"
         )
         adventure.status = AdventureStatus.WAITING_EPISODE
         adventure.sms_consent = True
@@ -467,6 +445,38 @@ def test_standard_scheduler_releases_due_episode(app, monkeypatch):
         assert adventure.episode_id == "platform13_ep2"
         assert adventure.status == AdventureStatus.ACTIVE
         assert sent
+        db.session.refresh(purchase)
+        assert purchase.remaining == 6
+
+
+def test_scheduler_sends_renewal_offer_when_pass_is_empty(app, monkeypatch):
+    from app.scheduler.jobs import release_due_episodes
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    with app.app_context():
+        service = AdventureService()
+        adventure = service.create_adventure("+15550000045")
+        purchase = create_pass(
+            adventure.phone_number, "platform13", 1, PASS_7_EPISODES, "cs_empty"
+        )
+        purchase.remaining = 0
+        adventure.status = AdventureStatus.WAITING_EPISODE
+        adventure.sms_consent = True
+        adventure.next_episode_available_at = service._utc_now()
+        db.session.commit()
+        sent.clear()
+
+        release_due_episodes(app)
+
+        db.session.refresh(adventure)
+        assert adventure.status == AdventureStatus.PAYWALL
+        assert adventure.episode_id == "platform13_ep1"
+        assert len(sent) == 1
+        assert "30 Episode Pass" in sent[0]
 
 
 def test_scheduler_defers_due_episode_during_quiet_hours(app, monkeypatch):
@@ -490,15 +500,8 @@ def test_scheduler_defers_due_episode_during_quiet_hours(app, monkeypatch):
             "+15550000044",
             delivery_timezone="Europe/London",
         )
-        db.session.add(
-            SeasonPurchase(
-                phone_number=adventure.phone_number,
-                world="platform13",
-                season=1,
-                package="standard",
-                amount_pence=299,
-                currency="gbp",
-            )
+        create_pass(
+            adventure.phone_number, "platform13", 1, PASS_7_EPISODES, "cs_quiet"
         )
         adventure.status = AdventureStatus.WAITING_EPISODE
         adventure.sms_consent = True

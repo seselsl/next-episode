@@ -5,13 +5,8 @@ from twilio.base.exceptions import TwilioRestException
 
 from app.services.adventure_service import AdventureService
 from app.services.payment_service import (
-    CHRISTMAS_SEASON_PRICE,
-    CHRISTMAS_WORLD,
-    COLLECTION_PRICES,
     PaymentService,
-    available_collection,
-    collection_price,
-    package_price,
+    PASS_NAMES,
 )
 from app.services.phone_service import normalize_phone_number
 from app.services.sms_service import SmsConfigurationError
@@ -35,83 +30,33 @@ def privacy():
 
 
 def _render_checkout(adventure, token):
-    from app.models.adventure import SeasonPurchase
+    from app.models.adventure import EpisodePass
 
     episode = AdventureService().story_service.load_episode(
         adventure.episode_id
     )
-    purchase = SeasonPurchase.query.filter_by(
+    active_pass = EpisodePass.query.filter_by(
         phone_number=adventure.phone_number,
         world=episode.get("world"),
-        season=episode.get("season"),
-    ).first()
-    store = []
-    owned_purchases = {
-        (item.world, item.season)
-        for item in SeasonPurchase.query.filter_by(
-            phone_number=adventure.phone_number
-        ).all()
-    }
-    for world, full_price in COLLECTION_PRICES.items():
-        try:
-            seasons = available_collection(world)
-        except ValueError:
-            continue
-        remaining = [
-            season
-            for season in seasons
-            if (world, season) not in owned_purchases
-        ]
-        if len(seasons) < 2:
-            continue
-        store.append({
-            "world": world,
-            "title": (
-                "Christmas Mystery" if world == CHRISTMAS_WORLD
-                else "Platform 13 Collection"
-            ),
-            "seasons": seasons,
-            "remaining": remaining,
-            "full_price": full_price / 100,
-            "remaining_price": (
-                collection_price(world, remaining) / 100
-                if remaining
-                else 0
-            ),
-        })
-    seasons = []
-    for item in AdventureService().story_service.list_episodes():
-        key = (item.get("world"), int(item.get("season", 1)))
-        if any(
-            (entry["world"], entry["season"]) == key for entry in seasons
-        ):
-            continue
-        seasons.append({
-            "world": key[0],
-            "season": key[1],
-            "title": item.get("story_title", "Platform 13"),
-            "owned": key in owned_purchases,
-            "price": package_price(key[0], "standard") / 100,
-            "current": (
-                key
-                == (
-                    episode.get("world"),
-                    int(episode.get("season", 1)),
-                )
-            ),
-        })
+        replaced_at=None,
+    ).order_by(EpisodePass.id.desc()).first()
+    has_access = bool(
+        active_pass
+        and (
+            active_pass.remaining is not None
+            and active_pass.remaining > 0
+            or active_pass.product == "PASS_FULL_SEASON"
+            and active_pass.season == int(episode.get("season", 1))
+        )
+    )
     return render_template(
         "public/purchase.html",
         adventure=adventure,
         token=token,
         season=episode.get("season", 1),
         story_title=episode.get("story_title", "Platform 13"),
-        is_christmas=episode.get("world") == CHRISTMAS_WORLD,
-        christmas_price=CHRISTMAS_SEASON_PRICE / 100,
-        show_store=True,
-        purchase=purchase,
-        collections=store,
-        season_catalog=seasons,
+        active_pass=active_pass if has_access else None,
+        pass_name=PASS_NAMES.get(active_pass.product) if has_access else None,
     )
 
 
@@ -261,7 +206,7 @@ def purchase_catalog_season(adventure_id, token, world, season):
     try:
         checkout = PaymentService().create_checkout_session(
             adventure,
-            "standard",
+            "PASS_FULL_SEASON",
             world=world,
             season=season,
         )

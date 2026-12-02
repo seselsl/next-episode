@@ -55,6 +55,41 @@ def test_admin_can_send_story_episode_scene_message(client, app, monkeypatch):
     assert sent[0][1] == response.get_json()["message"]
 
 
+def test_admin_send_persists_outbound_metadata(client, app, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.models.adventure import SmsMessageLog
+
+    headers = admin_headers(app)
+    app.config.update(
+        TWILIO_SMS_TEST_MODE=False,
+        TWILIO_ACCOUNT_SID="AC123",
+        TWILIO_AUTH_TOKEN="token",
+        TWILIO_FROM_NUMBER="+15550000000",
+    )
+    messages = SimpleNamespace(
+        create=lambda **kwargs: SimpleNamespace(sid="SM_ADMIN_REAL", status="queued")
+    )
+    monkeypatch.setattr(
+        "app.services.sms_service.twilio_client",
+        lambda: SimpleNamespace(messages=messages),
+    )
+    response = client.post(
+        "/api/admin/messages/send",
+        headers=headers,
+        json={
+            "phone_number": "+447700900123",
+            "episode_id": "winter_wonderland_ep1",
+            "scene_id": "CWW-S1-E1-S1",
+        },
+    )
+    assert response.status_code == 201
+    with app.app_context():
+        log = SmsMessageLog.query.filter_by(twilio_sid="SM_ADMIN_REAL").one()
+        assert log.body_length == len(response.get_json()["message"])
+        assert log.direction == "outbound"
+
+
 def test_admin_send_message_rejects_missing_adventure_content(client, app):
     headers = admin_headers(app)
 

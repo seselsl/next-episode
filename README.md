@@ -61,19 +61,19 @@ in [Traveller Packages Specification](docs/traveller-packages-spec.md).
 - Solve your first mystery
 - No payment required
 
-#### Season Pass - £2.99 per season
+#### Episode Passes
 
-- Best for building a daily 10-minute routine
-- One episode each day at your chosen time
-- Full season included
-- Reading and puzzle challenges
-
-- Reply `NEXT` after an episode to continue immediately
-- Otherwise, receive the next episode on the daily schedule
+- Episode 1 is free.
+- 7 Episode Pass: £2.99 for 7 delivered episodes.
+- 30 Episode Pass: £8.99 for 30 delivered episodes.
+- Full Season Pass: £20.99 for every remaining episode in the current season.
+- Pass episodes arrive daily at the chosen time; reply `NEXT` to receive the
+  next episode immediately.
+- Episode 1 and Full Season Pass deliveries do not consume episode quota.
 
 Families can choose Parent's Phone or Child's Phone and a daily delivery time
 of 5:00 PM, 6:00 PM, 7:13 PM, or 8:00 PM. The browser detects the family's
-timezone automatically, and the Season Pass uses that local time each day.
+timezone automatically, and scheduled pass deliveries use that local time.
 
 ### Frequently Asked Questions
 
@@ -118,13 +118,14 @@ complete purchases.
 ## How long does a season take?
 
 A typical season creates about 10 minutes of shared reading and puzzle-solving
-each evening across a week-long adventure. Season Pass holders receive one
-episode per day and can reply `NEXT` to continue immediately.
+each evening across a week-long adventure. Pass holders receive one episode
+per day and can reply `NEXT` to continue immediately.
 
 ## How do the packages differ?
 
-The Season Pass costs £2.99 and includes the full season. It delivers one
-episode daily, while `NEXT` lets families continue immediately.
+Episode 1 is free. The 7 Episode Pass costs £2.99, the 30 Episode Pass costs
+£8.99, and the Full Season Pass costs £20.99. Paid episodes arrive daily, or
+families can reply `NEXT` to continue immediately.
 
 ## Why are episodes released daily?
 
@@ -271,10 +272,15 @@ options and hint. Platform 13 Season 1 contains Episodes 1-5, with six scenes
 per episode: story choice, pattern puzzle, advanced maths, logic, vocabulary,
 and story reveal.
 
-Episode 1 is free. Completing it pauses the adventure at a package paywall.
-`BUY` or `NEXT` directs unpaid families to the website Adventure Centre. A
-verified £2.99 payment creates the season entitlement. After payment, `NEXT`
-starts the next episode immediately; without a reply, daily delivery continues.
+Episode 1 is free. Completing it schedules the next episode for the next daily
+delivery time.
+The next daily delivery sends a renewal offer when no pass access remains;
+`BUY` or `NEXT` opens the Adventure Centre earlier. A verified payment grants
+7 episodes for £2.99, 30 episodes for £8.99, or unlimited episodes in the
+current season for £20.99. `NEXT` delivers the next available episode
+immediately; otherwise, the scheduler delivers one episode per day. Finite
+passes decrement when an episode is delivered; a Full Season Pass does not
+decrement.
 
 Scenes progress in the order they appear in the `scenes` array. Puzzle scenes
 declare a `question_type` and `difficulty`; the engine randomizes a question
@@ -574,6 +580,29 @@ For final delivery tracking, set `TWILIO_STATUS_CALLBACK_URL` to the public
 HTTPS URL of `/twilio/status` and keep `TWILIO_AUTH_TOKEN` configured. The app
 verifies Twilio callback signatures and records queued/delivered/failed states.
 
+The `sms_message_logs` database table records inbound webhook requests and
+outbound Twilio-accepted sends: direction, phone number, Twilio SID (when
+available), status, message length, and timestamps. It does not store message
+text. Phone numbers are personal data; restrict database access. Each inbound
+request is recorded, including Twilio retries. For error replies returned as
+TwiML, `twiml_response` means the response was generated, not that delivery
+was confirmed. Simulated test-mode sends and rejected Twilio API sends are not
+recorded as outbound messages. History starts when this feature is deployed;
+older deliveries are not backfilled. Outbound history is committed with the
+associated application transaction: if that transaction fails after Twilio
+accepts a send, the database record may be missing. Check Twilio for definitive
+provider history.
+
+Run `flask --app wsgi:app db upgrade` before deploying against PostgreSQL.
+To inspect history with a database client, run:
+
+```sql
+SELECT created_at, direction, phone_number, twilio_sid, status, body_length
+FROM sms_message_logs
+ORDER BY created_at DESC
+LIMIT 100;
+```
+
 Automated reminders and scheduled episode releases observe quiet hours from
 21:00 to 08:00 in each family's `delivery_timezone`. A due automated message is
 not sent during that interval; its database timestamp is moved to 08:00 local
@@ -587,14 +616,12 @@ delivery. Daily episode releases remain active independently.
 Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
 `PUBLIC_BASE_URL` in the private `.env`. Purchases are initiated from the web
 Adventure Centre at `/checkout`; SMS replies direct families to the website
-without sending payment links. Server-owned prices are £2.99 per standard
-season and £4.99 for a Christmas season. Configure the
+without sending payment links. Server-owned prices are £2.99 for a 7 Episode
+Pass, £8.99 for a 30 Episode Pass, and £20.99 for a Full Season Pass. Configure the
 Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
-The Adventure Centre groups available seasons by story and excludes seasons
-already owned by the customer. Multi-season collection checkout uses one Stripe
-session with one line item per remaining season; the webhook grants each season
-as a separate idempotent entitlement.
+The webhook grants each pass idempotently and validates its server-owned
+product and amount before updating the episode quota.
 
 Production persistence should use a PostgreSQL `DATABASE_URL`; the included
 `psycopg` driver supports Render PostgreSQL and avoids ephemeral SQLite data

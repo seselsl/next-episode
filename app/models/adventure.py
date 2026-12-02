@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+from sqlalchemy import text
+
 from app.extensions import db
 
 
@@ -124,6 +126,26 @@ class SmsDelivery(db.Model):
     )
 
 
+class SmsMessageLog(db.Model):
+    __tablename__ = "sms_message_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    direction = db.Column(db.String(8), nullable=False)
+    phone_number = db.Column(db.String(32), nullable=True, index=True)
+    twilio_sid = db.Column(db.String(64), nullable=True, index=True)
+    status = db.Column(db.String(32), nullable=False)
+    body_length = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+
 class SeasonPurchase(db.Model):
     __tablename__ = "season_purchases"
     __table_args__ = (
@@ -143,6 +165,49 @@ class SeasonPurchase(db.Model):
     stripe_payment_id = db.Column(db.String(128), nullable=True, unique=True)
     purchased_at = db.Column(db.DateTime, nullable=True)
     paid_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class EpisodePass(db.Model):
+    __tablename__ = "episode_passes"
+    __table_args__ = (
+        db.Index(
+            "uq_active_episode_pass",
+            "phone_number",
+            "world",
+            unique=True,
+            sqlite_where=text("replaced_at IS NULL"),
+            postgresql_where=text("replaced_at IS NULL"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    phone_number = db.Column(db.String(32), nullable=False, index=True)
+    world = db.Column(db.String(64), nullable=False)
+    season = db.Column(db.Integer, nullable=True)
+    product = db.Column(db.String(32), nullable=False)
+    remaining = db.Column(db.Integer, nullable=True)
+    amount_pence = db.Column(db.Integer, nullable=False)
+    stripe_session_id = db.Column(db.String(128), nullable=False, unique=True)
+    stripe_payment_id = db.Column(db.String(128), nullable=True, unique=True)
+    paid_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+    replaced_at = db.Column(db.DateTime, nullable=True)
+
+
+class EpisodeUnlock(db.Model):
+    __tablename__ = "episode_unlocks"
+    __table_args__ = (
+        db.UniqueConstraint("phone_number", "episode_id", name="uq_phone_episode_unlock"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    phone_number = db.Column(db.String(32), nullable=False, index=True)
+    episode_id = db.Column(db.String(64), nullable=False)
+    episode_pass_id = db.Column(db.Integer, db.ForeignKey("episode_passes.id"), nullable=False)
+    unlocked_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )
 

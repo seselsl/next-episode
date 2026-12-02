@@ -70,8 +70,9 @@ Before migrating customer data:
    - start adventure
    - answer and reminder scheduling
    - STOP/HELP
-   - Standard daily release
-   - Priority immediate release
+   - Quota-based daily episode release and renewal offer
+   - `NEXT` immediate episode delivery and quota decrement
+   - Full Season Pass unlimited access
    - Stripe webhook idempotency
    - admin update/delete
 5. Confirm row counts and key indexes.
@@ -184,7 +185,7 @@ to object storage. Do not store backups in the Git repository.
 - A redeploy leaves all player progress unchanged.
 - Backups are automatic and a restore has been demonstrated.
 - Migrations run before the app serves traffic.
-- Standard and Priority release state remains correct across restart.
+- Finite episode-pass quota and scheduled-release state remain correct across restart.
 - Duplicate Stripe webhooks remain idempotent after restart.
 - STOP/opt-out state survives redeployment.
 - Rollback does not require data deletion.

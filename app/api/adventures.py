@@ -203,6 +203,8 @@ def get_metrics():
     from app.models.adventure import (
         AdventureStatus,
         EpisodeCompletion,
+        EpisodePass,
+        EpisodeUnlock,
         QuestionUsage,
         SeasonPurchase,
     )
@@ -232,14 +234,41 @@ def get_metrics():
         .scalar()
         or 0
     )
-    purchases = db.session.query(func.count(SeasonPurchase.id)).scalar() or 0
-    package_purchases = dict(
+    legacy_purchases = db.session.query(func.count(SeasonPurchase.id)).scalar() or 0
+    pass_purchases_total = db.session.query(func.count(EpisodePass.id)).scalar() or 0
+    legacy_package_purchases = dict(
         db.session.query(
             SeasonPurchase.package, func.count(SeasonPurchase.id)
         )
         .group_by(SeasonPurchase.package)
         .all()
     )
+    pass_package_purchases = dict(
+        db.session.query(
+            EpisodePass.product, func.count(EpisodePass.id)
+        )
+        .group_by(EpisodePass.product)
+        .all()
+    )
+    pass_episode_completions = {
+        product: (
+            db.session.query(func.count(EpisodeCompletion.id))
+            .join(
+                EpisodeUnlock,
+                (EpisodeUnlock.phone_number == EpisodeCompletion.phone_number)
+                & (EpisodeUnlock.episode_id == EpisodeCompletion.episode_id),
+            )
+            .join(EpisodePass, EpisodePass.id == EpisodeUnlock.episode_pass_id)
+            .filter(EpisodePass.product == product)
+            .scalar()
+            or 0
+        )
+        for product in (
+            "PASS_7_EPISODES",
+            "PASS_30_EPISODES",
+            "PASS_FULL_SEASON",
+        )
+    }
     paywall_reached = (
         db.session.query(func.count(Adventure.id))
         .filter(Adventure.episode_id == "platform13_ep1")
@@ -263,13 +292,16 @@ def get_metrics():
         hint_usage_rate=rate(hints_used, questions_sent),
         seasons_completed=season_completed,
         season_completion_rate=rate(season_completed, started),
-        purchases=purchases,
-        purchase_conversion_rate=rate(purchases, paywall_reached),
+        purchases=legacy_purchases + pass_purchases_total,
+        purchase_conversion_rate=rate(
+            legacy_purchases + pass_purchases_total, paywall_reached
+        ),
         package_purchases={
-            "standard": package_purchases.get("standard", 0)
+            "standard": legacy_package_purchases.get("standard", 0),
+            **pass_package_purchases,
         },
         package_episode_completions={
-            package: (
+            "standard": (
                 db.session.query(func.count(EpisodeCompletion.id))
                 .join(
                     SeasonPurchase,
@@ -277,14 +309,14 @@ def get_metrics():
                     == EpisodeCompletion.phone_number,
                 )
                 .filter(
-                    SeasonPurchase.package == package,
+                    SeasonPurchase.package == "standard",
                     SeasonPurchase.world == EpisodeCompletion.world,
                     SeasonPurchase.season == EpisodeCompletion.season,
                 )
                 .scalar()
                 or 0
-            )
-            for package in ("standard",)
+            ),
+            **pass_episode_completions,
         },
     )
 

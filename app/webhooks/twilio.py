@@ -1,9 +1,15 @@
 from flask import Blueprint, Response, current_app, jsonify, request
+from sqlalchemy.exc import SQLAlchemyError
 from twilio.request_validator import RequestValidator
 from twilio.twiml.messaging_response import MessagingResponse
 
 from app.extensions import db
-from app.models.adventure import Adventure, AdventureStatus, SmsDelivery
+from app.models.adventure import (
+    Adventure,
+    AdventureStatus,
+    SmsDelivery,
+    SmsMessageLog,
+)
 from app.services.adventure_service import AdventureService
 from app.services.phone_service import incoming_phone_number, normalize_phone_number
 from app.services.sms_service import SmsService
@@ -16,6 +22,15 @@ def reply_response(payload, status=200):
         twiml = MessagingResponse()
         if status >= 400 and payload.get("error"):
             twiml.message(payload["error"])
+            db.session.add(
+                SmsMessageLog(
+                    direction="outbound",
+                    phone_number=incoming_phone_number(request.values),
+                    status="twiml_response",
+                    body_length=len(payload["error"]),
+                )
+            )
+            db.session.commit()
         return Response(str(twiml), mimetype="text/xml")
     return jsonify(payload), status
 
@@ -63,9 +78,6 @@ def handle_keyword(phone_number, body):
 
 @twilio_bp.post("/twilio/inbound")
 def inbound_sms():
-    sender = request.values.get("From", "unknown")
-    body = request.values.get("Body", "")
-    current_app.logger.info("Inbound SMS from %s: %s", sender, body)
     return reply()
 
 
@@ -101,6 +113,9 @@ def message_status():
     raw_error_code = request.form.get("ErrorCode")
     delivery.error_code = int(raw_error_code) if raw_error_code else None
     delivery.error_message = request.form.get("ErrorMessage")
+    SmsMessageLog.query.filter_by(
+        direction="outbound", twilio_sid=message_sid
+    ).update({"status": delivery.status})
     db.session.commit()
     current_app.logger.info(
         "Twilio delivery updated (sid=%s, status=%s, error_code=%s)",
@@ -116,6 +131,17 @@ def message_status():
 def reply():
     phone_number = incoming_phone_number(request.values)
     body = request.values.get("Body", "")
+    message_sid = request.values.get("MessageSid") or request.values.get("SmsSid")
+    db.session.add(
+        SmsMessageLog(
+            direction="inbound",
+            phone_number=phone_number,
+            twilio_sid=message_sid,
+            status="received",
+            body_length=len(body),
+        )
+    )
+    db.session.commit()
     if not phone_number:
         return reply_response({"error": "From is required"}, 400)
 
@@ -123,11 +149,15 @@ def reply():
     if keyword_response:
         try:
             SmsService().send_sms(phone_number, keyword_response)
+        except SQLAlchemyError:
+            raise
         except Exception:
             current_app.logger.exception(
                 "Could not send keyword response to destination %s",
                 SmsService.destination_hint(phone_number),
             )
+        else:
+            db.session.commit()
         return reply_response({"status": "KEYWORD", "message": keyword_response})
 
     service = AdventureService()
@@ -149,8 +179,7 @@ def reply():
             )
         if adventure is None:
             current_app.logger.warning(
-                "BUY/NEXT lookup failed: keyword=%s destination=%s",
-                keyword,
+                "BUY/NEXT lookup failed: destination=%s",
                 SmsService.destination_hint(phone_number),
             )
             return reply_response({"error": "Unknown phone number"}, 404)
@@ -168,10 +197,7 @@ def reply():
                 phone_number=adventure.phone_number
             ).count(),
         }
-        purchase = service.get_season_purchase(
-            adventure.phone_number, adventure.episode_id
-        )
-        if purchase:
+        if keyword == "NEXT":
             result = service.request_next_episode(adventure)
             if result == "waiting":
                 SmsService().send_sms(
@@ -193,42 +219,39 @@ def reply():
                     adventure.phone_number,
                     "Your current episode is still active. Reply to its question.",
                 )
-            db.session.commit()
-            state_after = {
-                "episode_id": adventure.episode_id,
-                "scene_id": adventure.current_scene_id,
-                "status": adventure.status,
-                "next_episode_available_at": (
-                    adventure.next_episode_available_at
-                ),
-                "deliveries": SmsDelivery.query.filter_by(
-                    phone_number=adventure.phone_number
-                ).count(),
-            }
-            current_app.logger.info(
-                "BUY/NEXT processed: keyword=%s destination=%s adventure_id=%s "
-                "world=%s season=%s episode=%s scene_before=%s scene_after=%s "
-                "status_before=%s status_after=%s package=%s result=%s "
-                "db_changed=%s",
-                keyword,
-                SmsService.destination_hint(phone_number),
-                adventure.id,
-                episode.get("world"),
-                season,
-                state_before["episode_id"],
-                state_before["scene_id"],
-                state_after["scene_id"],
-                state_before["status"],
-                state_after["status"],
-                purchase.package,
-                result,
-                state_before != state_after,
-            )
-            return reply_response({
-                "status": result.upper(),
-                "package": purchase.package,
-                "season": season,
-            })
+            if result != "purchase_required":
+                db.session.commit()
+                state_after = {
+                    "episode_id": adventure.episode_id,
+                    "scene_id": adventure.current_scene_id,
+                    "status": adventure.status,
+                    "next_episode_available_at": (
+                        adventure.next_episode_available_at
+                    ),
+                    "deliveries": SmsDelivery.query.filter_by(
+                        phone_number=adventure.phone_number
+                    ).count(),
+                }
+                current_app.logger.info(
+                    "BUY/NEXT processed: destination=%s adventure_id=%s "
+                    "world=%s season=%s episode=%s scene_before=%s scene_after=%s "
+                    "status_before=%s status_after=%s result=%s db_changed=%s",
+                    SmsService.destination_hint(phone_number),
+                    adventure.id,
+                    episode.get("world"),
+                    season,
+                    state_before["episode_id"],
+                    state_before["scene_id"],
+                    state_after["scene_id"],
+                    state_before["status"],
+                    state_after["status"],
+                    result,
+                    state_before != state_after,
+                )
+                return reply_response({
+                    "status": result.upper(),
+                    "season": season,
+                })
 
         public_base_url = current_app.config.get("PUBLIC_BASE_URL")
         if not public_base_url:
@@ -241,30 +264,19 @@ def reply():
             public_base_url = f"https://{public_base_url}"
         delivery = SmsService().send_sms(
             adventure.phone_number,
-            (
-                (
-                    f"Unlock the full {story_title} Season {season} "
-                    "adventure in the Adventure Centre on the Next Episode "
-                    "website."
-                )
-                if episode.get("world") == "christmas_winter_wonderland"
-                else (
-                    f"Choose your {story_title} Season {season} package in "
-                    "the Adventure Centre on the Next Episode website. "
-                    "Enter your mobile number at checkout."
-                )
-            ),
+            f"Choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
+            f"(GBP 8.99), or Full Season Pass (GBP 20.99) for "
+            f"{story_title} Season {season} in the Adventure Centre."
         )
         db.session.commit()
         deliveries_after = SmsDelivery.query.filter_by(
             phone_number=adventure.phone_number
         ).count()
         current_app.logger.info(
-            "BUY/NEXT purchase options sent: keyword=%s destination=%s "
+            "BUY/NEXT purchase options sent: destination=%s "
             "adventure_id=%s world=%s season=%s episode=%s scene=%s "
-            "status=%s package=unpaid delivery_sid=%s delivery_status=%s "
+            "status=%s product=unpaid delivery_sid=%s delivery_status=%s "
             "db_changed=%s adventure_changed=%s",
-            keyword,
             SmsService.destination_hint(phone_number),
             adventure.id,
             episode.get("world"),
@@ -290,11 +302,10 @@ def reply():
         return reply_response({
             "status": AdventureStatus.PAYWALL,
             "message": (
-                "Reply BUY or NEXT to unlock the full Christmas adventure "
-                "in the Adventure Centre."
+                "Choose an episode pass in the Adventure Centre."
                 if adventure.episode_id.startswith("winter_wonderland_")
                 else (
-                    "Visit the Adventure Centre to choose your season package."
+                    "Visit the Adventure Centre to choose an episode pass."
                 )
             ),
         })

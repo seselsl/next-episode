@@ -13,9 +13,10 @@ from app.models.adventure import (
     Adventure,
     AdventureStatus,
     EpisodeCompletion,
+    EpisodePass,
     QuestionUsage,
-    SeasonPurchase,
 )
+from app.services.payment_service import PASS_NAMES
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -119,24 +120,37 @@ def parse_record_payload(payload, require_required=False):
 @admin_bp.get("/admin/adventures")
 def adventures():
     rows = Adventure.query.order_by(Adventure.started_at.desc()).all()
-    purchases = {
-        (purchase.phone_number, purchase.world, purchase.season): purchase
-        for purchase in SeasonPurchase.query.all()
-    }
+    passes = {}
+    for episode_pass in EpisodePass.query.filter_by(replaced_at=None).all():
+        passes[(episode_pass.phone_number, episode_pass.world)] = episode_pass
     story_service = StoryService()
-    adventure_packages = {}
+    adventure_passes = {}
     for adventure in rows:
         episode = story_service.load_episode(adventure.episode_id)
-        purchase = purchases.get((
-            adventure.phone_number,
-            episode.get("world"),
-            episode.get("season"),
-        ))
-        adventure_packages[adventure.id] = purchase.package if purchase else "free"
+        episode_pass = passes.get(
+            (adventure.phone_number, episode.get("world"))
+        )
+        if (
+            episode_pass
+            and episode_pass.product == "PASS_FULL_SEASON"
+            and episode_pass.season != episode.get("season")
+        ):
+            episode_pass = None
+        if episode_pass is None:
+            adventure_passes[adventure.id] = "free"
+        else:
+            remaining = (
+                "unlimited"
+                if episode_pass.remaining is None
+                else f"{episode_pass.remaining} episodes left"
+            )
+            adventure_passes[adventure.id] = (
+                f"{PASS_NAMES[episode_pass.product]} ({remaining})"
+            )
     return render_template(
         "admin/adventures.html",
         adventures=rows,
-        adventure_packages=adventure_packages,
+        adventure_packages=adventure_passes,
     )
 
 
@@ -249,6 +263,7 @@ def send_story_message():
             twilio_code=exc.code,
         ), 502
 
+    db.session.commit()
     return jsonify(
         status="sent",
         phone_number=phone_number,

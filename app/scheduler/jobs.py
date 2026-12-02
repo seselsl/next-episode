@@ -46,11 +46,7 @@ def release_due_episodes(app):
                     allowed_at.isoformat(),
                 )
                 continue
-            purchase = service.get_season_purchase(
-                adventure.phone_number, adventure.episode_id
-            )
-            if purchase is None or purchase.package != "standard":
-                continue
+            can_unlock = service.can_unlock_next_episode(adventure)
             claimed = db.session.execute(
                 update(Adventure)
                 .where(
@@ -65,7 +61,23 @@ def release_due_episodes(app):
                 continue
             db.session.commit()
             try:
-                service.start_next_episode(adventure)
+                if can_unlock:
+                    if not service.start_next_episode(adventure):
+                        adventure.status = AdventureStatus.PAYWALL
+                        adventure.next_episode_available_at = None
+                        service.sms_service.send_sms(
+                            adventure.phone_number,
+                            service.renewal_offer_message(),
+                        )
+                        db.session.commit()
+                else:
+                    adventure.status = AdventureStatus.PAYWALL
+                    adventure.next_episode_available_at = None
+                    service.sms_service.send_sms(
+                        adventure.phone_number,
+                        service.renewal_offer_message(),
+                    )
+                    db.session.commit()
             except Exception:
                 db.session.rollback()
                 adventure = db.session.get(Adventure, adventure.id)

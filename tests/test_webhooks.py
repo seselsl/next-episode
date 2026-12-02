@@ -10,7 +10,7 @@ def test_health(client):
 
 def test_twilio_status_callback_updates_delivery(client, app, monkeypatch):
     from app.extensions import db
-    from app.models.adventure import SmsDelivery
+    from app.models.adventure import SmsDelivery, SmsMessageLog
 
     with app.app_context():
         db.session.add(
@@ -18,6 +18,15 @@ def test_twilio_status_callback_updates_delivery(client, app, monkeypatch):
                 twilio_sid="SM123",
                 phone_number="+447700900123",
                 status="queued",
+            )
+        )
+        db.session.add(
+            SmsMessageLog(
+                direction="outbound",
+                phone_number="+447700900123",
+                twilio_sid="SM123",
+                status="queued",
+                body_length=5,
             )
         )
         db.session.commit()
@@ -46,6 +55,7 @@ def test_twilio_status_callback_updates_delivery(client, app, monkeypatch):
         delivery = SmsDelivery.query.filter_by(twilio_sid="SM123").one()
         assert delivery.status == "undelivered"
         assert delivery.error_code == 30003
+        assert SmsMessageLog.query.filter_by(twilio_sid="SM123").one().status == "undelivered"
 
 
 def test_home_renders_quick_start_form(client):
@@ -193,7 +203,7 @@ def test_quick_start_reports_active_adventure_reuse(client, monkeypatch):
     assert b"already have an active adventure" in response.data
 
 
-def test_purchase_page_offers_one_299_season_pass(client):
+def test_purchase_page_offers_all_episode_passes(client):
     from app.models.adventure import Adventure
     from app.services.payment_service import PaymentService
     from app.extensions import db
@@ -211,13 +221,17 @@ def test_purchase_page_offers_one_299_season_pass(client):
     )
 
     assert response.status_code == 200
-    assert b"Season Pass" in response.data
+    assert b"7 Episode Pass" in response.data
+    assert b"30 Episode Pass" in response.data
+    assert b"Full Season Pass" in response.data
     assert b"&pound;2.99" in response.data
+    assert b"&pound;8.99" in response.data
+    assert b"&pound;20.99" in response.data
     assert b"Reply NEXT" in response.data
     assert b"Priority Traveller" not in response.data
 
 
-def test_christmas_purchase_page_offers_one_whole_season_pass(client):
+def test_christmas_purchase_page_offers_episode_passes(client):
     from app.models.adventure import Adventure
     from app.services.payment_service import PaymentService
     from app.extensions import db
@@ -237,9 +251,9 @@ def test_christmas_purchase_page_offers_one_whole_season_pass(client):
     response = client.get(f"/purchase/{start.get_json()['id']}/{token}")
 
     assert response.status_code == 200
-    assert b"Christmas Mystery Pass" in response.data
-    assert b"&pound;4.99" in response.data
-    assert b"Unlock the Full Adventure" in response.data
+    assert b"7 Episode Pass" in response.data
+    assert b"&pound;20.99" in response.data
+    assert b"Full Season Pass" in response.data
     assert b"Standard Traveller" not in response.data
     assert b"Priority Traveller" not in response.data
 
@@ -685,7 +699,7 @@ def test_twilio_inbound_processes_replies(client, caplog):
     assert response.status_code == 200
     assert response.mimetype == "text/xml"
     assert "<Response" in response.get_data(as_text=True)
-    assert "A" in caplog.text
+    assert "+15550000017" not in caplog.text
     with client.application.app_context():
         from app.models.adventure import Adventure
 
@@ -693,6 +707,90 @@ def test_twilio_inbound_processes_replies(client, caplog):
             phone_number="+15550000017"
         ).one()
         assert adventure.current_scene_id == "P13-E1-S2"
+
+
+@pytest.mark.parametrize("route", ["/twilio/inbound", "/twilio/reply", "/sms"])
+@pytest.mark.parametrize("sid", [None, "SM_INBOUND"])
+def test_inbound_metadata_is_recorded_once_per_request(client, app, caplog, route, sid):
+    from app.models.adventure import SmsMessageLog
+
+    data = {"From": "whatsapp:+447700900123", "Body": "private message text"}
+    if sid:
+        data["MessageSid"] = sid
+    with caplog.at_level("INFO"):
+        response = client.post(route, data=data)
+    assert response.status_code == (200 if sid else 404)
+    assert "private message text" not in caplog.text
+    assert "+447700900123" not in caplog.text
+    with app.app_context():
+        incoming = SmsMessageLog.query.filter_by(direction="inbound").one()
+        assert incoming.phone_number == "+447700900123"
+        assert incoming.twilio_sid == sid
+        assert incoming.status == "received"
+        assert incoming.body_length == len(data["Body"])
+        assert "body" not in SmsMessageLog.__table__.columns
+        responses = SmsMessageLog.query.filter_by(direction="outbound").all()
+        assert len(responses) == (1 if sid else 0)
+        if sid:
+            assert responses[0].status == "twiml_response"
+            assert responses[0].body_length == len("Unknown phone number")
+
+
+def test_inbound_metadata_records_missing_sender_and_retries(client, app):
+    from app.models.adventure import SmsMessageLog
+
+    for _ in range(2):
+        response = client.post(
+            "/sms", data={"Body": "private", "MessageSid": "SM_RETRY"}
+        )
+        assert response.status_code == 200
+    with app.app_context():
+        events = SmsMessageLog.query.filter_by(direction="inbound").all()
+        assert len(events) == 2
+        assert all(event.phone_number is None for event in events)
+        assert all(event.twilio_sid == "SM_RETRY" for event in events)
+
+
+def test_outbound_metadata_survives_reply_requests(client, app, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.models.adventure import Adventure, SmsMessageLog
+
+    sent = []
+
+    def create(**kwargs):
+        sent.append(kwargs)
+        return SimpleNamespace(sid=f"SM_FAKE_{len(sent)}", status="queued")
+
+    monkeypatch.setattr(
+        "app.services.sms_service.twilio_client",
+        lambda: SimpleNamespace(messages=SimpleNamespace(create=create)),
+    )
+    app.config.update(
+        TWILIO_SMS_TEST_MODE=False,
+        TWILIO_ACCOUNT_SID="AC123",
+        TWILIO_AUTH_TOKEN="token",
+        TWILIO_FROM_NUMBER="+15550000000",
+    )
+    phone = "+15550000012"
+    assert client.post(
+        "/api/adventures/start",
+        json={"phone_number": phone, "sms_consent": True},
+    ).status_code == 201
+    assert client.post("/sms", data={"From": phone, "Body": "A"}).status_code == 200
+    with app.app_context():
+        adventure = Adventure.query.filter_by(phone_number=phone).one()
+        question = AdventureService().load_current_question(adventure)
+        wrong = next(key for key in question["options"] if key != question["correct"])
+    response = client.post("/sms", data={"From": phone, "Body": wrong})
+    assert response.get_json()["answer_result"] == "retry"
+    assert client.post("/sms", data={"From": phone, "Body": "HELP"}).status_code == 200
+    with app.app_context():
+        logs = SmsMessageLog.query.filter_by(direction="outbound").order_by(
+            SmsMessageLog.id
+        ).all()
+        assert [log.twilio_sid for log in logs] == [f"SM_FAKE_{i}" for i in range(1, 5)]
+        assert [log.body_length for log in logs] == [len(item["body"]) for item in sent]
 
 
 def test_twilio_valid_reply(client, app):
@@ -931,14 +1029,62 @@ def test_purchase_command_directs_user_to_website(
         (
             "+15550000018",
             (
-                "Choose your Platform 13 Season 1 package in the "
-                "Adventure Centre on the Next Episode website. "
-                "Enter your mobile number at checkout."
+                "Choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
+                "(GBP 8.99), or Full Season Pass (GBP 20.99) for Platform 13 "
+                "Season 1 in the Adventure Centre."
             ),
         )
     ]
     assert "purchase/" not in sent[0][1]
     assert "http" not in sent[0][1]
+
+
+def test_next_delivers_episode_and_decrements_episode_pass(
+    client, app, monkeypatch
+):
+    from app.extensions import db
+    from app.models.adventure import Adventure, EpisodePass
+    from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000050", "sms_consent": True},
+    )
+    adventure_id = start.get_json()["id"]
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        purchase = create_pass(
+            adventure.phone_number,
+            "platform13",
+            1,
+            PASS_7_EPISODES,
+            "cs_next_webhook",
+        )
+        adventure.status = AdventureStatus.WAITING_EPISODE
+        db.session.commit()
+        sent.clear()
+
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000050", "Body": "NEXT"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "STARTED"
+    assert len(sent) == 1
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        purchase = EpisodePass.query.filter_by(
+            stripe_session_id="cs_next_webhook"
+        ).one()
+        assert adventure.episode_id == "platform13_ep2"
+        assert purchase.remaining == 6
+        assert EpisodePass.query.count() == 1
 
 
 def test_checkout_finds_latest_adventure_by_phone(client):
@@ -982,7 +1128,7 @@ def test_checkout_entry_page_explains_web_only_purchases(client):
     assert b"No purchases are made by SMS" in response.data
 
 
-def test_adventure_centre_groups_seasons_and_collection(client):
+def test_adventure_centre_shows_episode_pass_products(client):
     start = client.post(
         "/api/adventures/start",
         json={
@@ -1002,11 +1148,12 @@ def test_adventure_centre_groups_seasons_and_collection(client):
     response = client.get(f"/adventure-centre/{adventure.id}/{token}")
 
     assert response.status_code == 200
-    assert b"Available Seasons" in response.data
-    assert b"Christmas Winter Wonderland - Season 1" in response.data
-    assert b"Christmas Winter Wonderland - Season 2" in response.data
-    assert b"Seasons 1, 2" in response.data
-    assert b"Buy 2 Remaining Seasons" in response.data
+    assert b"7 Episode Pass" in response.data
+    assert b"30 Episode Pass" in response.data
+    assert b"Full Season Pass" in response.data
+    assert b"&pound;2.99" in response.data
+    assert b"&pound;8.99" in response.data
+    assert b"&pound;20.99" in response.data
 
 
 def test_buy_reports_missing_stripe_configuration(client, app):
@@ -1085,15 +1232,15 @@ def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
         adventure = db.session.get(Adventure, adventure_id)
         adventure.current_scene_id = "P13-E1-S5"
         adventure.purchased = True
-        from app.models.adventure import SeasonPurchase
+        from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
+
         db.session.add(
-            SeasonPurchase(
-                phone_number=adventure.phone_number,
-                world="platform13",
-                season=1,
-                package="standard",
-                amount_pence=299,
-                currency="gbp",
+            create_pass(
+                adventure.phone_number,
+                "platform13",
+                1,
+                PASS_7_EPISODES,
+                "cs_final_reply",
             )
         )
         scene = AdventureService().story_service.get_scene(
@@ -1125,3 +1272,23 @@ def test_metrics_expose_plan_success_rates(client):
         "package_purchases",
         "package_episode_completions",
     }.issubset(metrics)
+
+
+def test_metrics_count_episode_pass_purchases(client, app):
+    from app.extensions import db
+    from app.services.episode_pass_service import PASS_30_EPISODES, create_pass
+
+    with app.app_context():
+        create_pass(
+            "+15550000051",
+            "platform13",
+            1,
+            PASS_30_EPISODES,
+            "cs_metrics",
+        )
+        db.session.commit()
+
+    metrics = client.get("/api/metrics").get_json()
+
+    assert metrics["purchases"] == 1
+    assert metrics["package_purchases"]["PASS_30_EPISODES"] == 1

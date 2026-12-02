@@ -11,6 +11,10 @@ from app.models.adventure import (
     QuestionUsage,
     SeasonPurchase,
 )
+from app.services.episode_pass_service import (
+    can_unlock_episode,
+    unlock_episode,
+)
 from app.services.question_service import QuestionService
 from app.services.phone_service import normalize_phone_number
 from app.services.sms_service import SmsService
@@ -134,7 +138,7 @@ class AdventureService:
 
     def has_season_access(self, phone_number, episode_id):
         episode = self.story_service.load_episode(episode_id)
-        return self.get_season_purchase(phone_number, episode_id) is not None
+        return can_unlock_episode(phone_number, episode)
 
     def get_season_purchase(self, phone_number, episode_id):
         episode = self.story_service.load_episode(episode_id)
@@ -144,12 +148,23 @@ class AdventureService:
             season=episode.get("season"),
         ).first()
 
+    def can_unlock_next_episode(self, adventure):
+        next_episode = self.story_service.get_next_episode(adventure.episode_id)
+        return (
+            next_episode is not None
+            and can_unlock_episode(adventure.phone_number, next_episode)
+        )
+
     def start_next_episode(self, adventure, send_message=True):
         next_episode = self.story_service.get_next_episode(adventure.episode_id)
         if next_episode is None:
             adventure.status = AdventureStatus.COMPLETED
             adventure.next_episode_available_at = None
             db.session.commit()
+            return None
+        if send_message and not unlock_episode(
+            adventure.phone_number, next_episode
+        ):
             return None
         first_scene = next_episode["scenes"][0]
         adventure.episode_id = next_episode["episode_id"]
@@ -183,11 +198,6 @@ class AdventureService:
         return next_episode
 
     def request_next_episode(self, adventure):
-        purchase = self.get_season_purchase(
-            adventure.phone_number, adventure.episode_id
-        )
-        if purchase is None:
-            return "purchase_required"
         if adventure.status not in {
             AdventureStatus.WAITING_EPISODE,
             AdventureStatus.COMPLETED,
@@ -199,25 +209,31 @@ class AdventureService:
         )
         if next_episode is None:
             return "season_complete"
+        if not can_unlock_episode(adventure.phone_number, next_episode):
+            adventure.status = AdventureStatus.PAYWALL
+            adventure.next_episode_available_at = None
+            db.session.commit()
+            return "purchase_required"
         if self.start_next_episode(adventure):
             return "started"
-        return "season_complete"
+        adventure.status = AdventureStatus.PAYWALL
+        adventure.next_episode_available_at = None
+        db.session.commit()
+        return "purchase_required"
 
     def activate_purchase(self, adventure):
-        purchase = self.get_season_purchase(
-            adventure.phone_number, adventure.episode_id
-        )
-        if purchase is None:
-            return "purchase_required"
         next_episode = self.story_service.get_next_episode(adventure.episode_id)
         if next_episode is None:
             adventure.status = AdventureStatus.COMPLETED
             db.session.commit()
             return "season_complete"
+        if not can_unlock_episode(adventure.phone_number, next_episode):
+            return "purchase_required"
         release_at = self.next_scheduled_release(adventure)
         if release_at <= self._utc_now():
-            self.start_next_episode(adventure)
-            return "started"
+            if self.start_next_episode(adventure):
+                return "started"
+            return "purchase_required"
         adventure.status = AdventureStatus.WAITING_EPISODE
         adventure.next_episode_available_at = release_at
         db.session.commit()
@@ -357,6 +373,7 @@ class AdventureService:
             )
         else:
             self.sms_service.send_scene(adventure.phone_number, next_scene, question)
+        db.session.commit()
         return adventure
 
     def process_answer(self, adventure, answer):
@@ -400,6 +417,7 @@ class AdventureService:
                 question["hint"],
                 scene["on_failure"],
             )
+            db.session.commit()
             return "retry"
 
         adventure.questions_answered += 1
@@ -458,9 +476,6 @@ class AdventureService:
 
         next_episode = self.story_service.get_next_episode(adventure.episode_id)
         current_episode = self.story_service.load_episode(adventure.episode_id)
-        purchase = self.get_season_purchase(
-            adventure.phone_number, adventure.episode_id
-        )
         adventure.completed_at = self._utc_now()
         adventure.next_available_at = None
         adventure.current_question_id = None
@@ -483,22 +498,6 @@ class AdventureService:
         if next_episode is None:
             adventure.status = AdventureStatus.COMPLETED
             adventure.next_episode_available_at = None
-        elif purchase is None:
-            adventure.status = AdventureStatus.PAYWALL
-            adventure.next_episode_available_at = None
-            if current_episode.get("world") == "christmas_winter_wonderland":
-                paywall_message = (
-                    "You have completed the free Christmas episode.\n\n"
-                    "Visit the Next Episode Adventure Centre to unlock the "
-                    "full season for 4.99 pounds."
-                )
-            else:
-                paywall_message = (
-                    "You have completed the free episode.\n\n"
-                    "Visit the Next Episode Adventure Centre to unlock the "
-                    "full season for 2.99 pounds."
-                )
-            self.sms_service.send_sms(adventure.phone_number, paywall_message)
         else:
             adventure.status = AdventureStatus.WAITING_EPISODE
             adventure.next_episode_available_at = (
@@ -506,3 +505,11 @@ class AdventureService:
             )
         db.session.commit()
         return adventure
+
+    @staticmethod
+    def renewal_offer_message():
+        return (
+            "Your available episodes are finished. Continue with a 7 Episode Pass "
+            "(GBP 2.99), 30 Episode Pass (GBP 8.99), or Full Season Pass "
+            "(GBP 20.99) in the Adventure Centre."
+        )

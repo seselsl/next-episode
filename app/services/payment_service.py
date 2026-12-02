@@ -8,11 +8,15 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 
 from app.models.adventure import SeasonPurchase
 from app.extensions import db
+from app.services.episode_pass_service import PRODUCTS, available_pass
 
 
-PACKAGE_PRICES = {
-    "standard": 299,
+PASS_NAMES = {
+    "PASS_7_EPISODES": "7 Episode Pass",
+    "PASS_30_EPISODES": "30 Episode Pass",
+    "PASS_FULL_SEASON": "Full Season Pass",
 }
+PACKAGE_PRICES = {"standard": 299}
 CHRISTMAS_WORLD = "christmas_winter_wonderland"
 CHRISTMAS_SEASON_PRICE = 499
 COLLECTION_PRICES = {
@@ -31,6 +35,13 @@ def package_price(world, package):
     if package not in PACKAGE_PRICES:
         raise ValueError("package must be 'standard'")
     return PACKAGE_PRICES[package]
+
+
+def pass_price(product):
+    try:
+        return PRODUCTS[product][0]
+    except KeyError as exc:
+        raise ValueError("Choose a valid episode pass") from exc
 
 
 def available_collection(world):
@@ -96,7 +107,7 @@ class PaymentService:
         )
 
     def create_checkout_session(
-        self, adventure, package="standard", world=None, season=None
+        self, adventure, product="PASS_7_EPISODES", world=None, season=None
     ):
         secret_key = current_app.config.get("STRIPE_SECRET_KEY")
         public_base_url = current_app.config.get("PUBLIC_BASE_URL")
@@ -120,22 +131,14 @@ class PaymentService:
             or season != int(episode.get("season", 1))
         ):
             episode = self._episode_for_season(world, season)
-        amount_pence = package_price(world, package)
-        checkout_key = (
-            package
-            if world == self._episode_for_adventure(adventure).get("world")
-            and season
-            == int(
-                self._episode_for_adventure(adventure).get("season", 1)
-            )
-            else f"{package}:{world[:3]}:{season}"
+        amount_pence = pass_price(product)
+        checkout_key = product
+        existing_pass = available_pass(
+            adventure.phone_number,
+            {"world": world, "season": season},
         )
-        if SeasonPurchase.query.filter_by(
-            phone_number=adventure.phone_number,
-            world=world,
-            season=season,
-        ).first():
-            raise RuntimeError("This season is already purchased.")
+        if existing_pass is not None:
+            raise RuntimeError("An episode pass with available access is active.")
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         checkout_started_at = getattr(adventure, "checkout_started_at", None)
         if (
@@ -148,20 +151,20 @@ class PaymentService:
                 )
             if adventure.checkout_url:
                 return SimpleNamespace(url=adventure.checkout_url)
-            raise RuntimeError("A checkout is already being prepared.")
-        adventure.checkout_package = checkout_key
-        adventure.checkout_session_id = None
-        adventure.checkout_url = None
-        adventure.checkout_started_at = now
-        db.session.commit()
+        else:
+            checkout_started_at = now
+            adventure.checkout_package = checkout_key
+            adventure.checkout_session_id = None
+            adventure.checkout_url = None
+            adventure.checkout_started_at = checkout_started_at
+            db.session.commit()
         product_name = (
-            f"{episode.get('story_title', 'Platform 13')} "
-            f"Season {season} - "
-            + (
-                "Whole-Season Pass"
-                if world == CHRISTMAS_WORLD
-                else "Season Pass"
-            )
+            f"{episode.get('story_title', 'Platform 13')} Season {season} - "
+            f"{PASS_NAMES[product]}"
+        )
+        idempotency_key = (
+            f"pass-{adventure.id}-{product}-"
+            f"{checkout_started_at.strftime('%Y%m%d%H%M%S%f')}"
         )
         client = stripe.StripeClient(secret_key)
         try:
@@ -191,22 +194,16 @@ class PaymentService:
                         "phone_number": adventure.phone_number,
                         "world": world,
                         "season": str(season),
-                        "package": package,
+                        "product": product,
                         "amount_pence": str(amount_pence),
                         "currency": "gbp",
                     },
                 },
                 options={
-                    "idempotency_key": (
-                        f"{world}-season-{season}-{package}-"
-                        f"adventure-{adventure.id}"
-                    )
+                    "idempotency_key": idempotency_key
                 },
             )
         except Exception:
-            adventure.checkout_package = None
-            adventure.checkout_started_at = None
-            db.session.commit()
             raise
         adventure.checkout_session_id = getattr(session, "id", None)
         adventure.checkout_url = session.url
