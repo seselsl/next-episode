@@ -128,6 +128,27 @@ def get_story_message_lengths():
     )
 
 
+@api_bp.get("/stories/<story_id>/message-lengths")
+def get_story_message_lengths_by_story(story_id):
+    story_service = StoryService()
+    episodes = [
+        episode for episode in story_service.list_episodes()
+        if episode.get("world") == story_id
+    ]
+    if not episodes:
+        return jsonify(error=f"Story '{story_id}' not found"), 404
+    return jsonify(
+        story_id=story_id,
+        episodes=[
+            episode_message_lengths(
+                episode,
+                story_service.question_service_for_episode(episode["episode_id"]),
+            )
+            for episode in episodes
+        ],
+    )
+
+
 @api_bp.get("/episodes/<episode_id>")
 def get_episode(episode_id):
     story_service = StoryService()

@@ -521,11 +521,22 @@ The app will run at `http://127.0.0.1:5000`.
 
 - Quick start page: `GET /`
 - Health: `GET /health`
-- Story SMS character counts: `GET /api/episodes/message-lengths`. The response
+- Story SMS character and segment counts: `GET /api/episodes/message-lengths`. The response
   lists each scene's standalone, transition, retry, reminder, and completion
-  message variants with their text, question IDs, and Unicode character counts.
+  message variants with their text, question IDs, Unicode character counts,
+  encoding, estimated SMS segments, and `estimated_uk_cost_gbp` as a decimal
+  string.
+  To select one story, use `GET /api/stories/{story_id}/message-lengths`;
+  story IDs are the episode `world` values, such as `platform13` and
+  `christmas_winter_wonderland`. Unknown stories return 404.
   Counts use the story templates (including `[YOUR NAME]`); personalization can
-  change them. They are character counts, not SMS segment or billing estimates.
+  change them. Segment estimates use standard GSM-7 (160/153 septets) and
+  UCS-2/UTF-16 (70/67 code units) limits without Smart Encoding. Some routes,
+  including US/Canada toll-free multipart SMS, have different limits; provider
+  handling of Unicode character sequences can also differ. UK cost estimates
+  use the approximate observed rate of GBP 0.042324 per outbound segment,
+  rounded to five decimal places. They do not model other destinations,
+  unsuccessful sends, taxes, or other fees; actual charges can differ.
   Randomized question variants include all questions of the matching type;
   actual selection depends on difficulty and previous usage. Paywall and other
   non-scene messages are not included.

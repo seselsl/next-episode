@@ -370,9 +370,13 @@ def test_story_message_lengths_reports_scene_and_delivery_variants(client):
     first_question = questions.load_question(source["scenes"][0]["question_id"])
     second_question = questions.load_question(source["scenes"][1]["question_id"])
     opening = episode["scenes"][0]["messages"]
-    assert next(m for m in opening if m["kind"] == "scene")["message"] == (
+    opening_message = next(m for m in opening if m["kind"] == "scene")
+    assert opening_message["message"] == (
         SmsService.format_scene(source["scenes"][0], first_question)
     )
+    assert opening_message["encoding"] == "GSM-7"
+    assert opening_message["segments"] == 3
+    assert opening_message["estimated_uk_cost_gbp"] == "0.12697"
     assert not any(m["kind"] == "retry" for m in opening)
 
     second = episode["scenes"][1]["messages"]
@@ -404,6 +408,81 @@ def test_story_message_lengths_reports_scene_and_delivery_variants(client):
         source["scenes"][-1]["message"]
     )
     assert any(m["kind"] == "transition" for m in reveal)
+
+
+@pytest.mark.parametrize(
+    ("story_id", "episode_prefix", "episode_count"),
+    [
+        ("platform13", "platform13_ep", 7),
+        ("christmas_winter_wonderland", "winter_wonderland_ep", 14),
+    ],
+)
+def test_story_message_lengths_for_one_story(
+    client, story_id, episode_prefix, episode_count
+):
+    all_episodes = client.get("/api/episodes/message-lengths").get_json()["episodes"]
+
+    response = client.get(f"/api/stories/{story_id}/message-lengths")
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result["story_id"] == story_id
+    assert {episode["episode_id"] for episode in result["episodes"]} == {
+        f"{episode_prefix}{number}" for number in range(1, episode_count + 1)
+    }
+    assert result["episodes"] == [
+        episode for episode in all_episodes
+        if episode["episode_id"].startswith(episode_prefix)
+    ]
+
+
+def test_story_message_lengths_rejects_unknown_story(client):
+    response = client.get("/api/stories/missing/message-lengths")
+
+    assert response.status_code == 404
+    assert "missing" in response.get_json()["error"]
+
+
+@pytest.mark.parametrize(
+    ("text", "encoding", "segments"),
+    [
+        ("", "GSM-7", 0),
+        ("a" * 160, "GSM-7", 1),
+        ("a" * 161, "GSM-7", 2),
+        ("a" * 306, "GSM-7", 2),
+        ("a" * 307, "GSM-7", 3),
+        ("^" * 80, "GSM-7", 1),
+        ("^" * 153, "GSM-7", 3),
+        ("\u00e9\u20ac", "GSM-7", 1),
+        ("`" * 70, "UCS-2", 1),
+        ("`" * 71, "UCS-2", 2),
+        ("\U0001f600" * 35, "UCS-2", 1),
+        ("\U0001f600" * 67, "UCS-2", 3),
+    ],
+)
+def test_sms_segment_estimates(text, encoding, segments):
+    from app.services.story_message_lengths import estimate_sms_segments
+
+    assert estimate_sms_segments(text) == {
+        "encoding": encoding,
+        "segments": segments,
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "cost"),
+    [
+        ("", "0.00000"),
+        ("a" * 160, "0.04232"),
+        ("a" * 161, "0.08465"),
+        ("a" * 307, "0.12697"),
+        ("a" * 460, "0.16930"),
+    ],
+)
+def test_story_message_uk_cost_estimates(text, cost):
+    from app.services.story_message_lengths import _message
+
+    assert _message("scene", text)["estimated_uk_cost_gbp"] == cost
 
 
 def test_story_message_lengths_includes_randomized_questions():
