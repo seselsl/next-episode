@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E3-S2",
-      "message": "The ticket lists several missing journeys.\n\nTraveller 4517 has marked the next number in their notebook.",
+      "message": "The double presses a torn railway ticket into your palm. Numbers and letters line its edge, demanding you match the sequence to Traveller 4517's logbook before the platform guards notice.",
       "question_id": "MP_DOUBLE_001",
       "on_success": "The missing page points to Journey 54.\n\nAcross the top it says: DO NOT REMEMBER.\n\nReply NEXT to start the next episode immediately (episode pass required).",
       "on_failure": "The notebook closes over the unfinished sequence.",

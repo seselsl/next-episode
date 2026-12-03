@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E3-S5",
-      "message": "Your double hesitates before handing you the traveller's notebook.",
+      "message": "Your double hesitates, listening to the iron rails hum beneath your feet. A sharp vocabulary challenge guards the final page.",
       "question_id": "VOCAB_ASTONISHING_001",
       "on_success": "Your double opens the notebook.\n\nA station bell begins ringing.\n\nReply NEXT to start the next episode immediately (episode pass required).",
       "on_failure": "Your double waits for you to understand.",

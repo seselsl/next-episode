@@ -1,0 +1,13 @@
+{
+  "episode_id": "platform13_split_ep42",
+  "title": "The Forgotten Carriage - Episode 42",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E2-S6",
+      "message": "The final record unlocks.\n\nPassenger:\nTRAVELLER 4517\n\nThe Empty Passenger stares at the name.\n\n'I've seen it before.'\n\nHidden beneath the record is a second file.\n\nACCESS RESTRICTED\n\nThe conductor forces it open.\n\nA photograph slides out.\n\nSeveral travellers stand in a queue beside the carriage.\n\nEach is holding a numbered token.\n\nAt the far end of the queue stands a figure carrying a black case.\n\nThe face has been deliberately removed from the photograph.\n\nOnly a title remains.\n\nTHE COLLECTOR\n\nThe conductor's expression hardens.\n\n'We've been chasing the wrong person.'\n\nThe Empty Passenger looks at the photograph.\n\n'I remember that case.'\n\nA new memory surfaces.\n\n'The Collector worked for someone.'\n\nEND OF EPISODE 42",
+      "reveal": true
+    }
+  ]
+}

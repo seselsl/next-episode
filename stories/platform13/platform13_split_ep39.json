@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep39",
+  "title": "The Forgotten Carriage - Episode 39",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E2-S3",
+      "message": "The hidden compartment contains dozens of luggage tags.\n\nEach belongs to a different traveller.\n\nMany names have been crossed out.\n\nA maintenance record has been left behind.\n\nThe calculation could reveal when the carriage was last used.",
+      "question_id": "MATH_LUGGAGE_001",
+      "on_success": "A date appears beside several incomplete traveller records.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The maintenance records remain unreadable.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

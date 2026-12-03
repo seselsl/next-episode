@@ -288,6 +288,8 @@ Scenes progress in the order they appear in the `scenes` array. Puzzle scenes
 declare a `question_type` and `difficulty`; the engine randomizes a question
 without repeating one the player has already used. Story choices use a fixed
 `question_id`. A reveal scene has no question and completes the episode.
+A single-scene reveal may set `sms_split_before` to unique text in its message.
+It is then sent as two labelled SMS messages, each at most 1,600 characters.
 
 Services
 
@@ -431,12 +433,17 @@ Status
 Platform 13 Season 1
 
 New adventures use `platform13_split_ep1.json` through
-`platform13_split_ep18.json`, with one scene per episode. Episode 1 is free;
-episodes 2-18 follow the normal pass rules. After the Episode 6 pattern question
+`platform13_split_ep42.json`, with one scene per episode. Episode 1 is free;
+episodes 2-42 follow the normal pass rules. Episodes 1-30 are Season 1 and
+episodes 31-42 are Season 2. After the Episode 6 pattern question
 is answered, the adventure remains active and replies acknowledge the answer.
 The player can text NEXT to start Episode 7; it is not scheduled automatically
-from this active state. Episode 12 is a reveal followed by Episode 13. Episode
-18 is a reveal that completes the current season.
+from this active state. Episodes 12, 18 and 24 are reveals followed by further
+episodes. Episode 30 delivers the full Season 1 finale as two labelled SMS
+messages. Once both are accepted, Episode 31 is scheduled or can be requested
+with NEXT. Remaining 7- and 30-episode passes carry into Season 2; a Full Season
+Pass applies only to its purchased season. Episode 42 is the current final
+reveal. If the second finale SMS fails, retrying may resend the first.
 Episode 1 uses the existing `MP_SEQ_001` pattern question. Adventures already
 awaiting the earlier choice question retain it until they answer.
 

@@ -19,10 +19,12 @@ def test_split_platform13_sequence_preserves_scenes_and_excludes_backup():
         service.load_episode("platform13_ep1"),
         service.load_episode("platform13_ep2"),
         service.load_episode("platform13_ep3"),
+        service.load_episode("platform13_ep4"),
+        service.load_episode("platform13_ep5"),
     ]
     episodes = service.list_season_episodes("platform13", 1)
     assert [episode["episode_id"] for episode in episodes] == [
-        f"platform13_split_ep{number}" for number in range(1, 19)
+        f"platform13_split_ep{number}" for number in range(1, 31)
     ]
     assert [episode["scenes"][0]["scene_id"] for episode in episodes] == [
         scene["scene_id"] for original in originals for scene in original["scenes"]
@@ -40,17 +42,133 @@ def test_split_platform13_sequence_preserves_scenes_and_excludes_backup():
                 assert scene["on_failure"] == source["on_failure"]
                 assert scene["on_success"].startswith(source["on_success"])
             else:
-                assert scene["message"].startswith(
-                    source["message"].split(f"END OF EPISODE {index + 1}")[0]
-                )
-                assert f"END OF EPISODE {(index + 1) * 6}" in scene["message"]
+                ending = f"END OF EPISODE {index + 1}"
+                if ending in source["message"]:
+                    assert scene["message"].startswith(source["message"].split(ending)[0])
+                    assert f"END OF EPISODE {(index + 1) * 6}" in scene["message"]
+                else:
+                    assert scene["message"].startswith(source["message"])
     for current, following in zip(episodes, episodes[1:]):
         assert service.get_next_episode(current["episode_id"]) == following
-    assert service.get_next_episode(episodes[-1]["episode_id"]) is None
+    assert service.get_next_episode(episodes[-1]["episode_id"])["episode_id"] == (
+        "platform13_split_ep31"
+    )
     assert service.get_next_episode("platform13_ep1")["episode_id"] == "platform13_ep2"
     assert service.question_service_for_episode("platform13_ep2").load_question(
         service.load_episode("platform13_ep2")["scenes"][0]["question_id"]
     )
+
+
+def test_split_episode_four_preserves_scenes_and_questions():
+    service = StoryService()
+    original = service.load_episode("platform13_ep4")
+    for number, source in enumerate(original["scenes"], start=19):
+        episode = service.load_episode(f"platform13_split_ep{number}")
+        assert len(episode["scenes"]) == 1
+        scene = episode["scenes"][0]
+        assert scene["scene_id"] == source["scene_id"]
+        assert scene.get("question_id") == source.get("question_id")
+        assert scene.get("reveal") == source.get("reveal")
+        if source.get("reveal"):
+            assert scene["message"].startswith(source["message"].replace(
+                "END OF EPISODE 4", "END OF EPISODE 24"
+            ))
+        else:
+            assert scene["message"] == source["message"]
+            assert scene["on_failure"] == source["on_failure"]
+            assert scene["on_success"].startswith(source["on_success"])
+            assert "Reply NEXT" in scene["on_success"]
+
+
+def test_split_episode_five_preserves_scenes_and_questions():
+    service = StoryService()
+    original = service.load_episode("platform13_ep5")
+    for number, source in enumerate(original["scenes"], start=25):
+        episode = service.load_episode(f"platform13_split_ep{number}")
+        assert len(episode["scenes"]) == 1
+        scene = episode["scenes"][0]
+        assert scene["scene_id"] == source["scene_id"]
+        if source.get("reveal"):
+            assert scene["message"].startswith(source["message"])
+        else:
+            assert scene["message"] == source["message"]
+        assert scene.get("question_id") == source.get("question_id")
+        assert scene.get("reveal") == source.get("reveal")
+        if not source.get("reveal"):
+            assert scene["on_failure"] == source["on_failure"]
+            assert scene["on_success"].startswith(source["on_success"])
+            assert "Reply NEXT" in scene["on_success"]
+
+
+def test_split_episode_six_is_ordered_in_season_two():
+    service = StoryService()
+    original = service.load_episode("platform13_ep6")
+    episodes = service.list_season_episodes("platform13", 2)
+    assert [episode["episode_id"] for episode in episodes] == [
+        f"platform13_split_ep{number}" for number in range(31, 43)
+    ]
+    assert service.get_next_episode("platform13_split_ep30") == episodes[0]
+    for split, source in zip(episodes[:6], original["scenes"]):
+        assert len(split["scenes"]) == 1
+        scene = split["scenes"][0]
+        assert scene["scene_id"] == source["scene_id"]
+        assert scene.get("question_id") == source.get("question_id")
+        assert scene.get("reveal") == source.get("reveal")
+        if source.get("reveal"):
+            assert scene["message"].startswith(source["message"].replace(
+                "END OF EPISODE 1", "END OF EPISODE 36"
+            ))
+        else:
+            assert scene["message"] == source["message"]
+            assert scene["on_failure"] == source["on_failure"]
+            assert scene["on_success"].startswith(source["on_success"])
+            assert "Reply NEXT" in scene["on_success"]
+    for current, following in zip(episodes, episodes[1:]):
+        assert service.get_next_episode(current["episode_id"]) == following
+    assert service.get_next_episode(episodes[-1]["episode_id"]) is None
+
+
+def test_split_episode_seven_preserves_scenes_and_questions():
+    service = StoryService()
+    original = service.load_episode("platform13_ep7")
+    for number, source in enumerate(original["scenes"], start=37):
+        episode = service.load_episode(f"platform13_split_ep{number}")
+        assert episode["season"] == 2
+        assert len(episode["scenes"]) == 1
+        scene = episode["scenes"][0]
+        assert scene["scene_id"] == source["scene_id"]
+        assert scene.get("question_id") == source.get("question_id")
+        assert scene.get("reveal") == source.get("reveal")
+        if source.get("reveal"):
+            assert scene["message"] == source["message"].replace(
+                "END OF EPISODE 2", "END OF EPISODE 42"
+            )
+        else:
+            assert scene["message"] == source["message"]
+            assert scene["on_failure"] == source["on_failure"]
+            assert scene["on_success"].startswith(source["on_success"])
+            assert "Reply NEXT" in scene["on_success"]
+
+
+@pytest.mark.parametrize("marker", ["", None, 42, "not present", "The"])
+def test_invalid_sms_split_marker_is_rejected(marker):
+    service = StoryService()
+    episode = service.load_episode("platform13_split_ep30")
+    episode["scenes"][0]["sms_split_before"] = marker
+    with pytest.raises(StoryValidationError):
+        service._validate_episode(episode)
+
+
+def test_sms_split_rejects_oversized_part_and_question_scene():
+    service = StoryService()
+    episode = service.load_episode("platform13_split_ep30")
+    episode["scenes"][0]["sms_split_before"] = "The station falls silent."
+    with pytest.raises(StoryValidationError):
+        service._validate_episode(episode)
+    episode = service.load_episode("platform13_split_ep29")
+    episode["scenes"][0]["sms_split_before"] = "announces"
+    with pytest.raises(StoryValidationError):
+        service._validate_episode(episode)
 
 
 @pytest.mark.parametrize("message", ["", None, 42, "not GSM-7 \u2014"])

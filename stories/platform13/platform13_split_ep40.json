@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep40",
+  "title": "The Forgotten Carriage - Episode 40",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E2-S4",
+      "message": "The dates form a pattern.\n\nEvery affected traveller entered the carriage.\n\nEvery affected traveller left with missing memories.\n\nOne final record remains.\n\nIt identifies the last known passenger to enter before the carriage was sealed.",
+      "question_id": "LOGIC_RECORD_001",
+      "on_success": "The final record unlocks and displays a familiar identifier.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The archive record closes.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

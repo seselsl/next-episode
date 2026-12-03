@@ -175,6 +175,16 @@ class AdventureService:
             and can_unlock_episode(adventure.phone_number, next_episode)
         )
 
+    def purchase_episode(self, adventure):
+        episode = self.story_service.load_episode(adventure.episode_id)
+        if episode.get("next_episode_id") and getattr(adventure, "status", None) in {
+            AdventureStatus.WAITING_EPISODE,
+            AdventureStatus.PAYWALL,
+            AdventureStatus.COMPLETED,
+        }:
+            return self.story_service.get_next_episode(adventure.episode_id)
+        return episode
+
     def start_next_episode(self, adventure, send_message=True):
         next_episode = self.story_service.get_next_episode(adventure.episode_id)
         if next_episode is None:
@@ -423,7 +433,8 @@ class AdventureService:
             adventure.episode_id, adventure.current_scene_id
         )
         if scene.get("reveal"):
-            return self.complete_adventure(adventure, scene["message"])
+            self.sms_service.send_scene(adventure.phone_number, scene)
+            return self.complete_adventure(adventure, None)
         question = self.load_current_question(adventure)
         if question is None:
             question = self.select_scene_question(adventure, scene)

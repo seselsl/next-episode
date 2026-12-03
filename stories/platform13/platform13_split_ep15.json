@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E3-S3",
-      "message": "Your double opens Traveller 4517's notebook.\n\nMost pages have been torn out.\n\nAn engineer's note describes a journey, a fuel total and a hidden loss.\n\nYou must complete the calculation.",
+      "message": "As you flip through the engineer's charred notes resting on a rusted luggage cart, figures murmur in the fog. You must complete the fuel-loss ratio calculation to keep the fading ink legible.",
       "question_id": "MATH_RATIO_001",
       "on_success": "One line becomes visible:\n\nMEMORIES CANNOT DISAPPEAR BY THEMSELVES.\n\nReply NEXT to start the next episode immediately (episode pass required).",
       "on_failure": "The engineer's figures fade.",

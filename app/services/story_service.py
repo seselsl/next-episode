@@ -6,6 +6,7 @@ from app.services.question_service import (
     QuestionValidationError,
     is_gsm7_compatible,
 )
+from app.services.sms_service import SmsService
 
 
 class StoryValidationError(ValueError):
@@ -60,7 +61,29 @@ class StoryService:
         episodes = self._sequence_episodes(current)
         for index, episode in enumerate(episodes):
             if episode["episode_id"] == episode_id:
-                return episodes[index + 1] if index + 1 < len(episodes) else None
+                if index + 1 < len(episodes):
+                    if current.get("next_episode_id"):
+                        raise StoryValidationError(
+                            f"Episode '{episode_id}' is not the last episode of its season"
+                        )
+                    return episodes[index + 1]
+                next_id = current.get("next_episode_id")
+                if next_id is None:
+                    return None
+                following = self.load_episode(next_id)
+                if (
+                    following.get("world") != current.get("world")
+                    or int(following.get("season", 0)) <= int(current.get("season", 0))
+                ):
+                    raise StoryValidationError(
+                        f"Episode '{episode_id}' must continue in a later season of the same world"
+                    )
+                following_season = self._sequence_episodes(following)
+                if not following_season or following_season[0]["episode_id"] != next_id:
+                    raise StoryValidationError(
+                        f"Episode '{episode_id}' must continue at the start of the next season"
+                    )
+                return following
         raise KeyError(f"Episode '{episode_id}' not found in its season")
 
     def get_episode_number(self, episode_id):
@@ -108,6 +131,11 @@ class StoryService:
             raise StoryValidationError("Episode must be a JSON object")
         if not episode.get("episode_id") or not isinstance(episode["episode_id"], str):
             raise StoryValidationError("Episode requires an episode_id")
+        if "next_episode_id" in episode and (
+            not isinstance(episode["next_episode_id"], str)
+            or not episode["next_episode_id"]
+        ):
+            raise StoryValidationError("Episode requires a valid next_episode_id")
         scenes = episode.get("scenes")
         if not isinstance(scenes, list) or not scenes:
             raise StoryValidationError("Episode requires a non-empty scenes list")
@@ -131,6 +159,25 @@ class StoryService:
                 raise StoryValidationError(
                     f"Scene '{scene_id}' contains non-GSM-7 text"
                 )
+            if "sms_split_before" in scene:
+                marker = scene["sms_split_before"]
+                if (
+                    not scene.get("reveal")
+                    or len(scenes) != 1
+                    or not isinstance(marker, str)
+                    or not marker
+                    or scene["message"].count(marker) != 1
+                ):
+                    raise StoryValidationError(
+                        f"Scene '{scene_id}' requires a unique SMS split marker "
+                        "on a single-scene reveal"
+                    )
+                try:
+                    SmsService.format_scene_messages(scene)
+                except ValueError as exc:
+                    raise StoryValidationError(
+                        f"Scene '{scene_id}' has invalid SMS parts: {exc}"
+                    ) from exc
             if not scene.get("reveal"):
                 question_id = scene.get("question_id")
                 question_type = scene.get("question_type")

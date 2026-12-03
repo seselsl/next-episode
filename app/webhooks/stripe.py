@@ -95,11 +95,12 @@ def stripe_webhook():
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
 
+        target_episode = AdventureService().purchase_episode(adventure)
         current_pass = (
-            world == episode.get("world")
+            world == target_episode.get("world")
             and (
                 product != "PASS_FULL_SEASON"
-                or season == int(episode.get("season", 1))
+                or season == int(target_episode.get("season", 1))
             )
         )
         if current_pass:
@@ -111,10 +112,16 @@ def stripe_webhook():
         db.session.commit()
 
         result = None
-        if current_pass and adventure.status in {
-            AdventureStatus.PAYWALL,
-            AdventureStatus.WAITING_EPISODE,
-        }:
+        if current_pass and (
+            adventure.status in {
+                AdventureStatus.PAYWALL,
+                AdventureStatus.WAITING_EPISODE,
+            }
+            or (
+                adventure.status == AdventureStatus.COMPLETED
+                and target_episode["episode_id"] != adventure.episode_id
+            )
+        ):
             result = AdventureService().activate_purchase(adventure)
             SmsService().send_sms(
                 adventure.phone_number,

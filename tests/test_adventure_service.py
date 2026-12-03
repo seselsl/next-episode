@@ -115,9 +115,280 @@ def test_split_sequence_waits_for_episode_six_answer(app, monkeypatch):
                 question = service.load_current_question(adventure)
                 assert service.process_answer(adventure, question["correct"]) == "correct"
                 assert adventure.status == AdventureStatus.WAITING_EPISODE
-        assert adventure.status == AdventureStatus.COMPLETED
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
         assert final_pass.remaining == 4
         assert "END OF EPISODE 18" in sent[-1]
+        assert "Reply NEXT" in sent[-1]
+        for number in range(19, 23):
+            assert service.request_next_episode(adventure) == "started"
+            assert adventure.episode_id == f"platform13_split_ep{number}"
+            question = service.load_current_question(adventure)
+            if number == 20:
+                assert service.process_answer(adventure, choose_wrong(question)) == "continued"
+                assert "Hint:" in sent[-1]
+                assert "Correct answer:" in sent[-1]
+            else:
+                answer = "A" if question["type"] == "story_choice" else question["correct"]
+                assert service.process_answer(adventure, answer) == "correct"
+            assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert final_pass.remaining == 0
+        assert service.request_next_episode(adventure) == "purchase_required"
+        last_pass = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_split_last")
+        db.session.commit()
+        assert service.request_next_episode(adventure) == "started"
+        assert adventure.episode_id == "platform13_split_ep23"
+        question = service.load_current_question(adventure)
+        assert service.process_answer(adventure, question["correct"]) == "correct"
+        assert service.request_next_episode(adventure) == "started"
+        assert adventure.episode_id == "platform13_split_ep24"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert last_pass.remaining == 5
+        assert "END OF EPISODE 24" in sent[-1]
+        assert "Reply NEXT" in sent[-1]
+        for number in range(25, 30):
+            assert service.request_next_episode(adventure) == "started"
+            assert adventure.episode_id == f"platform13_split_ep{number}"
+            question = service.load_current_question(adventure)
+            if number == 26:
+                assert service.process_answer(adventure, choose_wrong(question)) == "continued"
+                assert "Hint:" in sent[-1]
+                assert "Correct answer:" in sent[-1]
+            else:
+                answer = "A" if question["type"] == "story_choice" else question["correct"]
+                assert service.process_answer(adventure, answer) == "correct"
+            assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert last_pass.remaining == 0
+        assert service.request_next_episode(adventure) == "purchase_required"
+        finale_pass = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_split_finale")
+        db.session.commit()
+        assert service.request_next_episode(adventure) == "started"
+        assert adventure.episode_id == "platform13_split_ep30"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert finale_pass.remaining == 6
+        assert sent[-2].startswith("Part 1/2\n\n")
+        assert sent[-1].startswith("Part 2/2\n\n")
+        assert all(len(message) <= 1600 for message in sent[-2:])
+        finale = service.story_service.load_episode("platform13_split_ep30")["scenes"][0]
+        assert (
+            sent[-2][len("Part 1/2\n\n"):] + sent[-1][len("Part 2/2\n\n"):]
+        ) == finale["message"]
+        for number in range(31, 37):
+            assert service.request_next_episode(adventure) == "started"
+            assert adventure.episode_id == f"platform13_split_ep{number}"
+            if number < 36:
+                question = service.load_current_question(adventure)
+                answer = "A" if question["type"] == "story_choice" else question["correct"]
+                assert service.process_answer(adventure, answer) == "correct"
+                assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert finale_pass.remaining == 0
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert "END OF EPISODE 36" in sent[-1]
+        assert "Reply NEXT" in sent[-1]
+
+
+def test_seven_episode_pass_delivers_episodes_37_to_42(app, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone, message: sent.append(message),
+    )
+    with app.app_context():
+        service = AdventureService()
+        phone = "+15550000039"
+        adventure = Adventure(
+            phone_number=phone,
+            episode_id="platform13_split_ep36",
+            episode_number=6,
+            current_scene_id="P13-S2-E1-S6",
+            status=AdventureStatus.COMPLETED,
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        db.session.commit()
+        assert service.request_next_episode(adventure) == "purchase_required"
+        purchase = create_pass(
+            phone, "platform13", 2, PASS_7_EPISODES, "cs_split_season_two"
+        )
+        db.session.commit()
+        for number in range(37, 43):
+            assert service.request_next_episode(adventure) == "started"
+            assert adventure.episode_id == f"platform13_split_ep{number}"
+            if number < 42:
+                question = service.load_current_question(adventure)
+                if number == 38:
+                    assert service.process_answer(adventure, choose_wrong(question)) == "continued"
+                    assert "Hint:" in sent[-1]
+                    assert "Correct answer:" in sent[-1]
+                else:
+                    answer = "A" if question["type"] == "story_choice" else question["correct"]
+                    assert service.process_answer(adventure, answer) == "correct"
+                assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert purchase.remaining == 1
+        assert adventure.status == AdventureStatus.COMPLETED
+        assert "END OF EPISODE 42" in sent[-1]
+
+
+def test_season_two_full_pass_delivers_episodes_37_to_42(app, monkeypatch):
+    from app.scheduler.jobs import release_due_episodes
+    from app.services.episode_pass_service import PASS_FULL_SEASON
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone, message: sent.append(message),
+    )
+    monkeypatch.setattr(
+        AdventureService, "next_allowed_message_time", lambda self, adventure, now: now
+    )
+    with app.app_context():
+        phone = "+15550000038"
+        adventure = Adventure(
+            phone_number=phone,
+            episode_id="platform13_split_ep36",
+            episode_number=6,
+            current_scene_id="P13-S2-E1-S6",
+            status=AdventureStatus.WAITING_EPISODE,
+            next_episode_available_at=datetime.now(timezone.utc).replace(tzinfo=None)
+            - timedelta(minutes=5),
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        purchase = create_pass(phone, "platform13", 2, PASS_FULL_SEASON, "cs_full_s2_split")
+        db.session.commit()
+        release_due_episodes(app)
+        db.session.refresh(adventure)
+        assert adventure.episode_id == "platform13_split_ep37"
+        assert "[THE FORGOTTEN CARRIAGE]" in sent[-1]
+        service = AdventureService()
+        for number in range(37, 42):
+            assert adventure.episode_id == f"platform13_split_ep{number}"
+            question = service.load_current_question(adventure)
+            answer = "A" if question["type"] == "story_choice" else question["correct"]
+            assert service.process_answer(adventure, answer) == "correct"
+            assert service.request_next_episode(adventure) == "started"
+        assert adventure.episode_id == "platform13_split_ep42"
+        assert adventure.status == AdventureStatus.COMPLETED
+        assert purchase.remaining is None
+        assert "END OF EPISODE 42" in sent[-1]
+
+
+def test_finale_second_sms_failure_does_not_complete_or_charge(app, monkeypatch, caplog):
+    sent = []
+
+    def fail_second(self, phone, message):
+        sent.append(message)
+        if len(sent) == 2:
+            raise RuntimeError("SMS rejected")
+
+    monkeypatch.setattr("app.services.sms_service.SmsService.send_sms", fail_second)
+    with app.app_context():
+        service = AdventureService()
+        phone = "+15550000035"
+        adventure = Adventure(
+            phone_number=phone,
+            episode_id="platform13_split_ep29",
+            episode_number=29,
+            current_scene_id="P13-E5-S5",
+            status=AdventureStatus.WAITING_EPISODE,
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        purchase = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_finale_failure")
+        db.session.commit()
+        adventure_id = adventure.id
+        purchase_id = purchase.id
+        with pytest.raises(RuntimeError, match="SMS rejected"):
+            service.request_next_episode(adventure)
+        assert "retrying may resend earlier parts" in caplog.text
+        db.session.expire_all()
+        adventure = db.session.get(Adventure, adventure_id)
+        from app.models.adventure import EpisodePass, EpisodeUnlock
+
+        assert adventure.episode_id == "platform13_split_ep29"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert db.session.get(EpisodePass, purchase_id).remaining == 7
+        assert EpisodeUnlock.query.filter_by(
+            phone_number=phone, episode_id="platform13_split_ep30"
+        ).count() == 0
+        assert EpisodeCompletion.query.filter_by(
+            adventure_id=adventure_id, episode_id="platform13_split_ep30"
+        ).count() == 0
+        assert service.request_next_episode(adventure) == "started"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert db.session.get(EpisodePass, purchase_id).remaining == 6
+        assert len(sent) == 4
+
+
+@pytest.mark.parametrize(
+    ("product", "expected_status", "expected_episode"),
+    [
+        ("PASS_7_EPISODES", AdventureStatus.ACTIVE, "platform13_split_ep31"),
+        ("PASS_FULL_SEASON", AdventureStatus.PAYWALL, "platform13_split_ep30"),
+    ],
+)
+def test_daily_release_respects_season_pass_boundary(
+    app, monkeypatch, product, expected_status, expected_episode
+):
+    from app.scheduler.jobs import release_due_episodes
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone, message: sent.append(message),
+    )
+    monkeypatch.setattr(
+        AdventureService, "next_allowed_message_time", lambda self, adventure, now: now
+    )
+    with app.app_context():
+        phone = "+15550000037"
+        adventure = Adventure(
+            phone_number=phone,
+            episode_id="platform13_split_ep30",
+            episode_number=30,
+            current_scene_id="P13-E5-S6",
+            status=AdventureStatus.WAITING_EPISODE,
+            next_episode_available_at=datetime.now(timezone.utc).replace(tzinfo=None)
+            - timedelta(minutes=5),
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        purchase = create_pass(phone, "platform13", 1, product, "cs_daily_boundary")
+        db.session.commit()
+        release_due_episodes(app)
+        db.session.refresh(adventure)
+        db.session.refresh(purchase)
+        assert adventure.status == expected_status
+        assert adventure.episode_id == expected_episode
+        assert sent
+        if product == "PASS_7_EPISODES":
+            assert purchase.remaining == 6
+            assert "[THE EMPTY PASSENGER]" in sent[-1]
+        else:
+            assert purchase.remaining is None
+            assert "7 Episode Pass" in sent[-1]
+
+
+def test_active_finale_reply_sends_both_parts_and_completes(app, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone, message: sent.append(message),
+    )
+    with app.app_context():
+        adventure = Adventure(
+            phone_number="+15550000036",
+            episode_id="platform13_split_ep30",
+            episode_number=30,
+            current_scene_id="P13-E5-S6",
+            status=AdventureStatus.ACTIVE,
+        )
+        db.session.add(adventure)
+        db.session.commit()
+        AdventureService().process_answer(adventure, "A")
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert len(sent) == 2
+        assert sent[0].startswith("Part 1/2\n\n")
+        assert sent[1].startswith("Part 2/2\n\n")
 
 
 def test_episode_six_wrong_answers_keep_adventure_active(app, monkeypatch):

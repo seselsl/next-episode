@@ -32,9 +32,7 @@ def privacy():
 def _render_checkout(adventure, token):
     from app.models.adventure import EpisodePass
 
-    episode = AdventureService().story_service.load_episode(
-        adventure.episode_id
-    )
+    episode = AdventureService().purchase_episode(adventure)
     active_pass = EpisodePass.query.filter_by(
         phone_number=adventure.phone_number,
         world=episode.get("world"),

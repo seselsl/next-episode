@@ -308,7 +308,7 @@ def send_story_message():
         )
     message = SmsService.format_scene(personalized_scene, question)
     try:
-        delivery = SmsService().send_sms(phone_number, message)
+        delivery = SmsService().send_scene(phone_number, personalized_scene, question)
     except SmsConfigurationError as exc:
         return jsonify(error=str(exc), message=message), 503
     except TwilioRestException as exc:
@@ -326,7 +326,7 @@ def send_story_message():
         ), 502
 
     db.session.commit()
-    return jsonify(
+    result = dict(
         status="sent",
         phone_number=phone_number,
         episode_id=episode_id,
@@ -335,7 +335,10 @@ def send_story_message():
         message=message,
         delivery_sid=delivery.sid,
         delivery_status=delivery.status,
-    ), 201
+    )
+    if "sms_split_before" in personalized_scene:
+        result["message_parts"] = SmsService.format_scene_messages(personalized_scene)
+    return jsonify(result), 201
 
 
 @admin_bp.post("/api/admin/adventures")

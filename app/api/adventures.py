@@ -14,7 +14,7 @@ api_bp = Blueprint("api", __name__, url_prefix="/api")
 def _scene_payload(scene, question_service=None):
     question_service = question_service or QuestionService()
     if scene.get("reveal"):
-        return {
+        payload = {
             "scene_id": scene["scene_id"],
             "message": scene["message"],
             "reveal": True,
@@ -24,6 +24,9 @@ def _scene_payload(scene, question_service=None):
             "correct_message": None,
             "wrong_message": None,
         }
+        if "sms_split_before" in scene:
+            payload["message_parts"] = SmsService.format_scene_messages(scene)
+        return payload
     question_id = scene.get("question_id")
     if question_id:
         question = question_service.load_question(question_id)
@@ -218,7 +221,7 @@ def get_metrics():
     completed = db.session.query(func.count(EpisodeCompletion.id)).scalar() or 0
     episode_one_completions = (
         db.session.query(func.count(EpisodeCompletion.id))
-        .filter(EpisodeCompletion.episode_number == 1)
+        .filter(EpisodeCompletion.episode_number == 1, EpisodeCompletion.season == 1)
         .scalar()
         or 0
     )

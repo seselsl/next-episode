@@ -83,9 +83,8 @@ def episode_message_lengths(episode, question_service):
         scene_questions = _scene_questions(scene, questions)
         messages = []
         for question in scene_questions:
-            messages.append(_message(
-                "scene", SmsService.format_scene(scene, question), question
-            ))
+            for message in SmsService.format_scene_messages(scene, question):
+                messages.append(_message("scene", message, question))
             if question:
                 messages.append(_message(
                     "reminder", SmsService.format_question_reminder(question), question

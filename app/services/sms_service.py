@@ -25,6 +25,7 @@ def twilio_client():
 
 
 class SmsService:
+    MAX_SMS_CHARACTERS = 1600
     REMINDER_INTRO = (
         "The train is still waiting, and the mystery remains unsolved.\n\n"
         "Your next clue is ready whenever you are. Come back and help us "
@@ -148,7 +149,21 @@ class SmsService:
         return f"ending in {value[-4:]}" if len(value) >= 4 else "unknown"
 
     def send_scene(self, phone_number, scene, question=None):
-        return self.send_sms(phone_number, self.format_scene(scene, question))
+        messages = self.format_scene_messages(scene, question)
+        for index, message in enumerate(messages):
+            try:
+                delivery = self.send_sms(phone_number, message)
+            except Exception:
+                if index:
+                    current_app.logger.exception(
+                        "Scene SMS failed after %s of %s parts were sent to %s; "
+                        "retrying may resend earlier parts",
+                        index,
+                        len(messages),
+                        self.destination_hint(phone_number),
+                    )
+                raise
+        return delivery
 
     def send_transition(self, phone_number, on_success, next_scene, question=None):
         message = self.format_transition(on_success, next_scene, question)
@@ -210,3 +225,19 @@ class SmsService:
                 )
             question = QuestionService().load_question(question_id)
         return f"{scene['message']}\n\n{SmsService.format_question(question)}"
+
+    @staticmethod
+    def format_scene_messages(scene, question=None):
+        message = SmsService.format_scene(scene, question)
+        marker = scene.get("sms_split_before")
+        if marker is None:
+            return [message]
+        if not isinstance(marker, str) or not marker or message.count(marker) != 1:
+            raise ValueError("Scene requires a unique SMS split marker")
+        first, second = message.split(marker, 1)
+        if not first.strip() or not (marker + second).strip():
+            raise ValueError("Scene requires two non-empty SMS parts")
+        parts = [f"Part 1/2\n\n{first}", f"Part 2/2\n\n{marker}{second}"]
+        if any(len(part) > SmsService.MAX_SMS_CHARACTERS for part in parts):
+            raise ValueError("Scene SMS parts must not exceed 1600 characters")
+        return parts

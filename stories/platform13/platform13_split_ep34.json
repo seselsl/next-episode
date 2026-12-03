@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep34",
+  "title": "The Empty Passenger - Episode 34",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E1-S4",
+      "message": "A hidden pattern links every altered record.\n\nEach traveller passed through the same forgotten carriage.\n\nThe conductor points towards an abandoned section of track.\n\n'That carriage was sealed years ago,' they say.\n\n'Nobody was supposed to find it again.'",
+      "question_id": "LOGIC_CARRIAGE_001",
+      "on_success": "A route appears on the station map.\nDestination: The Forgotten Carriage.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The route disappears.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

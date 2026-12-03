@@ -265,9 +265,14 @@ def reply():
                 )
                 return reply_response({
                     "status": result.upper(),
-                    "season": season,
+                    "season": service.story_service.load_episode(
+                        adventure.episode_id
+                    ).get("season", 1),
                 })
 
+        purchase_episode = service.purchase_episode(adventure)
+        season = purchase_episode.get("season", 1)
+        story_title = purchase_episode.get("story_title", "Platform 13")
         public_base_url = current_app.config.get("PUBLIC_BASE_URL")
         if not public_base_url:
             return reply_response(

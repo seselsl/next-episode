@@ -11,6 +11,99 @@ from app.models.adventure import (
 )
 
 
+@pytest.mark.parametrize("command", ["NEXT", "BUY"])
+def test_season_two_purchase_targets_and_activates_next_episode(
+    client, app, monkeypatch, command
+):
+    from types import SimpleNamespace
+    from urllib.parse import urlsplit
+
+    from app.services.episode_pass_service import PASS_FULL_SEASON, create_pass
+
+    calls = []
+    sent = []
+
+    def create_session(params=None, options=None):
+        calls.append(params)
+        return SimpleNamespace(id="cs_season2", url="https://checkout.stripe.test/s2")
+
+    monkeypatch.setattr(
+        "app.services.payment_service.stripe.StripeClient",
+        lambda key: SimpleNamespace(
+            v1=SimpleNamespace(
+                checkout=SimpleNamespace(
+                    sessions=SimpleNamespace(create=create_session)
+                )
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone, message: (
+            sent.append(message) or SimpleNamespace(sid="SM_TEST", status="queued")
+        ),
+    )
+    app.config.update(
+        STRIPE_WEBHOOK_SECRET="whsec_test",
+        STRIPE_SECRET_KEY="sk_test_value",
+        PUBLIC_BASE_URL="https://example.test",
+    )
+    phone = "+15550000056"
+    with app.app_context():
+        adventure = Adventure(
+            phone_number=phone,
+            episode_id="platform13_split_ep30",
+            episode_number=30,
+            current_scene_id="P13-E5-S6",
+            status=AdventureStatus.COMPLETED,
+            sms_consent=True,
+            episode_available_at=datetime.now(timezone.utc).replace(tzinfo=None)
+            - timedelta(days=2),
+        )
+        db.session.add(adventure)
+        create_pass(phone, "platform13", 1, PASS_FULL_SEASON, "cs_season1")
+        db.session.commit()
+        adventure_id = adventure.id
+
+    response = client.post("/twilio/reply", data={"From": phone, "Body": command})
+    assert response.get_json()["status"] == "ADVENTURE_CENTRE"
+    assert response.get_json()["season"] == 2
+    assert "Season 2" in sent[-1]
+    purchase_path = urlsplit(sent[-1].splitlines()[-1]).path
+    page = client.get(purchase_path)
+    assert b"Season 2" in page.data
+    assert b"Choose Full Season Pass" in page.data
+    checkout = client.post(f"{purchase_path}/PASS_FULL_SEASON")
+    retry = client.post(f"{purchase_path}/PASS_FULL_SEASON")
+    assert checkout.status_code == retry.status_code == 302
+    assert checkout.location == retry.location == "https://checkout.stripe.test/s2"
+    assert len(calls) == 1
+    metadata = calls[0]["metadata"]
+    assert metadata["season"] == "2"
+    assert metadata["product"] == "PASS_FULL_SEASON"
+    event = {
+        "type": "checkout.session.completed",
+        "data": {"object": {
+            "id": "cs_season2",
+            "payment_status": "paid",
+            "metadata": metadata,
+        }},
+    }
+    monkeypatch.setattr(
+        "app.webhooks.stripe.stripe.Webhook.construct_event",
+        lambda payload, signature, secret: event,
+    )
+    paid = client.post("/stripe/webhook", data=b"event", headers={"Stripe-Signature": "test"})
+    assert paid.status_code == 200
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        purchase = EpisodePass.query.filter_by(stripe_session_id="cs_season2").one()
+        assert purchase.season == 2
+        assert adventure.episode_id == "platform13_split_ep31"
+        assert adventure.status == AdventureStatus.ACTIVE
+        assert adventure.episode_number == 1
+
+
 @pytest.mark.parametrize(
     ("product", "amount", "remaining"),
     [

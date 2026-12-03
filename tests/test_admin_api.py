@@ -116,7 +116,7 @@ def test_admin_grant_requires_paywall_consent_and_next_episode(client, app):
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)
         adventure.sms_consent = True
-        adventure.episode_id = "platform13_split_ep18"
+        adventure.episode_id = "platform13_split_ep42"
         db.session.commit()
     response = client.post(url, headers=headers)
     assert response.status_code == 409
@@ -183,6 +183,47 @@ def test_admin_can_send_story_episode_scene_message(client, app, monkeypatch):
     assert "Robert" in sent[0][1]
     assert "[YOUR NAME]" not in sent[0][1]
     assert sent[0][1] == response.get_json()["message"]
+
+
+def test_admin_sends_finale_as_two_messages(client, app, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.models.adventure import SmsMessageLog
+
+    sent = []
+
+    def create_message(**kwargs):
+        sent.append(kwargs["body"])
+        return SimpleNamespace(sid=f"SM_FINALE_{len(sent)}", status="queued")
+
+    app.config.update(
+        TWILIO_SMS_TEST_MODE=False,
+        TWILIO_ACCOUNT_SID="AC123",
+        TWILIO_AUTH_TOKEN="token",
+        TWILIO_FROM_NUMBER="+15550000000",
+    )
+    monkeypatch.setattr(
+        "app.services.sms_service.twilio_client",
+        lambda: SimpleNamespace(messages=SimpleNamespace(create=create_message)),
+    )
+    response = client.post(
+        "/api/admin/messages/send",
+        headers=admin_headers(app),
+        json={
+            "phone_number": "+447700900123",
+            "episode_id": "platform13_split_ep30",
+            "scene_id": "P13-E5-S6",
+        },
+    )
+    assert response.status_code == 201
+    assert response.get_json()["message_parts"] == sent
+    assert len(sent) == 2
+    assert all(len(message) <= 1600 for message in sent)
+    with app.app_context():
+        for index, message in enumerate(sent, start=1):
+            log = SmsMessageLog.query.filter_by(twilio_sid=f"SM_FINALE_{index}").one()
+            assert log.direction == "outbound"
+            assert log.body_length == len(message)
 
 
 def test_admin_send_persists_outbound_metadata(client, app, monkeypatch):

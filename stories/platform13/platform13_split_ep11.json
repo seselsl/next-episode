@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E2-S5",
-      "message": "Future You sees figures waiting on the second train and chooses their words carefully.",
+      "message": "The air inside the compartment turns freezing cold, frosted crystals blooming instantly across the window glass. Future You grips the wooden armrest, knuckles white, eyes fixed on the dense fog closing in.\n\n\"They are already waiting on the platform,\" Future You whispers, choosing every word with heavy dread. \"Hold your breath.\"",
       "question_id": "VOCAB_RELUCTANT_001",
       "on_success": "Future You grips the table.\n\nNEXT STOP: BLACKWOOD STATION.\n\nReply NEXT to start the next episode immediately (episode pass required).",
       "on_failure": "Future You looks back at the approaching train.",

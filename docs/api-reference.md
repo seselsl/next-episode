@@ -111,6 +111,14 @@ curl.exe "$BaseUrl/api/episodes/platform13_split_ep1"
 curl.exe "$BaseUrl/api/episodes/winter_wonderland_ep1/scenes/CWW-S1-E1-S1"
 ```
 
+Split reveal scenes include `message_parts` alongside the full `message`.
+The message-lengths endpoint reports each part separately. For
+`POST /api/admin/messages/send`, `message_parts` lists the sent parts and
+`delivery_sid` and `delivery_status` refer to the final part. If a later part
+fails, earlier accepted parts cannot be recalled and may be resent on retry.
+Database delivery records for a failed multipart send may roll back; the
+application log identifies partial sends.
+
 The episode endpoint can also resolve a scene ID directly:
 
 ```powershell

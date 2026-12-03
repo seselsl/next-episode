@@ -24,6 +24,30 @@ def test_checkout_requires_configuration(app):
             )
 
 
+def test_season_transition_does_not_reuse_prior_season_checkout(app):
+    from datetime import datetime, timezone
+
+    from app.models.adventure import AdventureStatus
+
+    with app.app_context():
+        app.config.update(
+            STRIPE_SECRET_KEY="sk_test_value",
+            PUBLIC_BASE_URL="https://example.test",
+        )
+        adventure = Adventure(
+            phone_number="+15550000057",
+            episode_id="platform13_split_ep30",
+            status=AdventureStatus.PAYWALL,
+            checkout_package="PASS_FULL_SEASON",
+            checkout_url="https://checkout.stripe.test/season1",
+            checkout_started_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        )
+        db.session.add(adventure)
+        db.session.commit()
+        with pytest.raises(RuntimeError, match="checkout is already in progress"):
+            PaymentService().create_checkout_session(adventure, "PASS_FULL_SEASON")
+
+
 def test_checkout_uses_configured_price_and_public_urls(app, monkeypatch):
     calls = []
 

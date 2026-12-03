@@ -344,9 +344,9 @@ def test_list_episodes_returns_every_scene_message_and_outcome(client):
     assert response.status_code == 200
     episodes = response.get_json()["episodes"]
     episode_ids = [episode["episode_id"] for episode in episodes]
-    assert len(episode_ids) == 32
+    assert len(episode_ids) == 56
     assert set(episode_ids) == {
-        *[f"platform13_split_ep{number}" for number in range(1, 19)],
+        *[f"platform13_split_ep{number}" for number in range(1, 43)],
         *[f"winter_wonderland_ep{number}" for number in range(1, 15)],
     }
     assert all(episode["scenes"] for episode in episodes)
@@ -430,10 +430,26 @@ def test_story_message_lengths_reports_episode_six_question(client):
     )
 
 
+def test_episode_thirty_previews_both_sms_messages(client):
+    scene = client.get("/api/episodes/platform13_split_ep30").get_json()["scenes"][0]
+    parts = scene["message_parts"]
+    assert len(parts) == 2
+    assert all(len(part) <= 1600 for part in parts)
+    assert parts[0].removeprefix("Part 1/2\n\n") + parts[1].removeprefix(
+        "Part 2/2\n\n"
+    ) == scene["message"]
+    episodes = client.get("/api/episodes/message-lengths").get_json()["episodes"]
+    final = next(e for e in episodes if e["episode_id"] == "platform13_split_ep30")
+    assert [
+        message["message"] for message in final["scenes"][0]["messages"]
+        if message["kind"] == "scene"
+    ] == parts
+
+
 @pytest.mark.parametrize(
     ("story_id", "episode_prefix", "episode_count"),
     [
-        ("platform13", "platform13_split_ep", 18),
+        ("platform13", "platform13_split_ep", 42),
         ("christmas_winter_wonderland", "winter_wonderland_ep", 14),
     ],
 )
@@ -1373,7 +1389,19 @@ def test_final_episode_question_and_later_replies(client, monkeypatch):
         assert adventure.episode_id == "platform13_split_ep7"
 
 
-def test_next_continues_previously_completed_episode_twelve(client, monkeypatch):
+@pytest.mark.parametrize(
+    ("previous", "scene", "next_episode", "opening"),
+    [
+        (12, "P13-E2-S6", 13, "[BLACKWOOD STATION]"),
+        (18, "P13-E3-S6", 19, "[THE CONDUCTOR] ARRIVES"),
+        (24, "P13-E4-S6", 25, "[FINAL DEPARTURE]"),
+        (30, "P13-E5-S6", 31, "[THE EMPTY PASSENGER]"),
+        (36, "P13-S2-E1-S6", 37, "[THE FORGOTTEN CARRIAGE]"),
+    ],
+)
+def test_next_continues_previously_completed_episode(
+    client, monkeypatch, previous, scene, next_episode, opening
+):
     from app.extensions import db
     from app.models.adventure import Adventure
     from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
@@ -1387,14 +1415,14 @@ def test_next_continues_previously_completed_episode_twelve(client, monkeypatch)
     with client.application.app_context():
         adventure = Adventure(
             phone_number=phone,
-            episode_id="platform13_split_ep12",
-            episode_number=12,
-            current_scene_id="P13-E2-S6",
+            episode_id=f"platform13_split_ep{previous}",
+            episode_number=previous if previous <= 30 else previous - 30,
+            current_scene_id=scene,
             status=AdventureStatus.COMPLETED,
             sms_consent=True,
         )
         db.session.add(adventure)
-        purchase = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_resume_ep12")
+        purchase = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_resume")
         db.session.commit()
         adventure_id = adventure.id
         purchase_id = purchase.id
@@ -1402,12 +1430,12 @@ def test_next_continues_previously_completed_episode_twelve(client, monkeypatch)
     response = client.post("/twilio/reply", data={"From": phone, "Body": "NEXT"})
 
     assert response.get_json()["status"] == "STARTED"
-    assert "[BLACKWOOD STATION]" in sent[-1]
+    assert opening in sent[-1]
     with client.application.app_context():
         from app.models.adventure import EpisodePass
 
         adventure = db.session.get(Adventure, adventure_id)
-        assert adventure.episode_id == "platform13_split_ep13"
+        assert adventure.episode_id == f"platform13_split_ep{next_episode}"
         assert adventure.status == AdventureStatus.ACTIVE
         assert db.session.get(EpisodePass, purchase_id).remaining == 6
 
@@ -1426,6 +1454,27 @@ def test_metrics_expose_plan_success_rates(client):
         "package_purchases",
         "package_episode_completions",
     }.issubset(metrics)
+
+
+def test_episode_completion_rate_excludes_season_two_episode_one(client, app):
+    from app.extensions import db
+    from app.models.adventure import Adventure, EpisodeCompletion
+
+    with app.app_context():
+        adventure = Adventure(phone_number="+15550000058", episode_id="platform13_split_ep31")
+        db.session.add(adventure)
+        db.session.flush()
+        for season, episode_id in [(1, "platform13_split_ep1"), (2, "platform13_split_ep31")]:
+            db.session.add(EpisodeCompletion(
+                adventure_id=adventure.id,
+                phone_number=adventure.phone_number,
+                episode_id=episode_id,
+                world="platform13",
+                season=season,
+                episode_number=1,
+            ))
+        db.session.commit()
+    assert client.get("/api/metrics").get_json()["episode_completion_rate"] == 1
 
 
 def test_metrics_count_episode_pass_purchases(client, app):

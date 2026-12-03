@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from urllib.parse import urlparse
@@ -122,6 +123,7 @@ class PaymentService:
             raise RuntimeError("PUBLIC_BASE_URL must be a valid HTTPS URL.")
 
         episode = self._episode_for_adventure(adventure)
+        current_episode = self._current_episode_for_adventure(adventure)
         world = world or episode.get("world", "platform13")
         season = int(season or episode.get("season", 1))
         if (
@@ -131,6 +133,10 @@ class PaymentService:
             episode = self._episode_for_season(world, season)
         amount_pence = pass_price(product)
         checkout_key = product
+        if episode.get("season") != current_episode.get("season"):
+            # The checkout_package column holds at most 16 characters.
+            context = f"{product}:{world}:{season}".encode("utf-8")
+            checkout_key = "S" + hashlib.sha256(context).hexdigest()[:15]
         existing_pass = available_pass(
             adventure.phone_number,
             {"world": world, "season": season},
@@ -145,7 +151,7 @@ class PaymentService:
         ):
             if adventure.checkout_package != checkout_key:
                 raise RuntimeError(
-                    f"A {adventure.checkout_package} checkout is already in progress."
+                    "A different checkout is already in progress."
                 )
             if adventure.checkout_url:
                 return SimpleNamespace(url=adventure.checkout_url)
@@ -320,6 +326,12 @@ class PaymentService:
 
     @staticmethod
     def _episode_for_adventure(adventure):
+        from app.services.adventure_service import AdventureService
+
+        return AdventureService().purchase_episode(adventure)
+
+    @staticmethod
+    def _current_episode_for_adventure(adventure):
         from app.services.story_service import StoryService
 
         return StoryService().load_episode(adventure.episode_id)

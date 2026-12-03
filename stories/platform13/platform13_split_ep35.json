@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep35",
+  "title": "The Empty Passenger - Episode 35",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E1-S5",
+      "message": "Before leaving, the passenger notices words carved into the silver bench.\n\nMEMORIES CAN BE TAKEN.\n__________ CANNOT.\n\nOne word has been scratched away.\n\nThe conductor stares at the message.\n\n'I hoped I'd never see that warning again.'",
+      "question_id": "VOCAB_ERASED_001",
+      "on_success": "The missing word appears.\n\nMEMORIES CAN BE TAKEN.\nIDENTITIES CANNOT.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The warning remains incomplete.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

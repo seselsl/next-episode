@@ -6,7 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-E3-S4",
-      "message": "Your double opens an old engineer's notebook.\n\nA puzzle is written beside a sketch of a railway cart.",
+      "message": "A heavy mechanical clock ticks down from the station rafters. Beside a sketch of an antique railway cart, a logic puzzle blocks the next clue.",
       "question_id": "LOGIC_CLOCK_001",
       "on_success": "Your double nods.\n\n\"Journey 54. That's the one nobody talks about.\"\n\nThe notebook trembles.\n\nA folded page slips out.\n\nAcross the top, written in red ink:\n\nDO NOT REMEMBER JOURNEY 54.\n\nReply NEXT to start the next episode immediately (episode pass required).",
       "on_failure": "The records rearrange themselves.",

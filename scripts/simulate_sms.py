@@ -131,7 +131,7 @@ def main():
                 if current.status != AdventureStatus.PAYWALL:
                     print("[Simulated payment is available only at the paywall.]")
                     continue
-                current_episode = story.load_episode(current.episode_id)
+                current_episode = service.purchase_episode(current)
                 event = {
                     "type": "checkout.session.completed",
                     "data": {

@@ -47,6 +47,21 @@ def test_simulator_starts_selected_later_episode():
     assert "status: WAITING_EPISODE" in result.stdout
 
 
+def test_simulator_displays_both_finale_messages():
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.simulate_sms"],
+        input="+447700900123\nAlex\nplatform13_split_ep30\n/quit\n",
+        text=True,
+        capture_output=True,
+        cwd=ROOT,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "[Outgoing SMS]\nPart 1/2" in result.stdout
+    assert "[Outgoing SMS]\nPart 2/2" in result.stdout
+    assert "END OF SEASON 1" in result.stdout
+
+
 def test_simulator_next_shows_purchase_link():
     result = subprocess.run(
         [sys.executable, "-m", "scripts.simulate_sms"],
