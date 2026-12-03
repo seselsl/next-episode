@@ -29,14 +29,19 @@ class StoryService:
         episode_file = self._find_episode_file(episode_id)
         with episode_file.open("r", encoding="utf-8") as handle:
             episode = json.load(handle)
-        self._validate_episode(episode, episode_file.parent)
+        self._validate_episode(episode, self._question_directory(episode_file))
         return episode
 
     def list_episodes(self):
-        episode_files = sorted(self.stories_dir.glob("**/*_ep*.json"))
+        episode_files = sorted(
+            path for path in self.stories_dir.glob("**/*_ep*.json")
+            if not any(part.lower() in {"backup", "bakcup"} for part in path.parts)
+        )
         return [
-            self.load_episode(episode_file.stem)
+            episode
             for episode_file in episode_files
+            for episode in [self.load_episode(episode_file.stem)]
+            if not episode.get("catalog_hidden")
         ]
 
     def list_season_episodes(self, world, season):
@@ -52,9 +57,7 @@ class StoryService:
 
     def get_next_episode(self, episode_id):
         current = self.load_episode(episode_id)
-        episodes = self.list_season_episodes(
-            current.get("world"), current.get("season")
-        )
+        episodes = self._sequence_episodes(current)
         for index, episode in enumerate(episodes):
             if episode["episode_id"] == episode_id:
                 return episodes[index + 1] if index + 1 < len(episodes) else None
@@ -62,9 +65,7 @@ class StoryService:
 
     def get_episode_number(self, episode_id):
         episode = self.load_episode(episode_id)
-        episodes = self.list_season_episodes(
-            episode.get("world"), episode.get("season")
-        )
+        episodes = self._sequence_episodes(episode)
         return next(
             index
             for index, candidate in enumerate(episodes, start=1)
@@ -72,7 +73,34 @@ class StoryService:
         )
 
     def question_service_for_episode(self, episode_id):
-        return QuestionService(self._find_episode_file(episode_id).parent)
+        return QuestionService(
+            self._question_directory(self._find_episode_file(episode_id))
+        )
+
+    @staticmethod
+    def _question_directory(episode_file):
+        directory = episode_file.parent
+        if not (directory / "questions.json").is_file() and (
+            directory.parent / "questions.json"
+        ).is_file():
+            return directory.parent
+        return directory
+
+    def _sequence_episodes(self, episode):
+        if episode["episode_id"].startswith("platform13_ep"):
+            directory = self.stories_dir / "platform13"
+            files = list(directory.glob("platform13_ep*.json"))
+            files.extend((directory / "bakcup").glob("platform13_ep*.json"))
+            episodes = [self.load_episode(path.stem) for path in files]
+            return sorted(
+                [
+                    item for item in episodes
+                    if item.get("world") == episode.get("world")
+                    and int(item.get("season", 0)) == int(episode.get("season", 0))
+                ],
+                key=lambda item: int(item["episode_id"].rsplit("_ep", 1)[1]),
+            )
+        return self.list_season_episodes(episode.get("world"), episode.get("season"))
 
     def _validate_episode(self, episode, episode_dir=None):
         question_service = QuestionService(episode_dir or self.stories_dir)
@@ -83,6 +111,11 @@ class StoryService:
         scenes = episode.get("scenes")
         if not isinstance(scenes, list) or not scenes:
             raise StoryValidationError("Episode requires a non-empty scenes list")
+        if "awaiting_continuation_message" in episode and (
+            not episode["awaiting_continuation_message"]
+            or not is_gsm7_compatible(episode["awaiting_continuation_message"])
+        ):
+            raise StoryValidationError("Episode requires a valid awaiting continuation message")
 
         scene_ids = set()
         for scene in scenes:
@@ -136,6 +169,17 @@ class StoryService:
                 ):
                     raise StoryValidationError(
                         f"Scene '{scene_id}' {transition} contains non-GSM-7 text"
+                    )
+            if "on_wrong_complete" in scene:
+                if (
+                    scene.get("reveal")
+                    or scene is not scenes[-1]
+                    or not scene["on_wrong_complete"]
+                    or not is_gsm7_compatible(scene["on_wrong_complete"])
+                ):
+                    raise StoryValidationError(
+                        f"Scene '{scene_id}' requires a valid on_wrong_complete "
+                        "message on the final question scene"
                     )
 
     def get_scene(self, episode_id, scene_id):

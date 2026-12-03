@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep4",
+  "title": "The Impossible Ticket - Episode 4",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S4",
+      "message": "With a soft mechanical chime, the lock clicks open.\n\nYou step inside. Resting on the velvet seat is a framed photograph of you standing beside this very train - looking older, weary, and dressed in unfamiliar attire.\n\nBehind the photograph, three heavy steel doors guard the carriage corridor. A faded note is pinned to the center wall:\n\nIdentify the only safe route, or be trapped in the timetable.",
+      "question_id": "LOGIC_TIME_001",
+      "on_success": "The safe door slides open with a hiss.\n\nAn old newspaper falls to the floor, and the printed date catches your eye: it is twenty years in the future.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The doors reset and wait for another answer.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

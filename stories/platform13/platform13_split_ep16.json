@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep16",
+  "title": "The Missing Journeys - Episode 16",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E3-S4",
+      "message": "Your double opens an old engineer's notebook.\n\nA puzzle is written beside a sketch of a railway cart.",
+      "question_id": "LOGIC_CLOCK_001",
+      "on_success": "Your double nods.\n\n\"Journey 54. That's the one nobody talks about.\"\n\nThe notebook trembles.\n\nA folded page slips out.\n\nAcross the top, written in red ink:\n\nDO NOT REMEMBER JOURNEY 54.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The records rearrange themselves.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

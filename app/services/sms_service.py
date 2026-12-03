@@ -182,6 +182,13 @@ class SmsService:
         return f"Correct answer: {correct_key}) {correct_text}\n\n{on_success}"
 
     @staticmethod
+    def format_wrong_completion(scene, question):
+        return (
+            f"{scene['on_failure']}\n\nHint: {question['hint']}\n\n"
+            + SmsService.format_answer_reveal(question, scene["on_wrong_complete"])
+        )
+
+    @staticmethod
     def format_question(question):
         lines = [question["question"]]
         lines.extend(

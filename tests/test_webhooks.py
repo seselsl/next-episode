@@ -344,23 +344,25 @@ def test_list_episodes_returns_every_scene_message_and_outcome(client):
     assert response.status_code == 200
     episodes = response.get_json()["episodes"]
     episode_ids = [episode["episode_id"] for episode in episodes]
-    assert len(episode_ids) == 21
+    assert len(episode_ids) == 32
     assert set(episode_ids) == {
-        *[f"platform13_ep{number}" for number in range(1, 8)],
+        *[f"platform13_split_ep{number}" for number in range(1, 19)],
         *[f"winter_wonderland_ep{number}" for number in range(1, 15)],
     }
     assert all(episode["scenes"] for episode in episodes)
     platform_episode = next(
         episode
         for episode in episodes
-        if episode["episode_id"] == "platform13_ep1"
+        if episode["episode_id"] == "platform13_split_ep1"
     )
     first_scene = platform_episode["scenes"][0]
     assert first_scene["scene_id"] == "P13-E1-S1"
     assert first_scene["message"].startswith("[PLATFORM 13]")
-    assert first_scene["correct_answer"] is None
+    assert first_scene["correct_answer"]["key"] == "B"
     assert first_scene["correct_message"].startswith("The ticket feels warm")
-    assert first_scene["wrong_message"] is None
+    assert "Hint:" in first_scene["wrong_message"]
+    assert "Correct answer: B) 35" in first_scene["wrong_message"]
+    assert "Reply NEXT" in first_scene["wrong_message"]
 
 
 def test_story_message_lengths_reports_scene_and_delivery_variants(client):
@@ -377,27 +379,27 @@ def test_story_message_lengths_reports_scene_and_delivery_variants(client):
         for scene in episode["scenes"]
         for message in scene["messages"]
     )
-    episode = next(e for e in episodes if e["episode_id"] == "platform13_ep1")
+    episode = next(e for e in episodes if e["episode_id"] == "platform13_split_ep1")
     story = StoryService()
     source = story.load_episode("platform13_ep1")
     questions = story.question_service_for_episode("platform13_ep1")
-    first_question = questions.load_question(source["scenes"][0]["question_id"])
+    split_scene = story.load_episode("platform13_split_ep1")["scenes"][0]
+    first_question = questions.load_question(split_scene["question_id"])
     second_question = questions.load_question(source["scenes"][1]["question_id"])
     opening = episode["scenes"][0]["messages"]
     opening_message = next(m for m in opening if m["kind"] == "scene")
     assert opening_message["message"] == (
-        SmsService.format_scene(source["scenes"][0], first_question)
+        SmsService.format_scene(split_scene, first_question)
     )
     assert opening_message["encoding"] == "GSM-7"
-    assert opening_message["segments"] == 3
-    assert opening_message["estimated_uk_cost_gbp"] == "0.12697"
+    wrong = next(m for m in opening if m["kind"] == "completion_after_wrong_answer")
+    assert wrong["message"] == SmsService.format_wrong_completion(split_scene, first_question)
     assert not any(m["kind"] == "retry" for m in opening)
 
-    second = episode["scenes"][1]["messages"]
-    assert next(m for m in second if m["kind"] == "transition")["message"] == (
-        source["scenes"][0]["on_success"]
-        + "\n\n"
-        + SmsService.format_scene(source["scenes"][1], second_question)
+    second_episode = next(e for e in episodes if e["episode_id"] == "platform13_split_ep2")
+    second = second_episode["scenes"][0]["messages"]
+    assert next(m for m in second if m["kind"] == "scene")["message"] == (
+        SmsService.format_scene(source["scenes"][1], second_question)
     )
     assert next(m for m in second if m["kind"] == "retry")["message"] == (
         source["scenes"][1]["on_failure"]
@@ -409,25 +411,29 @@ def test_story_message_lengths_reports_scene_and_delivery_variants(client):
     assert next(m for m in second if m["kind"] == "reminder")["message"] == (
         SmsService.REMINDER_INTRO + "\n\n" + SmsService.format_question(second_question)
     )
-    third = episode["scenes"][2]["messages"]
-    wrong = next(m for m in third if m["kind"] == "transition_after_second_wrong_answer")
-    assert wrong["previous_question_id"] == second_question["question_id"]
-    assert wrong["message"].startswith(
-        f"Correct answer: {second_question['correct']}) "
-        f"{second_question['options'][second_question['correct']]}\n\n"
-        f"{source['scenes'][1]['on_success']}\n\n"
+
+def test_story_message_lengths_reports_episode_six_question(client):
+    from app.services.sms_service import SmsService
+    from app.services.story_service import StoryService
+
+    episodes = client.get("/api/episodes/message-lengths").get_json()["episodes"]
+    story = StoryService()
+    final_episode = story.load_episode("platform13_split_ep6")
+    final_messages = next(
+        e for e in episodes if e["episode_id"] == "platform13_split_ep6"
+    )["scenes"][0]["messages"]
+    final_question = story.question_service_for_episode(
+        "platform13_split_ep6"
+    ).load_question(final_episode["scenes"][0]["question_id"])
+    assert next(m for m in final_messages if m["kind"] == "scene")["message"] == (
+        SmsService.format_scene(final_episode["scenes"][0], final_question)
     )
-    reveal = episode["scenes"][-1]["messages"]
-    assert next(m for m in reveal if m["kind"] == "scene")["message"] == (
-        source["scenes"][-1]["message"]
-    )
-    assert any(m["kind"] == "transition" for m in reveal)
 
 
 @pytest.mark.parametrize(
     ("story_id", "episode_prefix", "episode_count"),
     [
-        ("platform13", "platform13_ep", 7),
+        ("platform13", "platform13_split_ep", 18),
         ("christmas_winter_wonderland", "winter_wonderland_ep", 14),
     ],
 )
@@ -558,12 +564,12 @@ def test_get_episode_scene_by_scene_id_without_api_prefix(client):
 
     assert response.status_code == 200
     scene = response.get_json()
-    assert scene["episode_id"] == "platform13_ep1"
+    assert scene["episode_id"] == "platform13_split_ep1"
     assert scene["scene_id"] == "P13-E1-S1"
     assert scene["message"].startswith("[PLATFORM 13]")
-    assert scene["correct_answer"] is None
+    assert scene["correct_answer"]["key"] == "B"
     assert scene["correct_message"]
-    assert scene["wrong_message"] is None
+    assert "Hint:" in scene["wrong_message"]
 
 
 def test_get_episode_scene_returns_not_found(client):
@@ -582,7 +588,7 @@ def test_start_and_get_adventure(client):
     adventure_id = response.get_json()["id"]
     get_response = client.get(f"/api/adventures/{adventure_id}")
     assert get_response.status_code == 200
-    assert get_response.get_json()["episode_id"] == "platform13_ep1"
+    assert get_response.get_json()["episode_id"] == "platform13_split_ep1"
 
 
 def test_start_adventure_sends_episode_one_scene_one_message(client, monkeypatch):
@@ -615,6 +621,19 @@ def test_start_adventure_sends_episode_one_scene_one_message(client, monkeypatch
 def test_start_requires_phone(client):
     response = client.post("/api/adventures/start", json={})
     assert response.status_code == 400
+
+
+def test_new_platform13_adventure_cannot_skip_to_a_paid_episode(client):
+    response = client.post(
+        "/api/adventures/start",
+        json={
+            "phone_number": "+15550000071",
+            "sms_consent": True,
+            "episode_id": "platform13_split_ep2",
+        },
+    )
+    assert response.status_code == 400
+    assert "episode 1" in response.get_json()["error"]
 
 
 def test_start_api_requires_sms_consent(client):
@@ -691,7 +710,7 @@ def test_twilio_inbound_processes_replies(client, caplog):
             "/twilio/inbound",
             data={
                 "From": "+15550000017",
-                "Body": "A",
+                "Body": "B",
                 "MessageSid": "SM123",
             },
         )
@@ -706,7 +725,8 @@ def test_twilio_inbound_processes_replies(client, caplog):
         adventure = Adventure.query.filter_by(
             phone_number="+15550000017"
         ).one()
-        assert adventure.current_scene_id == "P13-E1-S2"
+        assert adventure.current_scene_id == "P13-E1-S1"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
 
 
 @pytest.mark.parametrize("route", ["/twilio/inbound", "/twilio/reply", "/sms"])
@@ -777,7 +797,14 @@ def test_outbound_metadata_survives_reply_requests(client, app, monkeypatch):
         "/api/adventures/start",
         json={"phone_number": phone, "sms_consent": True},
     ).status_code == 201
-    assert client.post("/sms", data={"From": phone, "Body": "A"}).status_code == 200
+    assert client.post("/sms", data={"From": phone, "Body": "B"}).status_code == 200
+    with app.app_context():
+        from app.extensions import db
+        from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
+
+        create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_log_test")
+        db.session.commit()
+    assert client.post("/sms", data={"From": phone, "Body": "NEXT"}).status_code == 200
     with app.app_context():
         adventure = Adventure.query.filter_by(phone_number=phone).one()
         question = AdventureService().load_current_question(adventure)
@@ -789,7 +816,7 @@ def test_outbound_metadata_survives_reply_requests(client, app, monkeypatch):
         logs = SmsMessageLog.query.filter_by(direction="outbound").order_by(
             SmsMessageLog.id
         ).all()
-        assert [log.twilio_sid for log in logs] == [f"SM_FAKE_{i}" for i in range(1, 5)]
+        assert [log.twilio_sid for log in logs] == [f"SM_FAKE_{i}" for i in range(1, 6)]
         assert [log.body_length for log in logs] == [len(item["body"]) for item in sent]
 
 
@@ -798,9 +825,30 @@ def test_twilio_valid_reply(client, app):
         "/api/adventures/start",
         json={"phone_number": "+15550000011", "sms_consent": True},
     )
-    response = client.post("/twilio/reply", data={"From": "+15550000011", "Body": "A"})
+    response = client.post("/twilio/reply", data={"From": "+15550000011", "Body": "B"})
     assert response.status_code == 200
-    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+    assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
+
+
+def test_opening_wrong_reply_sends_combined_completion(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    phone = "+15550000074"
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": phone, "sms_consent": True},
+    )
+    sent.clear()
+    response = client.post("/sms", data={"From": phone, "Body": "A"})
+
+    assert response.get_json()["answer_result"] == "continued"
+    assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
+    assert len(sent) == 1
+    assert "Hint:" in sent[0] and "Correct answer: B) 35" in sent[0]
+    assert "Reply NEXT" in sent[0]
 
 
 def test_twilio_reply_accepts_whatsapp_sender_format(client):
@@ -814,11 +862,11 @@ def test_twilio_reply_accepts_whatsapp_sender_format(client):
 
     response = client.post(
         "/twilio/reply",
-        data={"From": "whatsapp:+447700900123", "Body": "A"},
+        data={"From": "whatsapp:+447700900123", "Body": "B"},
     )
 
     assert response.status_code == 200
-    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+    assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
 
 
 def test_twilio_reply_uses_waid_when_from_is_unavailable(client):
@@ -832,7 +880,7 @@ def test_twilio_reply_uses_waid_when_from_is_unavailable(client):
 
     response = client.post(
         "/twilio/reply",
-        data={"WaId": "447700900124", "Body": "A", "MessageSid": "SM124"},
+        data={"WaId": "447700900124", "Body": "B", "MessageSid": "SM124"},
     )
 
     assert response.status_code == 200
@@ -843,7 +891,7 @@ def test_twilio_reply_uses_waid_when_from_is_unavailable(client):
         adventure = Adventure.query.filter_by(
             phone_number="+447700900124"
         ).one()
-        assert adventure.current_scene_id == "P13-E1-S2"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
 
 
 def test_twilio_reply_matches_legacy_formatted_phone_number(client):
@@ -861,11 +909,11 @@ def test_twilio_reply_matches_legacy_formatted_phone_number(client):
 
     response = client.post(
         "/twilio/reply",
-        data={"From": "+15550000030", "Body": "A"},
+        data={"From": "+15550000030", "Body": "B"},
     )
 
     assert response.status_code == 200
-    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+    assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
 
 
 def test_sms_alias_receives_twilio_reply(client):
@@ -876,11 +924,11 @@ def test_sms_alias_receives_twilio_reply(client):
 
     response = client.post(
         "/sms",
-        data={"From": "+15550000024", "Body": "A"},
+        data={"From": "+15550000024", "Body": "B"},
     )
 
     assert response.status_code == 200
-    assert response.get_json()["current_scene_id"] == "P13-E1-S2"
+    assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
 
 
 def test_twilio_originated_reply_returns_valid_twiml(client):
@@ -893,7 +941,7 @@ def test_twilio_originated_reply_returns_valid_twiml(client):
         "/twilio/reply",
         data={
             "From": "+15550000025",
-            "Body": "A",
+            "Body": "B",
             "MessageSid": "SM123",
         },
     )
@@ -903,7 +951,7 @@ def test_twilio_originated_reply_returns_valid_twiml(client):
     assert "<Response" in response.get_data(as_text=True)
 
 
-def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monkeypatch):
+def test_correct_reply_sends_success_and_waits_for_next_episode(client, app, monkeypatch):
     sent = []
     monkeypatch.setattr(
         "app.services.sms_service.SmsService.send_sms",
@@ -917,13 +965,14 @@ def test_correct_reply_sends_success_and_next_scene_in_one_sms(client, app, monk
 
     response = client.post(
         "/twilio/reply",
-        data={"From": "+15550000013", "Body": "A"},
+        data={"From": "+15550000013", "Body": "B"},
     )
 
     assert response.status_code == 200
     assert len(sent) == 1
     assert "The ticket feels warm." in sent[0][1]
-    assert "The next evening" in sent[0][1]
+    assert "The next evening" not in sent[0][1]
+    assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
 
 
 def test_twilio_unknown_phone(client):
@@ -961,7 +1010,7 @@ def test_buy_logs_story_and_database_context(client, monkeypatch, caplog):
     assert "BUY/NEXT purchase options sent" in caplog.text
     assert "world=platform13" in caplog.text
     assert "season=1" in caplog.text
-    assert "episode=platform13_ep1" in caplog.text
+    assert "episode=platform13_split_ep1" in caplog.text
     assert "scene=P13-E1-S1" in caplog.text
     assert "adventure_changed=False" in caplog.text
 
@@ -974,7 +1023,13 @@ def test_twilio_wrong_answer_returns_retry(client):
         "/api/adventures/start",
         json={"phone_number": "+15550000012", "sms_consent": True},
     )
-    client.post("/twilio/reply", data={"From": "+15550000012", "Body": "A"})
+    client.post("/twilio/reply", data={"From": "+15550000012", "Body": "B"})
+    with client.application.app_context():
+        from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
+
+        create_pass("+15550000012", "platform13", 1, PASS_7_EPISODES, "cs_wrong")
+        db.session.commit()
+    client.post("/twilio/reply", data={"From": "+15550000012", "Body": "NEXT"})
     with client.application.app_context():
         adventure = Adventure.query.filter_by(phone_number="+15550000012").one()
         question = AdventureService().load_current_question(adventure)
@@ -994,6 +1049,8 @@ def test_twilio_wrong_answer_returns_retry(client):
 def test_purchase_command_directs_user_to_website(
     client, app, monkeypatch, command
 ):
+    from urllib.parse import urlsplit
+
     from app.extensions import db
     from app.models.adventure import Adventure
 
@@ -1025,18 +1082,23 @@ def test_purchase_command_directs_user_to_website(
         "website": "https://next.example",
         "season": 1,
     }
-    assert sent == [
-        (
-            "+15550000018",
-            (
-                "Choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
-                "(GBP 8.99), or Full Season Pass (GBP 20.99) for Platform 13 "
-                "Season 1 in the Adventure Centre."
-            ),
-        )
-    ]
-    assert "purchase/" not in sent[0][1]
-    assert "http" not in sent[0][1]
+    assert len(sent) == 1
+    assert sent[0][0] == "+15550000018"
+    message, link = sent[0][1].rsplit("\n", 1)
+    assert message == (
+        "Choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
+        "(GBP 8.99), or Full Season Pass (GBP 20.99) for Platform 13 "
+        "Season 1 in the Adventure Centre:"
+    )
+    parsed = urlsplit(link)
+    assert parsed.scheme == "https"
+    assert parsed.netloc == "next.example"
+    assert parsed.path.startswith(f"/purchase/{adventure_id}/")
+    purchase_page = client.get(parsed.path)
+    assert purchase_page.status_code == 200
+    assert b"7 Episode Pass" in purchase_page.data
+    assert b"30 Episode Pass" in purchase_page.data
+    assert b"Full Season Pass" in purchase_page.data
 
 
 def test_next_delivers_episode_and_decrements_episode_pass(
@@ -1082,7 +1144,7 @@ def test_next_delivers_episode_and_decrements_episode_pass(
         purchase = EpisodePass.query.filter_by(
             stripe_session_id="cs_next_webhook"
         ).one()
-        assert adventure.episode_id == "platform13_ep2"
+        assert adventure.episode_id == "platform13_split_ep2"
         assert purchase.remaining == 6
         assert EpisodePass.query.count() == 1
 
@@ -1180,6 +1242,29 @@ def test_buy_reports_missing_stripe_configuration(client, app):
     assert "PUBLIC_BASE_URL" in response.get_json()["error"]
 
 
+@pytest.mark.parametrize("base_url", ["http://next.example", "   "])
+def test_buy_rejects_invalid_public_url_without_sending_link(
+    client, app, monkeypatch, base_url
+):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    phone = "+15550000075"
+    client.post(
+        "/api/adventures/start",
+        json={"phone_number": phone, "sms_consent": True},
+    )
+    sent.clear()
+    app.config["PUBLIC_BASE_URL"] = base_url
+    response = client.post("/sms", data={"From": phone, "Body": "BUY"})
+
+    assert response.status_code == 503
+    assert "PUBLIC_BASE_URL" in response.get_json()["error"]
+    assert sent == []
+
+
 def test_resume_reply_is_not_a_question_in_new_flow(client, app):
     from app.extensions import db
     from app.models.adventure import Adventure
@@ -1208,13 +1293,13 @@ def test_other_reply_does_not_clear_penalty(client, app):
     adventure_id = start.get_json()["id"]
     response = client.post(
         "/twilio/reply",
-        data={"From": "+15550000016", "Body": "A"},
+        data={"From": "+15550000016", "Body": "B"},
     )
 
     assert response.get_json()["answer_result"] == "correct"
 
 
-def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
+def test_final_episode_question_and_later_replies(client, monkeypatch):
     from app.extensions import db
     from app.models.adventure import Adventure
 
@@ -1230,6 +1315,8 @@ def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
     adventure_id = start.get_json()["id"]
     with client.application.app_context():
         adventure = db.session.get(Adventure, adventure_id)
+        adventure.episode_id = "platform13_split_ep5"
+        adventure.episode_number = 5
         adventure.current_scene_id = "P13-E1-S5"
         adventure.purchased = True
         from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
@@ -1255,7 +1342,74 @@ def test_final_correct_reply_completes_with_reveal_message(client, monkeypatch):
     )
 
     assert response.get_json()["status"] == AdventureStatus.WAITING_EPISODE
+    response = client.post(
+        "/twilio/reply",
+        data={"From": "+15550000014", "Body": "NEXT"},
+    )
+    assert response.get_json()["status"] == "STARTED"
     assert "FRONT PAGE" in sent[-1]
+    assert "4, 8, 16, 32, ?" in sent[-1]
+    with client.application.app_context():
+        assert db.session.get(Adventure, adventure_id).status == AdventureStatus.ACTIVE
+    response = client.post(
+        "/twilio/reply", data={"From": "+15550000014", "Body": "C"}
+    )
+    assert response.get_json()["answer_result"] == "correct"
+    assert response.get_json()["status"] == AdventureStatus.ACTIVE
+    assert "Your answer has been recorded" in sent[-1]
+    response = client.post(
+        "/twilio/reply", data={"From": "+15550000014", "Body": "A"}
+    )
+    assert response.status_code == 200
+    assert "Your answer has been recorded" in sent[-1]
+    response = client.post(
+        "/twilio/reply", data={"From": "+15550000014", "Body": "NEXT"}
+    )
+    assert response.get_json()["status"] == "STARTED"
+    assert "TRAVELLER 4517" in sent[-1]
+    with client.application.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        assert adventure.status == AdventureStatus.ACTIVE
+        assert adventure.episode_id == "platform13_split_ep7"
+
+
+def test_next_continues_previously_completed_episode_twelve(client, monkeypatch):
+    from app.extensions import db
+    from app.models.adventure import Adventure
+    from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    phone = "+15550000034"
+    with client.application.app_context():
+        adventure = Adventure(
+            phone_number=phone,
+            episode_id="platform13_split_ep12",
+            episode_number=12,
+            current_scene_id="P13-E2-S6",
+            status=AdventureStatus.COMPLETED,
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        purchase = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_resume_ep12")
+        db.session.commit()
+        adventure_id = adventure.id
+        purchase_id = purchase.id
+
+    response = client.post("/twilio/reply", data={"From": phone, "Body": "NEXT"})
+
+    assert response.get_json()["status"] == "STARTED"
+    assert "[BLACKWOOD STATION]" in sent[-1]
+    with client.application.app_context():
+        from app.models.adventure import EpisodePass
+
+        adventure = db.session.get(Adventure, adventure_id)
+        assert adventure.episode_id == "platform13_split_ep13"
+        assert adventure.status == AdventureStatus.ACTIVE
+        assert db.session.get(EpisodePass, purchase_id).remaining == 6
 
 
 def test_metrics_expose_plan_success_rates(client):

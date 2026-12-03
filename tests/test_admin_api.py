@@ -7,6 +7,20 @@ def admin_headers(app):
     return {"X-Admin-Key": "test-admin-key"}
 
 
+def test_admin_adventures_page_displays_adventure_id(client):
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": "+15550000071", "sms_consent": True},
+    )
+    adventure_id = start.get_json()["id"]
+
+    response = client.get("/admin/adventures")
+
+    assert response.status_code == 200
+    assert b"<th>Adventure ID</th>" in response.data
+    assert f"<td>{adventure_id}</td>".encode() in response.data
+
+
 def test_admin_crud_requires_key(client):
     client.application.config["ADMIN_API_KEY"] = "test-admin-key"
 
@@ -21,6 +35,122 @@ def test_admin_crud_rejects_unconfigured_key(client):
 
     assert response.status_code == 503
     assert "ADMIN_API_KEY" in response.get_json()["error"]
+
+
+def test_admin_grants_next_episode_without_sms_or_pass_charge(client, app, monkeypatch):
+    from datetime import datetime
+
+    from app.models.adventure import EpisodePass, EpisodeUnlock
+    from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone_number, body: sent.append(body),
+    )
+    headers = admin_headers(app)
+    phone = "+15550000076"
+    start = client.post(
+        "/api/adventures/start",
+        json={"phone_number": phone, "sms_consent": True},
+    )
+    adventure_id = start.get_json()["id"]
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.status = AdventureStatus.PAYWALL
+        adventure.next_episode_available_at = datetime(2026, 1, 1)
+        purchase = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_grant")
+        db.session.commit()
+        purchase_id = purchase.id
+    sent.clear()
+    url = f"/api/admin/adventures/{adventure_id}/grant-next-episode"
+
+    assert client.post(url).status_code == 401
+    response = client.post(url, headers=headers)
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "status": "granted",
+        "episode_id": "platform13_split_ep2",
+        "delivery": "awaiting_next",
+    }
+    assert sent == []
+    assert client.post(url, headers=headers).get_json()["status"] == "already_granted"
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert adventure.next_episode_available_at is None
+        assert EpisodeUnlock.query.one().episode_pass_id is None
+        assert db.session.get(EpisodePass, purchase_id).remaining == 7
+
+    response = client.post("/sms", data={"From": phone, "Body": "NEXT"})
+    assert response.get_json()["status"] == "STARTED"
+    assert len(sent) == 1
+    with app.app_context():
+        assert db.session.get(Adventure, adventure_id).episode_id == "platform13_split_ep2"
+        assert db.session.get(EpisodePass, purchase_id).remaining == 7
+
+
+def test_admin_grant_requires_paywall_consent_and_next_episode(client, app):
+    headers = admin_headers(app)
+    assert client.post(
+        "/api/admin/adventures/999/grant-next-episode", headers=headers
+    ).status_code == 404
+    with app.app_context():
+        adventure = Adventure(
+            phone_number="+15550000077",
+            episode_id="platform13_split_ep1",
+            status=AdventureStatus.ACTIVE,
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        db.session.commit()
+        adventure_id = adventure.id
+    url = f"/api/admin/adventures/{adventure_id}/grant-next-episode"
+    assert client.post(url, headers=headers).status_code == 409
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.status = AdventureStatus.PAYWALL
+        adventure.sms_consent = False
+        db.session.commit()
+    assert client.post(url, headers=headers).status_code == 409
+    with app.app_context():
+        adventure = db.session.get(Adventure, adventure_id)
+        adventure.sms_consent = True
+        adventure.episode_id = "platform13_split_ep18"
+        db.session.commit()
+    response = client.post(url, headers=headers)
+    assert response.status_code == 409
+    assert "No next episode" in response.get_json()["error"]
+
+
+def test_admin_grant_keeps_existing_paid_unlock(client, app):
+    from app.models.adventure import EpisodeUnlock
+    from app.services.episode_pass_service import PASS_7_EPISODES, create_pass
+
+    headers = admin_headers(app)
+    phone = "+15550000078"
+    with app.app_context():
+        adventure = Adventure(
+            phone_number=phone,
+            episode_id="platform13_split_ep1",
+            status=AdventureStatus.PAYWALL,
+            sms_consent=True,
+        )
+        purchase = create_pass(phone, "platform13", 1, PASS_7_EPISODES, "cs_existing_grant")
+        db.session.add(adventure)
+        db.session.add(EpisodeUnlock(
+            phone_number=phone,
+            episode_id="platform13_split_ep2",
+            episode_pass_id=purchase.id,
+        ))
+        db.session.commit()
+        adventure_id = adventure.id
+        purchase_id = purchase.id
+    url = f"/api/admin/adventures/{adventure_id}/grant-next-episode"
+    assert client.post(url, headers=headers).get_json()["status"] == "already_unlocked"
+    assert client.post(url, headers=headers).get_json()["status"] == "already_unlocked"
+    with app.app_context():
+        assert EpisodeUnlock.query.one().episode_pass_id == purchase_id
 
 
 def test_admin_can_send_story_episode_scene_message(client, app, monkeypatch):

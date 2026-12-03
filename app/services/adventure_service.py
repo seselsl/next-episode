@@ -38,7 +38,7 @@ class AdventureService:
         return datetime.now(timezone.utc).replace(tzinfo=None)
 
     def create_adventure(
-        self, phone_number, episode_id="platform13_ep1", player_name=None,
+        self, phone_number, episode_id="platform13_split_ep1", player_name=None,
         sms_consent=False, delivery_target="parent",
         delivery_time=DEFAULT_DELIVERY_TIME,
         delivery_timezone=DEFAULT_DELIVERY_TIMEZONE,
@@ -46,6 +46,8 @@ class AdventureService:
         phone_number = normalize_phone_number(phone_number)
         if phone_number is None:
             raise ValueError("phone_number must include a valid country code")
+        if episode_id == "platform13_ep1":
+            episode_id = "platform13_split_ep1"
         if delivery_target not in {"parent", "child"}:
             raise ValueError("delivery_target must be 'parent' or 'child'")
         if delivery_time not in ALLOWED_DELIVERY_TIMES:
@@ -56,6 +58,20 @@ class AdventureService:
             raise ValueError("delivery_timezone must be a valid IANA timezone")
         episode = self.story_service.load_episode(episode_id)
         active = self.load_active_adventure(phone_number, episode_id)
+        if active is None and episode_id.startswith("platform13_split_ep"):
+            candidates = Adventure.query.filter(
+                Adventure.episode_id.like("platform13%"),
+                Adventure.status.notin_([
+                    AdventureStatus.COMPLETED, AdventureStatus.OPTED_OUT,
+                ]),
+            ).order_by(Adventure.started_at.desc()).all()
+            active = next(
+                (
+                    candidate for candidate in candidates
+                    if normalize_phone_number(candidate.phone_number) == phone_number
+                ),
+                None,
+            )
         if active:
             current_app.logger.info(
                 "Quick start reused active adventure %s for destination ending in %s; "
@@ -65,6 +81,10 @@ class AdventureService:
             )
             active.opening_message_status = "reused"
             return active
+        if episode_id.startswith("platform13_ep"):
+            raise ValueError("Original Platform 13 episodes are only available to existing adventures")
+        if episode_id.startswith("platform13_split_ep") and episode_id != "platform13_split_ep1":
+            raise ValueError("Start Platform 13 at episode 1")
 
         first_scene = episode["scenes"][0]
         adventure = Adventure(
@@ -194,21 +214,25 @@ class AdventureService:
             except Exception:
                 db.session.rollback()
                 raise
+            if first_scene.get("reveal"):
+                self.complete_adventure(adventure, None)
+                return next_episode
         db.session.commit()
         return next_episode
 
     def request_next_episode(self, adventure):
+        awaiting = self.continuation_message(adventure)
         if adventure.status not in {
             AdventureStatus.WAITING_EPISODE,
             AdventureStatus.COMPLETED,
             AdventureStatus.PAYWALL,
-        }:
+        } and not awaiting:
             return "active"
         next_episode = self.story_service.get_next_episode(
             adventure.episode_id
         )
         if next_episode is None:
-            return "season_complete"
+            return "awaiting_continuation" if awaiting else "season_complete"
         if not can_unlock_episode(adventure.phone_number, next_episode):
             adventure.status = AdventureStatus.PAYWALL
             adventure.next_episode_available_at = None
@@ -333,6 +357,17 @@ class AdventureService:
             adventure.episode_id
         ).load_question(adventure.current_question_id)
 
+    def continuation_message(self, adventure):
+        if adventure.status != AdventureStatus.ACTIVE:
+            return None
+        episode = self.story_service.load_episode(adventure.episode_id)
+        message = episode.get("awaiting_continuation_message")
+        if message and EpisodeCompletion.query.filter_by(
+            adventure_id=adventure.id, episode_id=adventure.episode_id
+        ).first():
+            return message
+        return None
+
     def load_next_scene(self, adventure, on_success=None, bypass_paywall=False):
         episode = self.story_service.load_episode(adventure.episode_id)
         scene_index = next(
@@ -379,6 +414,11 @@ class AdventureService:
     def process_answer(self, adventure, answer):
         if adventure.status == AdventureStatus.PAYWALL:
             return "paywall"
+        message = self.continuation_message(adventure)
+        if message:
+            self.sms_service.send_sms(adventure.phone_number, message)
+            db.session.commit()
+            return "awaiting_continuation"
         scene = self.story_service.get_scene(
             adventure.episode_id, adventure.current_scene_id
         )
@@ -407,6 +447,13 @@ class AdventureService:
         adventure.mistakes += 1
         if question["type"] == "story_choice":
             raise AssertionError("Story choice should accept every option")
+        if scene.get("on_wrong_complete"):
+            adventure.hints_used += 1
+            adventure.questions_answered += 1
+            self.complete_adventure(
+                adventure, self.sms_service.format_wrong_completion(scene, question)
+            )
+            return "continued"
         if adventure.question_attempts == 1:
             adventure.hints_used += 1
             self._schedule_reminder(adventure)
@@ -495,7 +542,11 @@ class AdventureService:
                     completed_at=adventure.completed_at,
                 )
             )
-        if next_episode is None:
+        if current_episode.get("awaiting_continuation_message"):
+            adventure.status = AdventureStatus.ACTIVE
+            adventure.completed_at = None
+            adventure.next_episode_available_at = None
+        elif next_episode is None:
             adventure.status = AdventureStatus.COMPLETED
             adventure.next_episode_available_at = None
         else:

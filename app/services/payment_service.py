@@ -98,9 +98,7 @@ class PaymentService:
         base_url = current_app.config.get("PUBLIC_BASE_URL")
         if not base_url:
             raise RuntimeError("Set PUBLIC_BASE_URL to enable checkout.")
-        base_url = base_url.strip().rstrip("/")
-        if "://" not in base_url:
-            base_url = f"https://{base_url}"
+        base_url = cls._validated_base_url(base_url)
         return (
             f"{base_url}/purchase/{adventure.id}/"
             f"{cls.create_purchase_token(adventure)}"

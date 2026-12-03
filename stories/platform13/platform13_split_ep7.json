@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep7",
+  "title": "The Warning - Episode 7",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E2-S1",
+      "message": "[PLATFORM 13]\n\nThe older version of you slowly folds the newspaper, placing it between you on the narrow bench. For a moment, neither of you speaks over the distant hum of the hidden engine.\n\nThen, they slide a heavy brass token across the scarred wooden table.\n\nOne side is stamped:\nTRAVELLER 4517\n\nThe reverse side bears a chilling command:\nDO NOT EXIT AT BLACKWOOD STATION\n\nYou look up, heart pounding. \"Why?\"\n\nFuture You looks away into the fog, jaw tight.\n\n\"Because nobody who gets off there ever boards another train.\"",
+      "question_id": "P13-E2-CHOICE",
+      "on_success": "Future you nods slightly.\n\nThe token matters more than you realise.\n\nYou study it closely.\n\nThe engraving reveals a hidden message.\n\nYou trace the letters with your finger.\n\nA faint engraving begins to glow on the token.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "Future You keeps the token within reach.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

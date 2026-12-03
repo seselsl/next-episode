@@ -13,6 +13,55 @@ def test_load_episode():
     assert episode["scenes"][-1]["reveal"] is True
 
 
+def test_split_platform13_sequence_preserves_scenes_and_excludes_backup():
+    service = StoryService()
+    originals = [
+        service.load_episode("platform13_ep1"),
+        service.load_episode("platform13_ep2"),
+        service.load_episode("platform13_ep3"),
+    ]
+    episodes = service.list_season_episodes("platform13", 1)
+    assert [episode["episode_id"] for episode in episodes] == [
+        f"platform13_split_ep{number}" for number in range(1, 19)
+    ]
+    assert [episode["scenes"][0]["scene_id"] for episode in episodes] == [
+        scene["scene_id"] for original in originals for scene in original["scenes"]
+    ]
+    assert all(len(episode["scenes"]) == 1 for episode in episodes)
+    for index, original in enumerate(originals[1:], start=1):
+        for split, source in zip(
+            episodes[index * 6 : (index + 1) * 6], original["scenes"]
+        ):
+            scene = split["scenes"][0]
+            assert scene.get("question_id") == source.get("question_id")
+            assert scene.get("reveal") == source.get("reveal")
+            if not source.get("reveal"):
+                assert scene["message"] == source["message"]
+                assert scene["on_failure"] == source["on_failure"]
+                assert scene["on_success"].startswith(source["on_success"])
+            else:
+                assert scene["message"].startswith(
+                    source["message"].split(f"END OF EPISODE {index + 1}")[0]
+                )
+                assert f"END OF EPISODE {(index + 1) * 6}" in scene["message"]
+    for current, following in zip(episodes, episodes[1:]):
+        assert service.get_next_episode(current["episode_id"]) == following
+    assert service.get_next_episode(episodes[-1]["episode_id"]) is None
+    assert service.get_next_episode("platform13_ep1")["episode_id"] == "platform13_ep2"
+    assert service.question_service_for_episode("platform13_ep2").load_question(
+        service.load_episode("platform13_ep2")["scenes"][0]["question_id"]
+    )
+
+
+@pytest.mark.parametrize("message", ["", None, 42, "not GSM-7 \u2014"])
+def test_awaiting_continuation_message_must_be_valid(message):
+    service = StoryService()
+    episode = service.load_episode("platform13_split_ep6")
+    episode["awaiting_continuation_message"] = message
+    with pytest.raises(StoryValidationError):
+        service._validate_episode(episode)
+
+
 def test_missing_transition_message(tmp_path):
     stories = tmp_path / "platform13"
     stories.mkdir()

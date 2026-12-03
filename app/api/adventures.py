@@ -80,8 +80,13 @@ def _scene_payload(scene, question_service=None):
         } if correct_key else None,
         "correct_message": scene["on_success"],
         "wrong_message": (
-            f"{scene['on_failure']}\n\n"
-            f"Hint: {question['hint']}\n\n{SmsService.format_question(question)}"
+            (
+                SmsService.format_wrong_completion(scene, question)
+                if scene.get("on_wrong_complete")
+                else SmsService.format_hint_retry(
+                    question, question["hint"], scene["on_failure"]
+                )
+            )
             if question and question["type"] != "story_choice"
             else None
         ),
@@ -271,7 +276,7 @@ def get_metrics():
     }
     paywall_reached = (
         db.session.query(func.count(Adventure.id))
-        .filter(Adventure.episode_id == "platform13_ep1")
+        .filter(Adventure.episode_id.in_(["platform13_ep1", "platform13_split_ep1"]))
         .filter(
             (Adventure.status == AdventureStatus.PAYWALL)
             | Adventure.purchased.is_(True)
@@ -336,7 +341,7 @@ def start_adventure():
     delivery_timezone = data.get(
         "delivery_timezone", "Europe/London"
     )
-    episode_id = data.get("episode_id", "platform13_ep1")
+    episode_id = data.get("episode_id", "platform13_split_ep1")
     try:
         adventure = AdventureService().create_adventure(
             phone_number,

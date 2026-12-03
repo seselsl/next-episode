@@ -79,7 +79,7 @@ def test_episode_pass_webhook_creates_entitlement_and_charges_delivery(
         purchase = EpisodePass.query.filter_by(
             stripe_session_id=f"cs_{product}"
         ).one()
-        assert adventure.episode_id == "platform13_ep2"
+        assert adventure.episode_id == "platform13_split_ep2"
         assert purchase.remaining == remaining
         assert EpisodePass.query.count() == 1
 
@@ -93,7 +93,7 @@ def test_paid_episode_pass_unlocks_next_episode(client, app, monkeypatch):
     adventure_id = start.get_json()["id"]
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)
-        adventure.current_scene_id = "P13-E1-S2"
+        adventure.current_scene_id = "P13-E1-S1"
         adventure.status = AdventureStatus.PAYWALL
         adventure.episode_available_at = (
             datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=2)
@@ -135,7 +135,7 @@ def test_paid_episode_pass_unlocks_next_episode(client, app, monkeypatch):
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)
         assert adventure.status == AdventureStatus.ACTIVE
-        assert adventure.current_scene_id == "P13-E2-S1"
+        assert adventure.current_scene_id == "P13-E1-S2"
         assert adventure.purchased is True
         purchase = EpisodePass.query.filter_by(
             phone_number="+15550000019",
@@ -434,5 +434,5 @@ def test_duplicate_webhook_recovers_paywall_transition(client, app, monkeypatch)
     assert response.get_json()["status"] == "unlocked"
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)
-        assert adventure.episode_id == "platform13_ep2"
+        assert adventure.episode_id == "platform13_split_ep2"
         assert adventure.status == AdventureStatus.ACTIVE

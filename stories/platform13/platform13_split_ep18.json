@@ -1,0 +1,13 @@
+{
+  "episode_id": "platform13_split_ep18",
+  "title": "The Missing Journeys - Episode 18",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E3-S6",
+      "message": "The final page falls from Traveller 4517's notebook.\n\nMost of the writing has faded.\n\nOnly one message remains.\n\nYOU DO NOT LOSE MEMORIES ON PLATFORM 13.\n\nSOMEONE TAKES THEM.\n\nBeneath the message is a smaller note.\n\nI HAD A FAMILY.\n\nNOW I CAN'T REMEMBER THEIR FACES.\n\nFuture You closes the notebook.\n\nNeither of you speaks.\n\nThe tunnel ahead grows darker.\n\nThe Conductor is arriving.\n\nEND OF EPISODE 18",
+      "reveal": true
+    }
+  ]
+}

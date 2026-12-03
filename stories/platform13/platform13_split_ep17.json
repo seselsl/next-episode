@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep17",
+  "title": "The Missing Journeys - Episode 17",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E3-S5",
+      "message": "Your double hesitates before handing you the traveller's notebook.",
+      "question_id": "VOCAB_ASTONISHING_001",
+      "on_success": "Your double opens the notebook.\n\nA station bell begins ringing.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "Your double waits for you to understand.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

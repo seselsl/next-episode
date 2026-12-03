@@ -155,10 +155,12 @@ Users reply with answers.
 
 Correct answers unlock the next scene immediately.
 
-Players have two opportunities per question. The first wrong answer returns a
+Most questions give players two opportunities. The first wrong answer returns a
 hint and the same question immediately. A second wrong answer reveals the
 correct answer and continues the story. Story-choice scenes accept every valid
-choice and all paths converge.
+choice and all paths converge. In split Platform 13 Episode 1, the first wrong
+answer instead sends the failure message, hint, answer, continuation and NEXT
+instruction together, then completes the episode. NEXT requires a pass.
 
 The platform must support future stories and episodes.
 
@@ -254,7 +256,7 @@ Create:
 
 JSON
 {
-"episode_id": "platform13_ep1",
+"episode_id": "platform13_split_ep1",
 "title": "The Impossible Ticket",
 "scenes": [
 {
@@ -268,9 +270,9 @@ JSON
 }
 Questions are stored in `stories/platform13/questions.json`, keyed by
 `question_id`. Every question has a category, difficulty, question text,
-options and hint. Platform 13 Season 1 contains Episodes 1-5, with six scenes
-per episode: story choice, pattern puzzle, advanced maths, logic, vocabulary,
-and story reveal.
+options and hint. For new Platform 13 adventures, the six scenes of the
+original Episode 1 are six separate episodes: two pattern puzzles, advanced
+maths, logic, vocabulary, and a story reveal.
 
 Episode 1 is free. Completing it schedules the next episode for the next daily
 delivery time.
@@ -383,6 +385,9 @@ First wrong answer: send hint + same question, then retry immediately.
 Second wrong answer: send the correct answer + story continuation, then move
 to the next scene.
 
+Exception: split Platform 13 Episode 1 completes on the first wrong answer,
+with the hint, correct answer, continuation and NEXT instruction in one SMS.
+
 There are no penalties, locks or RESUME waits.
 
 Scheduler
@@ -425,10 +430,19 @@ Mistakes
 Status
 Platform 13 Season 1
 
-Episodes 1-5 each contain six scenes and use the shared question bank.
+New adventures use `platform13_split_ep1.json` through
+`platform13_split_ep18.json`, with one scene per episode. Episode 1 is free;
+episodes 2-18 follow the normal pass rules. After the Episode 6 pattern question
+is answered, the adventure remains active and replies acknowledge the answer.
+The player can text NEXT to start Episode 7; it is not scheduled automatically
+from this active state. Episode 12 is a reveal followed by Episode 13. Episode
+18 is a reveal that completes the current season.
+Episode 1 uses the existing `MP_SEQ_001` pattern question. Adventures already
+awaiting the earlier choice question retain it until they answer.
 
-The five episodes are stored as `platform13_ep1.json` through
-`platform13_ep5.json`.
+Existing adventures retain their original episode IDs and progression. The
+original Episode 1 and the files in `stories/platform13/bakcup/` must remain
+available for those adventures, but are excluded from the new story catalogue.
 
 For Season 2 or another world, add a story folder under `stories/` containing
 its own `questions.json` and episode JSON files. `StoryService` discovers the
@@ -549,6 +563,10 @@ The app will run at `http://127.0.0.1:5000`.
 - Admin: `GET /admin/adventures`
 - Admin CRUD: `GET/POST /api/admin/adventures`,
   `PATCH/DELETE /api/admin/adventures/{id}` using the `X-Admin-Key` header
+- Grant the next episode without payment or an automatic SMS:
+  `POST /api/admin/adventures/{id}/grant-next-episode` using the `X-Admin-Key`
+  header. The player must reply `NEXT` to receive it. See the API reference
+  for eligibility and migration requirements.
 - Send an episode scene by SMS: `POST /api/admin/messages/send` using the
   `X-Admin-Key` header and a JSON `phone_number`, `episode_id`, and `scene_id`.
   Optional fields are `player_name` and `question_id`.
@@ -575,6 +593,22 @@ $env:RUN_TWILIO_SMS_INTEGRATION = $null
 ```
 
 This sends a billable SMS. The test is skipped by default.
+
+For an interactive, local-only SMS simulation, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.simulate_sms
+```
+
+Enter a phone number, player name, and an episode ID or exact title from the
+displayed list. The simulator prints the opening message and the result of each
+reply; enter `/quit` to exit. You can start at any listed episode for testing,
+but normal pass rules still apply to `NEXT`. At the paywall, enter `PAID` or
+`/pay` to simulate buying a 7 Episode Pass; then reply `NEXT` to continue.
+These are simulator commands, not real SMS payment commands. The simulator
+uses a temporary in-memory database, does not send SMS or process payments,
+and discards progress on exit.
+Scheduled deliveries and reminders do not run in the simulator.
 
 For final delivery tracking, set `TWILIO_STATUS_CALLBACK_URL` to the public
 HTTPS URL of `/twilio/status` and keep `TWILIO_AUTH_TOKEN` configured. The app
@@ -615,8 +649,9 @@ delivery. Daily episode releases remain active independently.
 
 Stripe Checkout requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and
 `PUBLIC_BASE_URL` in the private `.env`. Purchases are initiated from the web
-Adventure Centre at `/checkout`; SMS replies direct families to the website
-without sending payment links. Server-owned prices are £2.99 for a 7 Episode
+Adventure Centre at `/checkout`; BUY and NEXT when a pass is required send a
+signed purchase-page link by SMS. The link expires after seven days; reply BUY
+again to get a new link. Server-owned prices are £2.99 for a 7 Episode
 Pass, £8.99 for a 30 Episode Pass, and £20.99 for a Full Season Pass. Configure the
 Stripe webhook at `<PUBLIC_BASE_URL>/stripe/webhook` for
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.

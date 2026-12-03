@@ -3,6 +3,7 @@
   "title": "The Impossible Ticket",
   "world": "platform13",
   "season": 1,
+  "catalog_hidden": true,
   "scenes": [
     {
       "scene_id": "P13-E1-S1",

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep10",
+  "title": "The Warning - Episode 10",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E2-S4",
+      "message": "Three altered station signs flicker above the console, each pointing toward a different branching tunnel. Only careful logical reasoning can identify the genuine route.\n\nFuture You studies your work over your shoulder and nods with a faint smile.\n\n\"Good. Never trust the obvious platform.\"\n\nThe map redraws itself with a satisfying hum. A glowing green path now bypasses Blackwood Station entirely, cutting deep into the unknown.",
+      "question_id": "LOGIC_DOOR_001",
+      "on_success": "Future You studies the signs.\n\n\"Good. Never trust the obvious route.\"\n\nThe map redraws itself.\n\nA glowing path now leads towards Blackwood Station.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The signs blink out in sequence.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

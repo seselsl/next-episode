@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep3",
+  "title": "The Impossible Ticket - Episode 3",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S3",
+      "message": "Beyond the staircase lies a silent silver train draped in heavy fog.\n\nNo engine thrums. No passengers queue on the platform. The train looks as though it has been sealed away for decades.\n\nYet, warm, golden light pours through one locked compartment window. A brass plate beside the door reads:\n\nAUTHORISED TRAVELLERS ONLY\n\nAcross the polished brass lock, a complicated railway calculation blinks in glowing green numbers.",
+      "question_id": "MATH_SPEED_001",
+      "on_success": "The lock clicks open with a soft mechanical chime.\n\nInside the compartment hangs a photograph of you beside the same train - looking decades old.\n\nBehind it lies the way forward.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The compartment lock remains closed.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

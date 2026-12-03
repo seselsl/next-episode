@@ -128,3 +128,52 @@ def test_episode_pass_migration_round_trip(monkeypatch):
         assert not inspect(connection).has_table("episode_passes")
         assert not inspect(connection).has_table("episode_unlocks")
     engine.dispose()
+
+
+def test_complimentary_unlock_migration_preserves_rows_and_blocks_unsafe_downgrade(
+    app, monkeypatch
+):
+    from importlib import import_module
+
+    import sqlalchemy as sa
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    migration = import_module("migrations.versions.007_complimentary_episode_unlocks")
+    engine = sa.create_engine("sqlite:///:memory:")
+    with engine.begin() as connection:
+        connection.execute(sa.text(
+            "CREATE TABLE episode_passes (id INTEGER PRIMARY KEY)"
+        ))
+        connection.execute(sa.text(
+            "CREATE TABLE episode_unlocks ("
+            "id INTEGER PRIMARY KEY, phone_number VARCHAR(32) NOT NULL, "
+            "episode_id VARCHAR(64) NOT NULL, episode_pass_id INTEGER NOT NULL "
+            "REFERENCES episode_passes(id), unlocked_at DATETIME NOT NULL, "
+            "CONSTRAINT uq_phone_episode_unlock UNIQUE (phone_number, episode_id))"
+        ))
+        connection.execute(sa.text("INSERT INTO episode_passes (id) VALUES (1)"))
+        connection.execute(sa.text(
+            "INSERT INTO episode_unlocks VALUES (1, '+15550000000', 'ep2', 1, '2026-01-01')"
+        ))
+        monkeypatch.setattr(migration, "op", Operations(MigrationContext.configure(connection)))
+        migration.upgrade()
+        assert connection.execute(sa.text(
+            "SELECT episode_pass_id FROM episode_unlocks WHERE id = 1"
+        )).scalar() == 1
+        connection.execute(sa.text(
+            "INSERT INTO episode_unlocks VALUES (2, '+15550000000', 'ep3', NULL, '2026-01-01')"
+        ))
+        with pytest.raises(RuntimeError, match="complimentary"):
+            migration.downgrade()
+        connection.execute(sa.text("DELETE FROM episode_unlocks WHERE id = 2"))
+        migration.downgrade()
+        assert not next(
+            column["nullable"] for column in sa.inspect(connection).get_columns("episode_unlocks")
+            if column["name"] == "episode_pass_id"
+        )
+    engine.dispose()
+
+    with app.app_context(), db.engine.begin() as connection:
+        monkeypatch.setattr(migration, "op", Operations(MigrationContext.configure(connection)))
+        migration.upgrade()

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep8",
+  "title": "The Warning - Episode 8",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E2-S2",
+      "message": "The brass token clicks under your thumb, springing open to reveal a miniature railway record card folded inside.\n\nIntricate numbers and letters line its metallic perimeter, forming an evolving numerical pattern that demands decryption before the map reveals itself.",
+      "question_id": "MP_SEQ_002",
+      "on_success": "The record card folds into a hidden map.\n\nBlackwood Station is circled.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The engraving flickers but remains unreadable.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

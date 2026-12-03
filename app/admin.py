@@ -14,6 +14,7 @@ from app.models.adventure import (
     AdventureStatus,
     EpisodeCompletion,
     EpisodePass,
+    EpisodeUnlock,
     QuestionUsage,
 )
 from app.services.payment_service import PASS_NAMES
@@ -165,6 +166,67 @@ def list_adventures_api():
             ).all()
         ]
     )
+
+
+@admin_bp.post("/api/admin/adventures/<int:adventure_id>/grant-next-episode")
+@require_admin_key
+def grant_next_episode(adventure_id):
+    adventure = db.session.get(Adventure, adventure_id)
+    if adventure is None:
+        return jsonify(error="Adventure not found"), 404
+    if adventure.status not in {AdventureStatus.PAYWALL, AdventureStatus.WAITING_EPISODE}:
+        return jsonify(error="Adventure must be at the paywall"), 409
+    if not adventure.sms_consent:
+        return jsonify(error="Adventure requires SMS consent"), 409
+
+    next_episode = StoryService().get_next_episode(adventure.episode_id)
+    if next_episode is None:
+        return jsonify(error="No next episode is available"), 409
+    existing = EpisodeUnlock.query.filter_by(
+        phone_number=adventure.phone_number,
+        episode_id=next_episode["episode_id"],
+    ).first()
+    if adventure.status == AdventureStatus.WAITING_EPISODE:
+        if adventure.next_episode_available_at is None and existing is not None:
+            return jsonify(
+                status=(
+                    "already_granted"
+                    if existing.episode_pass_id is None
+                    else "already_unlocked"
+                ),
+                episode_id=next_episode["episode_id"],
+                delivery="awaiting_next",
+            ), 200
+        return jsonify(error="Adventure must be at the paywall"), 409
+
+    claimed = Adventure.query.filter_by(
+        id=adventure_id, status=AdventureStatus.PAYWALL
+    ).update({
+        "status": AdventureStatus.WAITING_EPISODE,
+        "next_episode_available_at": None,
+    })
+    if claimed != 1:
+        db.session.rollback()
+        return jsonify(error="Adventure status changed; retry the request"), 409
+    if existing is None:
+        db.session.add(
+            EpisodeUnlock(
+                phone_number=adventure.phone_number,
+                episode_id=next_episode["episode_id"],
+                episode_pass_id=None,
+            )
+        )
+    db.session.commit()
+    current_app.logger.info(
+        "Complimentary next episode granted (adventure_id=%s, episode_id=%s)",
+        adventure_id,
+        next_episode["episode_id"],
+    )
+    return jsonify(
+        status="granted" if existing is None else "already_unlocked",
+        episode_id=next_episode["episode_id"],
+        delivery="awaiting_next",
+    ), 200
 
 
 @admin_bp.post("/api/admin/messages/send")

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep11",
+  "title": "The Warning - Episode 11",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E2-S5",
+      "message": "Future You sees figures waiting on the second train and chooses their words carefully.",
+      "question_id": "VOCAB_RELUCTANT_001",
+      "on_success": "Future You grips the table.\n\nNEXT STOP: BLACKWOOD STATION.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "Future You looks back at the approaching train.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

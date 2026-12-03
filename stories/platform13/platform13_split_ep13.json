@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep13",
+  "title": "The Missing Journeys - Episode 13",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E3-S1",
+      "message": "[BLACKWOOD STATION]\n\nDozens of versions of you stand silently on the platform.\n\nSome are older.\n\nSome are younger.\n\nOne appears to be exactly your age.\n\nThat version of you steps forward.\n\n\"I've been waiting for you.\"\n\nFuture You grabs your arm.\n\n\"Don't talk to them.\"",
+      "question_id": "P13-E3-CHOICE",
+      "on_success": "Your double smiles.\n\n\"Good. Nobody ever trusts me at first.\"\n\nThey hand you a torn railway ticket.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": " Future You pulls you back.\n\n\"Think carefully. Every version of us wants something.\"\n\nThe next chance will arrive in 10 minutes.\n\nOr reply RESUME to try again now.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

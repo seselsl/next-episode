@@ -11,6 +11,7 @@ from app.models.adventure import (
     SmsMessageLog,
 )
 from app.services.adventure_service import AdventureService
+from app.services.payment_service import PaymentService
 from app.services.phone_service import incoming_phone_number, normalize_phone_number
 from app.services.sms_service import SmsService
 
@@ -186,6 +187,15 @@ def reply():
         episode = service.story_service.load_episode(adventure.episode_id)
         season = episode.get("season", 1)
         story_title = episode.get("story_title", "Platform 13")
+        continuation = service.continuation_message(adventure)
+        if (
+            keyword == "BUY"
+            and continuation
+            and service.story_service.get_next_episode(adventure.episode_id) is None
+        ):
+            SmsService().send_sms(adventure.phone_number, continuation)
+            db.session.commit()
+            return reply_response({"status": "AWAITING_CONTINUATION", "season": season})
         state_before = {
             "episode_id": adventure.episode_id,
             "scene_id": adventure.current_scene_id,
@@ -218,6 +228,11 @@ def reply():
                 SmsService().send_sms(
                     adventure.phone_number,
                     "Your current episode is still active. Reply to its question.",
+                )
+            elif result == "awaiting_continuation":
+                SmsService().send_sms(
+                    adventure.phone_number,
+                    service.continuation_message(adventure),
                 )
             if result != "purchase_required":
                 db.session.commit()
@@ -259,14 +274,17 @@ def reply():
                 {"error": "Set PUBLIC_BASE_URL to enable the Adventure Centre"},
                 503,
             )
-        public_base_url = public_base_url.strip().rstrip("/")
-        if "://" not in public_base_url:
-            public_base_url = f"https://{public_base_url}"
+        try:
+            public_base_url = PaymentService._validated_base_url(public_base_url)
+            purchase_url = PaymentService.purchase_url(adventure)
+        except RuntimeError as exc:
+            return reply_response({"error": str(exc)}, 503)
         delivery = SmsService().send_sms(
             adventure.phone_number,
             f"Choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
             f"(GBP 8.99), or Full Season Pass (GBP 20.99) for "
-            f"{story_title} Season {season} in the Adventure Centre."
+            f"{story_title} Season {season} in the Adventure Centre:\n"
+            f"{purchase_url}"
         )
         db.session.commit()
         deliveries_after = SmsDelivery.query.filter_by(

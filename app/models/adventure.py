@@ -206,7 +206,7 @@ class EpisodeUnlock(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     phone_number = db.Column(db.String(32), nullable=False, index=True)
     episode_id = db.Column(db.String(64), nullable=False)
-    episode_pass_id = db.Column(db.Integer, db.ForeignKey("episode_passes.id"), nullable=False)
+    episode_pass_id = db.Column(db.Integer, db.ForeignKey("episode_passes.id"), nullable=True)
     unlocked_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )

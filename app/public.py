@@ -225,7 +225,7 @@ def purchase_catalog_season(adventure_id, token, world, season):
 @public_bp.post("/start")
 def quick_start():
     name = str(request.form.get("name", "")).strip()
-    episode_id = request.form.get("episode_id", "platform13_ep1")
+    episode_id = request.form.get("episode_id", "platform13_split_ep1")
     delivery_target = request.form.get("delivery_target", "parent")
     delivery_time = request.form.get("delivery_time", "19:13")
     delivery_timezone = request.form.get(

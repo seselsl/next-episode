@@ -1,0 +1,13 @@
+{
+  "episode_id": "platform13_split_ep12",
+  "title": "The Warning - Episode 12",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E2-S6",
+      "message": "Future You grips the edge of the table.\n\n\"You should be apprehensive too.\"\n\nA station announcement echoes through both trains.\n\nNEXT STOP:\n\nBLACKWOOD STATION\n\nThe train begins slowing.\n\nDozens of figures stand on the platform.\n\nSome are children.\n\nSome are adults.\n\nSome look older than anyone you have ever met.\n\nAs the trains draw closer, you realise something impossible.\n\nEvery figure has your face.\n\nEvery figure is a different age.\n\nFuture You grips the edge of the table.\n\nFor the first time, they look frightened.\n\nFuture You whispers:\n\n\"I told you not to come here.\"\n\nEND OF EPISODE 12\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "reveal": true
+    }
+  ]
+}

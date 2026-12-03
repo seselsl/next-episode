@@ -35,7 +35,7 @@ Expected:
 ```powershell
 curl.exe -X POST "$BaseUrl/api/adventures/start" `
   -H "Content-Type: application/json" `
-  --data-raw '{"phone_number":"+447700900123","name":"Alex","sms_consent":true,"episode_id":"platform13_ep1","delivery_target":"parent","delivery_time":"19:13","delivery_timezone":"Europe/London"}'
+  --data-raw '{"phone_number":"+447700900123","name":"Alex","sms_consent":true,"episode_id":"platform13_split_ep1","delivery_target":"parent","delivery_time":"19:13","delivery_timezone":"Europe/London"}'
 ```
 
 Required:
@@ -46,7 +46,8 @@ Required:
 Optional:
 
 - `name`
-- `episode_id` — default `platform13_ep1`
+- `episode_id` — default `platform13_split_ep1`; the old `platform13_ep1`
+  start value is accepted as an alias for new adventures.
 - `delivery_target` — `parent` or `child`
 - `delivery_time` — `17:00`, `18:00`, `19:13`, or `20:00`
 - `delivery_timezone` — IANA timezone, default `Europe/London`
@@ -68,8 +69,10 @@ curl.exe -X POST "$BaseUrl/twilio/reply" `
 Typical bodies:
 
 - `A`, `B`, `C`, or another displayed option.
-- `NEXT` — starts the next episode immediately when the season is owned.
-- `BUY` — directs the family to the website Adventure Centre.
+- `NEXT` — starts the next episode immediately with an available pass, or
+  sends a signed purchase-page link when a pass is required.
+- `BUY` — sends a signed purchase-page link. The link expires after seven
+  days; reply `BUY` again to request a new one.
 - `HELP` — sends support and opt-out information.
 - `STOP` — opts the number out of future messages.
 
@@ -104,7 +107,7 @@ curl.exe "$BaseUrl/api/adventures/7"
 
 ```powershell
 curl.exe "$BaseUrl/api/episodes"
-curl.exe "$BaseUrl/api/episodes/platform13_ep1"
+curl.exe "$BaseUrl/api/episodes/platform13_split_ep1"
 curl.exe "$BaseUrl/api/episodes/winter_wonderland_ep1/scenes/CWW-S1-E1-S1"
 ```
 
@@ -161,7 +164,7 @@ controlled administrative restoration or testing.
 curl.exe -X POST "$BaseUrl/api/admin/adventures" `
   -H "Content-Type: application/json" `
   -H "X-Admin-Key: $AdminKey" `
-  --data-raw '{"phone_number":"+447700900123","player_name":"Alex","episode_id":"platform13_ep1","sms_consent":true,"status":"ACTIVE"}'
+  --data-raw '{"phone_number":"+447700900123","player_name":"Alex","episode_id":"platform13_split_ep1","sms_consent":true,"status":"ACTIVE"}'
 ```
 
 ### Update database fields
@@ -172,7 +175,7 @@ curl.exe -X POST "$BaseUrl/api/admin/adventures" `
 curl.exe -X PATCH "$BaseUrl/api/admin/adventures/7" `
   -H "Content-Type: application/json" `
   -H "X-Admin-Key: $AdminKey" `
-  --data-raw '{"episode_id":"platform13_ep1","current_scene_id":"P13-E1-S2","status":"ACTIVE"}'
+  --data-raw '{"episode_id":"platform13_split_ep2","current_scene_id":"P13-E1-S2","status":"ACTIVE"}'
 ```
 
 Common editable fields:
@@ -186,6 +189,25 @@ Common editable fields:
 
 Do not set `purchased=true` as the sole grant. Season access is sourced from
 `season_purchases` by `(phone_number, world, season)`.
+
+### Grant the next episode without payment
+
+`POST /api/admin/adventures/{adventure_id}/grant-next-episode`
+
+```powershell
+curl.exe -X POST "$BaseUrl/api/admin/adventures/7/grant-next-episode" `
+  -H "X-Admin-Key: $AdminKey"
+```
+
+The adventure must be at `PAYWALL`, have SMS consent and have a next episode.
+The API grants that episode only, without modifying paid passes or recording a
+purchase. It sets the adventure to `WAITING_EPISODE` but does not send an SMS
+or schedule automatic delivery. The player can text `NEXT` to receive it.
+Repeated requests before delivery return `already_granted`. A missing
+adventure returns 404; an ineligible adventure returns 409. Run
+`flask --app wsgi:app db upgrade` before using this API, including on an
+existing SQLite database. Downgrading the migration is blocked while
+complimentary unlocks exist.
 
 ### Delete an adventure
 
@@ -204,7 +226,7 @@ This also removes linked question-usage and episode-completion records.
 curl.exe -X POST "$BaseUrl/api/admin/messages/send" `
   -H "Content-Type: application/json" `
   -H "X-Admin-Key: $AdminKey" `
-  --data-raw '{"phone_number":"+447700900123","episode_id":"platform13_ep1","scene_id":"P13-E1-S1","player_name":"Alex"}'
+  --data-raw '{"phone_number":"+447700900123","episode_id":"platform13_split_ep1","scene_id":"P13-E1-S1","player_name":"Alex"}'
 ```
 
 Optional: `question_id`.
