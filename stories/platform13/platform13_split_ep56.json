@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep56",
+  "title": "The Confrontation at the Boardroom - Episode 56",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E5-S4",
+      "message": "As the corporate infrastructure dissolves, the remaining executives attempt to flee through the secure exit elevators, blocking the main concourse doors.",
+      "question_id": "MATH_ESCAPE_001",
+      "on_success": "The elevator counterweights lock safely in place, neutralizing the corporate escape route.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The escape elevators continue descending.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

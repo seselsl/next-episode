@@ -1,0 +1,900 @@
+{
+  "questions": [
+    {
+      "question_id": "CWW-E1-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you follow the postcard to the frozen village?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E1-MP",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "2, 5, 8, 11, ?",
+      "options": {
+        "A": "11",
+        "B": "14",
+        "C": "17"
+      },
+      "correct": "B",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E1-MATH",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "A winter cart travels 57 miles in 3 hours. What is its average speed?",
+      "options": {
+        "A": "17 mph",
+        "B": "21 mph",
+        "C": "19 mph"
+      },
+      "correct": "C",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E1-LOGIC",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "At the lantern bridge, the left clue is safe. The right clue repeats the safe direction, while the straight clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Left",
+        "B": "Right",
+        "C": "Straight"
+      },
+      "correct": "A",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E1-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "In the story, 'glimmering' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Shining with a soft, unsteady light",
+        "C": "Moving very quickly"
+      },
+      "correct": "B",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E2-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you search the clock tower or follow the silver tracks?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E2-MP",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "3, 7, 11, 15, ?",
+      "options": {
+        "A": "15",
+        "B": "23",
+        "C": "19"
+      },
+      "correct": "C",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E2-MATH",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "A winter cart travels 80 miles in 4 hours. What is its average speed?",
+      "options": {
+        "A": "20 mph",
+        "B": "18 mph",
+        "C": "22 mph"
+      },
+      "correct": "A",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E2-LOGIC",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "At the empty bell tower, the red clue is safe. The blue clue repeats the safe direction, while the silver clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Blue",
+        "B": "Red",
+        "C": "Silver"
+      },
+      "correct": "B",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E2-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 3,
+      "question": "In the story, 'echoing' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Moving very quickly",
+        "C": "Repeating a sound"
+      },
+      "correct": "C",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E3-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you trust the lanterns and enter the forest?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E3-MP",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "4, 9, 14, 19, ?",
+      "options": {
+        "A": "24",
+        "B": "19",
+        "C": "29"
+      },
+      "correct": "A",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E3-MATH",
+      "type": "advanced_math",
+      "difficulty": 4,
+      "question": "A winter cart travels 42 miles in 2 hours. What is its average speed?",
+      "options": {
+        "A": "19 mph",
+        "B": "21 mph",
+        "C": "23 mph"
+      },
+      "correct": "B",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E3-LOGIC",
+      "type": "logic",
+      "difficulty": 4,
+      "question": "At the blue-light forest, the north clue is safe. The east clue repeats the safe direction, while the west clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "East",
+        "B": "West",
+        "C": "North"
+      },
+      "correct": "C",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E3-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 4,
+      "question": "In the story, 'luminous' means:",
+      "options": {
+        "A": "Giving off light",
+        "B": "No longer important",
+        "C": "Moving very quickly"
+      },
+      "correct": "A",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E4-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you board the peppermint train or inspect the ticket office?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E4-MP",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "5, 11, 17, 23, ?",
+      "options": {
+        "A": "23",
+        "B": "29",
+        "C": "35"
+      },
+      "correct": "B",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E4-MATH",
+      "type": "advanced_math",
+      "difficulty": 1,
+      "question": "A winter cart travels 66 miles in 3 hours. What is its average speed?",
+      "options": {
+        "A": "20 mph",
+        "B": "24 mph",
+        "C": "22 mph"
+      },
+      "correct": "C",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E4-LOGIC",
+      "type": "logic",
+      "difficulty": 1,
+      "question": "At the gingerbread platform, the left clue is safe. The right clue repeats the safe direction, while the straight clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Left",
+        "B": "Right",
+        "C": "Straight"
+      },
+      "correct": "A",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E4-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 1,
+      "question": "In the story, 'fragrant' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Having a pleasant smell",
+        "C": "Moving very quickly"
+      },
+      "correct": "B",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E5-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you cross the ice or call across the lake?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E5-MP",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "6, 13, 20, 27, ?",
+      "options": {
+        "A": "27",
+        "B": "41",
+        "C": "34"
+      },
+      "correct": "C",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E5-MATH",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "A winter cart travels 92 miles in 4 hours. What is its average speed?",
+      "options": {
+        "A": "23 mph",
+        "B": "21 mph",
+        "C": "25 mph"
+      },
+      "correct": "A",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E5-LOGIC",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "At the mirror lake, the red clue is safe. The blue clue repeats the safe direction, while the silver clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Blue",
+        "B": "Red",
+        "C": "Silver"
+      },
+      "correct": "B",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E5-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "In the story, 'delicate' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Moving very quickly",
+        "C": "Easily damaged"
+      },
+      "correct": "C",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E6-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you follow the reindeer or repair the clock hands?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E6-MP",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "7, 15, 23, 31, ?",
+      "options": {
+        "A": "39",
+        "B": "31",
+        "C": "47"
+      },
+      "correct": "A",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E6-MATH",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "A winter cart travels 48 miles in 2 hours. What is its average speed?",
+      "options": {
+        "A": "22 mph",
+        "B": "24 mph",
+        "C": "26 mph"
+      },
+      "correct": "B",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E6-LOGIC",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "At the clock workshop, the north clue is safe. The east clue repeats the safe direction, while the west clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "East",
+        "B": "West",
+        "C": "North"
+      },
+      "correct": "C",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E6-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 3,
+      "question": "In the story, 'relentless' means:",
+      "options": {
+        "A": "Continuing without stopping",
+        "B": "No longer important",
+        "C": "Moving very quickly"
+      },
+      "correct": "A",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E7-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you carry the star key to the hilltop observatory?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E7-MP",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "8, 17, 26, 35, ?",
+      "options": {
+        "A": "35",
+        "B": "44",
+        "C": "53"
+      },
+      "correct": "B",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E7-MATH",
+      "type": "advanced_math",
+      "difficulty": 4,
+      "question": "A winter cart travels 75 miles in 3 hours. What is its average speed?",
+      "options": {
+        "A": "23 mph",
+        "B": "27 mph",
+        "C": "25 mph"
+      },
+      "correct": "C",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E7-LOGIC",
+      "type": "logic",
+      "difficulty": 4,
+      "question": "At the winter observatory, the left clue is safe. The right clue repeats the safe direction, while the straight clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Left",
+        "B": "Right",
+        "C": "Straight"
+      },
+      "correct": "A",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E7-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 4,
+      "question": "In the story, 'resilient' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Able to recover after difficulty",
+        "C": "Moving very quickly"
+      },
+      "correct": "B",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E8-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you take the reins or search the snow for tracks?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E8-MP",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "9, 19, 29, 39, ?",
+      "options": {
+        "A": "39",
+        "B": "59",
+        "C": "49"
+      },
+      "correct": "C",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E8-MATH",
+      "type": "advanced_math",
+      "difficulty": 1,
+      "question": "A winter cart travels 104 miles in 4 hours. What is its average speed?",
+      "options": {
+        "A": "26 mph",
+        "B": "24 mph",
+        "C": "28 mph"
+      },
+      "correct": "A",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E8-LOGIC",
+      "type": "logic",
+      "difficulty": 1,
+      "question": "At the abandoned sleigh yard, the red clue is safe. The blue clue repeats the safe direction, while the silver clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Blue",
+        "B": "Red",
+        "C": "Silver"
+      },
+      "correct": "B",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E8-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 1,
+      "question": "In the story, 'deserted' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Moving very quickly",
+        "C": "Empty and abandoned"
+      },
+      "correct": "C",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E9-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you listen to the voices or build a shelter from the storm?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E9-MP",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "10, 21, 32, 43, ?",
+      "options": {
+        "A": "54",
+        "B": "43",
+        "C": "65"
+      },
+      "correct": "A",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E9-MATH",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "A winter cart travels 54 miles in 2 hours. What is its average speed?",
+      "options": {
+        "A": "25 mph",
+        "B": "27 mph",
+        "C": "29 mph"
+      },
+      "correct": "B",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E9-LOGIC",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "At the north ridge, the north clue is safe. The east clue repeats the safe direction, while the west clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "East",
+        "B": "West",
+        "C": "North"
+      },
+      "correct": "C",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E9-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "In the story, 'fierce' means:",
+      "options": {
+        "A": "Strong and powerful",
+        "B": "No longer important",
+        "C": "Moving very quickly"
+      },
+      "correct": "A",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E10-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you sing the next verse or listen in silence?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E10-MP",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "11, 23, 35, 47, ?",
+      "options": {
+        "A": "47",
+        "B": "59",
+        "C": "71"
+      },
+      "correct": "B",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E10-MATH",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "A winter cart travels 84 miles in 3 hours. What is its average speed?",
+      "options": {
+        "A": "26 mph",
+        "B": "30 mph",
+        "C": "28 mph"
+      },
+      "correct": "C",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E10-LOGIC",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "At the echo chapel, the left clue is safe. The right clue repeats the safe direction, while the straight clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Left",
+        "B": "Right",
+        "C": "Straight"
+      },
+      "correct": "A",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E10-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 3,
+      "question": "In the story, 'haunting' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Staying in the mind in a mysterious way",
+        "C": "Moving very quickly"
+      },
+      "correct": "B",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E11-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you turn the key or ask why the map was hidden?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E11-MP",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "12, 25, 38, 51, ?",
+      "options": {
+        "A": "51",
+        "B": "77",
+        "C": "64"
+      },
+      "correct": "C",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E11-MATH",
+      "type": "advanced_math",
+      "difficulty": 4,
+      "question": "A winter cart travels 116 miles in 4 hours. What is its average speed?",
+      "options": {
+        "A": "29 mph",
+        "B": "27 mph",
+        "C": "31 mph"
+      },
+      "correct": "A",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E11-LOGIC",
+      "type": "logic",
+      "difficulty": 4,
+      "question": "At the toymaker workshop, the red clue is safe. The blue clue repeats the safe direction, while the silver clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Blue",
+        "B": "Red",
+        "C": "Silver"
+      },
+      "correct": "B",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E11-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 4,
+      "question": "In the story, 'intricate' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Moving very quickly",
+        "C": "Made with many small details"
+      },
+      "correct": "C",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E12-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you board the midnight train?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E12-MP",
+      "type": "mensa_pattern",
+      "difficulty": 1,
+      "question": "13, 27, 41, 55, ?",
+      "options": {
+        "A": "69",
+        "B": "55",
+        "C": "83"
+      },
+      "correct": "A",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E12-MATH",
+      "type": "advanced_math",
+      "difficulty": 1,
+      "question": "A winter cart travels 60 miles in 2 hours. What is its average speed?",
+      "options": {
+        "A": "28 mph",
+        "B": "30 mph",
+        "C": "32 mph"
+      },
+      "correct": "B",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E12-LOGIC",
+      "type": "logic",
+      "difficulty": 1,
+      "question": "At the floating platform, the north clue is safe. The east clue repeats the safe direction, while the west clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "East",
+        "B": "West",
+        "C": "North"
+      },
+      "correct": "C",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E12-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 1,
+      "question": "In the story, 'suspended' means:",
+      "options": {
+        "A": "Hanging or held above the ground",
+        "B": "No longer important",
+        "C": "Moving very quickly"
+      },
+      "correct": "A",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E13-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you open the parcel or protect it from the north wind?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E13-MP",
+      "type": "mensa_pattern",
+      "difficulty": 2,
+      "question": "14, 29, 44, 59, ?",
+      "options": {
+        "A": "59",
+        "B": "74",
+        "C": "89"
+      },
+      "correct": "B",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E13-MATH",
+      "type": "advanced_math",
+      "difficulty": 2,
+      "question": "A winter cart travels 93 miles in 3 hours. What is its average speed?",
+      "options": {
+        "A": "29 mph",
+        "B": "33 mph",
+        "C": "31 mph"
+      },
+      "correct": "C",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E13-LOGIC",
+      "type": "logic",
+      "difficulty": 2,
+      "question": "At the Hollow Hearth, the left clue is safe. The right clue repeats the safe direction, while the straight clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Left",
+        "B": "Right",
+        "C": "Straight"
+      },
+      "correct": "A",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E13-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 2,
+      "question": "In the story, 'precious' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Very valuable or important",
+        "C": "Moving very quickly"
+      },
+      "correct": "B",
+      "hint": "Use the way the word describes the winter scene."
+    },
+    {
+      "question_id": "CWW-E14-CHOICE",
+      "type": "story_choice",
+      "difficulty": 1,
+      "question": "Do you carry the last light to the highest hill?",
+      "options": {
+        "A": "Take the brave route",
+        "B": "Follow the careful clue",
+        "C": "Help someone on the way"
+      },
+      "hint": "Every route helps the winter mystery continue."
+    },
+    {
+      "question_id": "CWW-E14-MP",
+      "type": "mensa_pattern",
+      "difficulty": 3,
+      "question": "15, 31, 47, 63, ?",
+      "options": {
+        "A": "63",
+        "B": "95",
+        "C": "79"
+      },
+      "correct": "C",
+      "hint": "The same amount is added each time."
+    },
+    {
+      "question_id": "CWW-E14-MATH",
+      "type": "advanced_math",
+      "difficulty": 3,
+      "question": "A winter cart travels 128 miles in 4 hours. What is its average speed?",
+      "options": {
+        "A": "32 mph",
+        "B": "30 mph",
+        "C": "34 mph"
+      },
+      "correct": "A",
+      "hint": "Speed equals distance divided by time."
+    },
+    {
+      "question_id": "CWW-E14-LOGIC",
+      "type": "logic",
+      "difficulty": 3,
+      "question": "At the snow-crowned hill, the red clue is safe. The blue clue repeats the safe direction, while the silver clue points elsewhere. Which clue is safe?",
+      "options": {
+        "A": "Blue",
+        "B": "Red",
+        "C": "Silver"
+      },
+      "correct": "B",
+      "hint": "Use the clue that identifies the safe direction directly."
+    },
+    {
+      "question_id": "CWW-E14-VOCAB",
+      "type": "vocabulary",
+      "difficulty": 3,
+      "question": "In the story, 'hopeful' means:",
+      "options": {
+        "A": "No longer important",
+        "B": "Moving very quickly",
+        "C": "Expecting that something good will happen"
+      },
+      "correct": "C",
+      "hint": "Use the way the word describes the winter scene."
+    }
+  ]
+}

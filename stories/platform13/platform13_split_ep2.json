@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep2",
+  "title": "The Impossible Ticket - Episode 2",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S2",
+      "message": "The next evening, you return at the exact same hour.\n\nPlatforms 8 and 9 are crammed with Friday evening commuters, rushing past. Yet, as the station clock strikes 7:13, the crowd parts seamlessly around a space that wasn't there a moment ago.\n\nA narrow, iron staircase ripples into view between Platforms 8 and 9. Commuters look right through it as if it's invisible.\n\nAt the gate, an ornate brass turnstile blocks the entrance, humming with power as it projects a glowing pattern card.",
+      "question_id": "MP_LETTER_001",
+      "on_success": "The turnstile unlocks with a mechanical click.\n\n\"Access granted.\"\n\nYou step through and descend the narrow staircase leading down into the mist.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The turnstile turns the pattern card towards you.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

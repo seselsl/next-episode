@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep45",
+  "title": "The Corporate Dispatch - Episode 45",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E3-S5",
+      "message": "Behind the grand clock tower sits an unmarked brass elevator.\n\nReaching the executive tier requires bypassing a pneumatic lock controlled by railway dispatch schedules.",
+      "question_id": "MATH_DISPATCH_001",
+      "on_success": "The lift doors slide open with a crisp mechanical hiss, offering access above the station concourse.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The pneumatic lock holds fast.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

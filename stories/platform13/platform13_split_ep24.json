@@ -1,0 +1,13 @@
+{
+  "episode_id": "platform13_split_ep24",
+  "title": "The Conductor's Ledger - Episode 24",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E4-S6",
+      "message": "The names on the page shimmer and fade, as if the book is breathing in your very identity.\n\nThe ledger does not list lost journeys.\n\nIt lists stolen memories.\n\nYour first entry is dated tomorrow.\n\nBeneath it, the conductor has written in sharp crimson ink:\n\nPLATFORM 13 MUST NOT SURVIVE THE FINAL DEPARTURE.\n\nEND OF EPISODE 24\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "reveal": true
+    }
+  ]
+}

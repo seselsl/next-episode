@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep47",
+  "title": "The Boardroom Ante-Room - Episode 47",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E4-S1",
+      "message": "[TERMINUS ZERO]\n\nStanding before the central boardroom doors of Terminus Zero, the security system suddenly chimes and flashes green, recognizing your presence before you even state your name or badge: 'Welcome back, Traveller 4517.'",
+      "question_id": "VOCAB_ARCHITECT_001",
+      "on_success": "The biometric scanner accepts the reconstructed mandate terms, granting entry into the inner boardroom.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "Access denied by biometric lock.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

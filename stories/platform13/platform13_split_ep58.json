@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep58",
+  "title": "The Root Server Access - Episode 58",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E5-S6",
+      "message": "With the boardroom secure, you access the final root server terminal to verify that all corporate tracking scripts have been purged.",
+      "question_id": "CIPHER_ROOT_001",
+      "on_success": "The diagnostic log clears cleanly, confirming the corporate board has lost all access.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "Hidden tracking scripts remain active.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep49",
+  "title": "The Terminus Zero Directive - Episode 49",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E4-S3",
+      "message": "Examining the master archive drive, you uncover the original corporate charter of Terminus Zero.\n\nNested within the directory is a heavy personnel archive containing heavily corrupted records involving Traveller 4517.",
+      "question_id": "LOGIC_CHARTER_001",
+      "on_success": "The archive unlocks a restricted sub-folder containing corrupted biographical logs.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The corporate charter remains sealed.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

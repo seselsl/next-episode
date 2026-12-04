@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep42",
+  "title": "The Defaced Manifest - Episode 42",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E3-S2",
+      "message": "The key unlocks a heavy iron filing cabinet containing historical station decrees.\n\nThree signatures appear on the order to seal the Forgotten Carriage:\nThe Conductor, the Chief Engineer, and a redacted name labeled 'The Registrar.'",
+      "question_id": "LOGIC_SIGNATURE_001",
+      "on_success": "The Registrar's signature was forged over the Conductor's stamp. Someone inside is operating above the Conductor's authority.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The signatures remain tangled.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

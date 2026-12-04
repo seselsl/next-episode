@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep19",
+  "title": "The Conductor's Ledger - Episode 19",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E4-S1",
+      "message": "[THE CONDUCTOR] ARRIVES\n\nHeavy footsteps echo against the tiled tunnel arch. A tall, rigid figure steps through the mist, carrying a massive black ledger where every traveller's name is bound in gold leaf. The Conductor blocks the exit, offering three routes to the truth before the ledger closes forever.",
+      "question_id": "P13-E4-CHOICE",
+      "on_success": "The routes converge at a locked timetable room.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The conductor waits beside the ledger.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

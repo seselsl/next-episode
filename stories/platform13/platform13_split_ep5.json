@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep5",
+  "title": "The Impossible Ticket - Episode 5",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S5",
+      "message": "The safe door slides open with a hiss, revealing a small compartment littered with old railway archives. As your fingers brush against a yellowed newspaper resting on the table, your eyes catch the printed date: twenty years in the future.\n\nBefore you can lift it, a dry, familiar voice speaks from the dim shadows of the corridor:\n\n\"You're earlier than last time.\"\n\nYou freeze. The voice carries your exact cadence, but aged by decades.",
+      "question_id": "VOCAB_APPREHENSIVE_001",
+      "on_success": "Future You laughs softly, watching the paper flutter in your trembling hands.\n\n\"Words matter on Platform 13. Read what comes next.\"\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "Future You watches the newspaper unfold.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

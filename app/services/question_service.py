@@ -41,6 +41,9 @@ class QuestionService:
         direct = self.stories_dir / "questions.json"
         if direct.is_file():
             return direct
+        platform13 = self.stories_dir / "platform13" / "questions.json"
+        if platform13.is_file():
+            return platform13
         bank_file = next(self.stories_dir.glob("*/questions.json"), None)
         if bank_file is None:
             bank_file = next(self.stories_dir.glob("*/*/questions.json"), None)

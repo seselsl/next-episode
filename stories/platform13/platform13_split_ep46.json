@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep46",
+  "title": "The Upper Level Access - Episode 46",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E3-S6",
+      "message": "The elevator rises into a silent, pristine office level where time appears frozen.\n\nPolished mahogany desks and empty leather chairs line a corridor lit by cold white strip lighting.\n\nOn a desk, you find an employee memo dropped in panic: staff whisper in the margins about the Regional Director's merciless oversight and unannounced audits.",
+      "question_id": "LOGIC_CHAIR_001",
+      "on_success": "The director's primary office door unlocks, revealing live feeds of every platform across the network.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The corridor registry remains locked.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

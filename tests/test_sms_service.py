@@ -141,7 +141,8 @@ def test_send_sms_logs_missing_configuration_without_full_number(app, caplog):
 
 
 def test_send_sms_persists_initial_delivery_status(app, monkeypatch):
-    from app.models.adventure import SmsDelivery
+    from app.extensions import db
+    from app.models.adventure import SmsDelivery, SmsMessageLog
 
     class Messages:
         def create(self, **kwargs):
@@ -169,12 +170,20 @@ def test_send_sms_persists_initial_delivery_status(app, monkeypatch):
             TWILIO_FROM_NUMBER="+15550000000",
         )
         SmsService().send_sms("+447700900123", "Hello")
+        db.session.commit()
+        db.session.remove()
 
         delivery = SmsDelivery.query.filter_by(
             twilio_sid="SM_PERSISTED"
         ).one()
         assert delivery.status == "queued"
         assert delivery.phone_number == "+447700900123"
+        history = SmsMessageLog.query.filter_by(twilio_sid="SM_PERSISTED").one()
+        assert history.direction == "outbound"
+        assert history.phone_number == "+447700900123"
+        assert history.status == "queued"
+        assert history.body_length == 5
+        assert "body" not in SmsMessageLog.__table__.columns
 
 
 def test_send_sms_requires_complete_api_key_pair(app):

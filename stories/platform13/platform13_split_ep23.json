@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep23",
+  "title": "The Conductor's Ledger - Episode 23",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E4-S5",
+      "message": "Future You leans over the desk, reading a hidden warning etched into the conductor's ledger. The ink shimmers like dark water, breathing in the air around you.\n\nThe final word determines whether you understand what is happening.",
+      "question_id": "VOCAB_AUDIBLE_001",
+      "on_success": "The conductor snaps the ledger shut.\n\nThe shimmering stops. You now understand what was taken.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "Future You waits beside the shimmering warning.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep44",
+  "title": "The Collector's Ledger - Episode 44",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E3-S4",
+      "message": "Inside a locked side-office, you find the Collector's personal transmission log.\n\nInstead of acting alone, the Collector received direct operational memos from the Regional Director, bearing stern signed directives and warnings of immediate personnel purging.\n\nOne recovered transmission explicitly references: 'Architect Clearance 4517.'",
+      "question_id": "CIPHER_MEMO_001",
+      "on_success": "The decoded header reveals the frequency of an executive lift hidden behind the grand clock tower.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The transmission header remains scrambled.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

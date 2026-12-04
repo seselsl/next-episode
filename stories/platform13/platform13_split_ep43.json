@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep43",
+  "title": "The Audit Trail - Episode 43",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E3-S3",
+      "message": "[THE AUDIT TRAIL]\n\nFollowing the clues left by the Registrar, you and the conductor examine the physical transport manifests that funded the extraction ring.\n\nEvery discrepancy points upward toward a corporate division missing from public timetables.",
+      "question_id": "LOGIC_AUDIT_001",
+      "on_success": "The audit trail exposes an active funding stream labeled TERMINUS ZERO - EXECUTIVE OVERSIGHT.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The financial ledger remains encrypted.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

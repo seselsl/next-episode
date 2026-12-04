@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep50",
+  "title": "The Director's Office - Episode 50",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E4-S4",
+      "message": "Deep within the suite, the Regional Director's office awaits.\n\nThe desk holds a live communication terminal waiting for a status report from the Collector, pulsing with an unread executive warning demanding immediate termination of all station anomalies.",
+      "question_id": "CIPHER_TERMINAL_001",
+      "on_success": "The main monitor springs to life, displaying a direct link to the upper administrative board.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The terminal screen stays locked.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep27",
+  "title": "The Final Departure - Episode 27",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E5-S3",
+      "message": "Ticket 4517 hums in your palm. To break the lock, you must weigh the value of forgotten memories - childhood promises and lost songs - against the remaining journeys on the railway ledger.",
+      "question_id": "MATH_FARE_002",
+      "on_success": "The train doors hiss open.\n\nEvery stolen memory is accounted for and ready to return.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The ledger snaps back to its cold total.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

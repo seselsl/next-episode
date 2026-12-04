@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep51",
+  "title": "The Memory Ledger Encryption - Episode 51",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E4-S5",
+      "message": "To prevent the Board from wiping the network remotely, you must encrypt the recovered memory ledgers using the station's master chronometric clock.",
+      "question_id": "MATH_ENCRYPT_001",
+      "on_success": "The encryption locks in successfully, shielding the passenger ledgers from corporate deletion.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The encryption key fails to synchronize.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

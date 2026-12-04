@@ -1,0 +1,49 @@
+{
+  "episode_id": "platform13_ep1",
+  "title": "The Impossible Ticket",
+  "world": "platform13",
+  "season": 1,
+  "catalog_hidden": true,
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S1",
+      "message": "[PLATFORM 13]\n\nWhile waiting for your train, you notice an old ticket protruding from beneath a station bench.\n\nPassenger:\n[YOUR NAME]\n\nDeparture:\nPlatform 13\n7:13 PM\n\nThe station map shows Platforms 1-12.\n\nNo Platform 13.\n\nWritten on the back:\n\n\"Come alone.\"\n\nThe paper feels strangely warm.",
+      "question_id": "P13-E1-CHOICE",
+      "on_success": "The ticket feels warm. New writing appears:\n\nLook between Platforms 8 and 9 tomorrow at 7:13 PM.",
+      "on_failure": "The ticket waits beneath the station lights."
+    },
+    {
+      "scene_id": "P13-E1-S2",
+      "message": "The next evening, you return.\n\nPlatforms 8 and 9 are crowded.\n\nNobody seems interested in you.\n\nThen you notice something strange.\n\nA narrow staircase appears between Platforms 8 and 9.\n\nA porter blocks the gate and holds up a pattern card.",
+      "question_id": "MP_LETTER_001",
+      "on_success": "The porter unlocks the gate.\n\nAt last. Someone who can see.",
+      "on_failure": "The porter turns the pattern card towards you."
+    },
+    {
+      "scene_id": "P13-E1-S3",
+      "message": "Beyond the staircase is a silver train hidden in fog.\n\nNo engine noise.\n\nNo passengers.\n\nThe train looks abandoned.\n\nYet warm light shines through one locked compartment.\n\nA brass plate beside the door reads:\n\nAUTHORISED TRAVELLERS ONLY\n\nA complicated railway calculation blinks across the lock.",
+      "question_id": "MATH_SPEED_001",
+      "on_success": "The lock clicks open.\n\nInside the compartment hangs a photograph of you beside the same train.\n\nThe photograph looks decades old.",
+      "on_failure": "The compartment lock remains closed."
+    },
+    {
+      "scene_id": "P13-E1-S4",
+      "message": "Behind the photograph, three doors guard the carriage.\n\nA faded note is pinned to the wall.\n\nIt says:\n\nIdentify the only safe route.",
+      "question_id": "LOGIC_TIME_001",
+      "on_success": "The safe door slides open.\n\nAn old newspaper falls to the floor.\n\nThe date catches your eye.\n\nIt is twenty years in the future.",
+      "on_failure": "The doors reset and wait for another answer."
+    },
+    {
+      "scene_id": "P13-E1-S5",
+      "message": "As you reach for the newspaper, a voice speaks from the shadows.\n\n\"You're earlier than last time.\"\n\nThe voice sounds familiar.\n\nYou freeze.\n\nThe speaker steps closer.",
+      "question_id": "VOCAB_APPREHENSIVE_001",
+      "on_success": "Future You laughs softly.\n\nWords matter on Platform 13.\n\nThe newspaper flutters in your hands.",
+      "on_failure": "Future You watches the newspaper unfold."
+    },
+    {
+      "scene_id": "P13-E1-S6",
+      "message": "FRONT PAGE\n\nLOCAL TRAVELLER SAVES PLATFORM 13\n\nThe newspaper contains your photograph and events that have not happened yet.\n\nYour hands begin to shake.\n\nSomeone steps out of the shadows.\n\n\"I wondered how long it would take.\"\n\n You turn around.\n\nThe speaker has your eyes.\n\nYour voice.\n\nYour smile.\n\nOnly older.\n\nMuch older.\n\nYou stare in disbelief.\n\nThe stranger smiles.\n\n\"You finally made it.\"\n\nEND OF EPISODE 1",
+      "reveal": true
+    }
+  ]
+}

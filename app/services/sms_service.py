@@ -25,7 +25,22 @@ def twilio_client():
 
 
 class SmsService:
-    def send_sms(self, to_number, body):
+    MAX_SMS_CHARACTERS = 1600
+    REMINDER_INTRO = (
+        "The train is still waiting, and the mystery remains unsolved.\n\n"
+        "Your next clue is ready whenever you are. Come back and help us "
+        "crack the case!"
+    )
+
+    def send_sms(self, to_number, body, allow_suppressed=False):
+        from app.services.retention_service import is_suppressed
+
+        if not allow_suppressed and is_suppressed(to_number):
+            current_app.logger.warning(
+                "SMS blocked for opted-out destination %s",
+                self.destination_hint(to_number),
+            )
+            return None
         if current_app.config.get("TWILIO_SMS_TEST_MODE"):
             from types import SimpleNamespace
 
@@ -109,13 +124,13 @@ class SmsService:
             getattr(message, "error_code", None),
             getattr(message, "error_message", None),
         )
-        self._record_delivery(message, to_number)
+        self._record_delivery(message, to_number, len(body))
         return message
 
     @staticmethod
-    def _record_delivery(message, to_number):
+    def _record_delivery(message, to_number, body_length):
         from app.extensions import db
-        from app.models.adventure import SmsDelivery
+        from app.models.adventure import SmsDelivery, SmsMessageLog
 
         delivery = SmsDelivery(
             twilio_sid=message.sid,
@@ -125,6 +140,15 @@ class SmsService:
             error_message=getattr(message, "error_message", None),
         )
         db.session.add(delivery)
+        db.session.add(
+            SmsMessageLog(
+                direction="outbound",
+                phone_number=to_number,
+                twilio_sid=message.sid,
+                status=message.status,
+                body_length=body_length,
+            )
+        )
         db.session.flush()
 
     @staticmethod
@@ -133,19 +157,50 @@ class SmsService:
         return f"ending in {value[-4:]}" if len(value) >= 4 else "unknown"
 
     def send_scene(self, phone_number, scene, question=None):
-        return self.send_sms(phone_number, self.format_scene(scene, question))
+        messages = self.format_scene_messages(scene, question)
+        for index, message in enumerate(messages):
+            try:
+                delivery = self.send_sms(phone_number, message)
+            except Exception:
+                if index:
+                    current_app.logger.exception(
+                        "Scene SMS failed after %s of %s parts were sent to %s; "
+                        "retrying may resend earlier parts",
+                        index,
+                        len(messages),
+                        self.destination_hint(phone_number),
+                    )
+                raise
+        return delivery
 
     def send_transition(self, phone_number, on_success, next_scene, question=None):
-        message = f"{on_success}\n\n{self.format_scene(next_scene, question)}"
-        return self.send_sms(phone_number, message)
-
-    def send_hint_retry(self, phone_number, question, hint, story_message=None):
-        prefix = f"{story_message}\n\n" if story_message else ""
-        message = f"{prefix}Hint: {hint}\n\n{self.format_question(question)}"
+        message = self.format_transition(on_success, next_scene, question)
         return self.send_sms(phone_number, message)
 
     def send_question_only(self, phone_number, question):
-        return self.send_sms(phone_number, self.format_question(question))
+        message = self.format_question_reminder(question)
+        return self.send_sms(phone_number, message)
+
+    @staticmethod
+    def format_transition(on_success, next_scene, question=None):
+        return f"{on_success}\n\n{SmsService.format_scene(next_scene, question)}"
+
+    @staticmethod
+    def format_question_reminder(question):
+        return f"{SmsService.REMINDER_INTRO}\n\n{SmsService.format_question(question)}"
+
+    @staticmethod
+    def format_answer_reveal(question, on_success):
+        correct_key = question["correct"]
+        correct_text = question["options"][correct_key]
+        return f"Correct answer: {correct_key}) {correct_text}\n\n{on_success}"
+
+    @staticmethod
+    def format_wrong_completion(scene, question):
+        return (
+            f"{scene['on_failure']}\n\nHint: {question['hint']}\n\n"
+            + SmsService.format_answer_reveal(question, scene["on_wrong_complete"])
+        )
 
     @staticmethod
     def format_question(question):
@@ -169,3 +224,19 @@ class SmsService:
                 )
             question = QuestionService().load_question(question_id)
         return f"{scene['message']}\n\n{SmsService.format_question(question)}"
+
+    @staticmethod
+    def format_scene_messages(scene, question=None):
+        message = SmsService.format_scene(scene, question)
+        marker = scene.get("sms_split_before")
+        if marker is None:
+            return [message]
+        if not isinstance(marker, str) or not marker or message.count(marker) != 1:
+            raise ValueError("Scene requires a unique SMS split marker")
+        first, second = message.split(marker, 1)
+        if not first.strip() or not (marker + second).strip():
+            raise ValueError("Scene requires two non-empty SMS parts")
+        parts = [f"Part 1/2\n\n{first}", f"Part 2/2\n\n{marker}{second}"]
+        if any(len(part) > SmsService.MAX_SMS_CHARACTERS for part in parts):
+            raise ValueError("Scene SMS parts must not exceed 1600 characters")
+        return parts

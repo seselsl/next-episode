@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep32",
+  "title": "The Empty Passenger - Episode 32",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E1-S2",
+      "message": "The conductor searches every station record.\n\nNothing appears.\n\nNo arrival.\nNo departure.\nNo name.\n\nThe passenger reaches into their pocket.\n\nThey unfold a scrap of paper covered in numbers.\n\n'I don't know why I kept this,' they whisper.",
+      "question_id": "MP_MEMORY_001",
+      "on_success": "The final number reveals a faded ticket fragment marked SUBJECT 118.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The sequence slips from memory.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

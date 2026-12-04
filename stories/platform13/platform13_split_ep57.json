@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep57",
+  "title": "The Power Grid Isolation - Episode 57",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E5-S5",
+      "message": "The conductor secures the boardroom doors, ensuring Terminus Zero's administrative control is permanently severed from the operational tracks below.",
+      "question_id": "LOGIC_ISOLATION_001",
+      "on_success": "The platform lights flicker from cold corporate grey back to warm station amber.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The sub-grid remains linked.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

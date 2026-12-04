@@ -11,19 +11,24 @@
     <h1 class="h3 mb-4">Adventures</h1>
     <div class="table-responsive">
       <table class="table table-striped table-bordered bg-white">
-        <thead><tr><th>Name</th><th>Phone</th><th>Episode</th><th>Current Scene</th><th>Mistakes</th><th>Status</th></tr></thead>
+        <thead><tr><th>Adventure ID</th><th>Name</th><th>Phone</th><th>Delivery</th><th>Time</th><th>Episode</th><th>Current Scene</th><th>Package</th><th>Next Release</th><th>Mistakes</th><th>Status</th></tr></thead>
         <tbody>
         {% for adventure in adventures %}
           <tr>
+            <td>{{ adventure.id }}</td>
             <td>{{ adventure.player_name or "-" }}</td>
             <td>{{ adventure.phone_number }}</td>
+            <td>{{ adventure.delivery_target }}</td>
+            <td>{{ adventure.delivery_time }} {{ adventure.delivery_timezone }}</td>
             <td>{{ adventure.episode_id }}</td>
             <td>{{ adventure.current_scene_id or "-" }}</td>
+            <td>{{ adventure_packages[adventure.id] }}</td>
+            <td>{{ adventure.next_episode_available_at or "-" }}</td>
             <td>{{ adventure.mistakes }}</td>
             <td>{{ adventure.status }}</td>
           </tr>
         {% else %}
-          <tr><td colspan="6" class="text-center">No adventures</td></tr>
+          <tr><td colspan="11" class="text-center">No adventures</td></tr>
         {% endfor %}
         </tbody>
       </table>

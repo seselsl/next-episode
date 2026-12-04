@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep38",
+  "title": "The Forgotten Carriage - Episode 38",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E2-S2",
+      "message": "Inside, every seat is covered in dust.\n\nExcept one.\n\nA notebook lies open on the table beside it.\n\nThe first page contains a sequence.\n\nSomeone was trying to leave a message.",
+      "question_id": "MP_CARRIAGE_001",
+      "on_success": "The final number reveals a compartment number hidden in the notebook.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The page refuses to reveal its secret.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}
