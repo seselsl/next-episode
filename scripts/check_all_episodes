@@ -1,0 +1,38 @@
+python -c "
+import os, psycopg
+
+conn = psycopg.connect(os.environ['DATABASE_URL'])
+cur = conn.cursor()
+
+cur.execute('''
+SELECT id,
+       player_name,
+       phone_number,
+       episode_id,
+       episode_number,
+       current_scene_id,
+       status
+FROM adventures
+ORDER BY id
+''')
+
+for row in cur.fetchall():
+    print(row)
+"
+
+python -c "
+import os, psycopg
+
+conn = psycopg.connect(os.environ['DATABASE_URL'])
+cur = conn.cursor()
+
+cur.execute('''
+SELECT episode_number,
+       COUNT(*)
+FROM adventures
+GROUP BY episode*number
+ORDER BY episode_number
+'''*
+
+print(cur.fetchall())
+"

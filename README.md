@@ -576,6 +576,11 @@ The app will run at `http://127.0.0.1:5000`.
   `POST /api/admin/adventures/{id}/grant-next-episode` using the `X-Admin-Key`
   header. The player must reply `NEXT` to receive it. See the API reference
   for eligibility and migration requirements.
+- Grant a complimentary seven-episode pass from the repository root:
+  `python -m scripts.grant_seven_episode_pass --adventure-id 1 --grant-id unique-reference`.
+  The command uses the configured `DATABASE_URL`, records a zero-cost pass, and
+  sends no SMS. Reuse the same grant ID for retries. It refuses to replace a
+  usable pass; a paywalled adventure is scheduled using its usual delivery time.
 - Send an episode scene by SMS: `POST /api/admin/messages/send` using the
   `X-Admin-Key` header and a JSON `phone_number`, `episode_id`, and `scene_id`.
   Optional fields are `player_name` and `question_id`.

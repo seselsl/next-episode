@@ -103,6 +103,129 @@ def test_unlock_is_rolled_back_with_failed_delivery(app):
         assert EpisodeUnlock.query.count() == 0
 
 
+def test_complimentary_pass_grant_is_retry_safe_and_enables_next(app, client, monkeypatch):
+    from app.models.adventure import Adventure, AdventureStatus, EpisodePass
+    from scripts.grant_seven_episode_pass import grant_pass
+
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone, body: sent.append(body),
+    )
+    with app.app_context():
+        adventure = Adventure(
+            phone_number=PHONE,
+            episode_id="platform13_split_ep1",
+            status=AdventureStatus.PAYWALL,
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        db.session.commit()
+        purchase, created = grant_pass(adventure.id, "test-grant")
+        assert created
+        assert purchase.amount_pence == 0
+        assert purchase.remaining == 7
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
+        assert adventure.next_episode_available_at is not None
+        assert grant_pass(adventure.id, "test-grant")[1] is False
+        assert EpisodePass.query.count() == 1
+        assert sent == []
+        purchase_id = purchase.id
+
+    response = client.post("/sms", data={"From": PHONE, "Body": "NEXT"})
+    assert response.get_json()["status"] == "STARTED"
+    with app.app_context():
+        assert db.session.get(EpisodePass, purchase_id).remaining == 6
+
+
+def test_complimentary_pass_refuses_to_replace_usable_pass(app):
+    from app.models.adventure import Adventure, AdventureStatus
+    from scripts.grant_seven_episode_pass import grant_pass
+
+    with app.app_context():
+        adventure = Adventure(
+            phone_number=PHONE,
+            episode_id="platform13_split_ep1",
+            status=AdventureStatus.ACTIVE,
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        existing = create_pass(PHONE, "platform13", 1, PASS_30_EPISODES, "cs_paid")
+        db.session.commit()
+        with pytest.raises(ValueError, match="already has a usable pass"):
+            grant_pass(adventure.id, "test-grant")
+        assert existing.replaced_at is None
+        assert existing.remaining == 30
+
+
+def test_complimentary_pass_requires_consent_and_can_replace_exhausted_pass(app):
+    from app.models.adventure import Adventure, AdventureStatus
+    from scripts.grant_seven_episode_pass import grant_pass
+
+    with app.app_context():
+        adventure = Adventure(
+            phone_number=PHONE,
+            episode_id="platform13_split_ep1",
+            status=AdventureStatus.OPTED_OUT,
+            sms_consent=False,
+        )
+        db.session.add(adventure)
+        old_pass = create_pass(PHONE, "platform13", 1, PASS_7_EPISODES, "cs_old")
+        old_pass.remaining = 0
+        db.session.commit()
+        with pytest.raises(ValueError, match="opted out"):
+            grant_pass(adventure.id, "test-grant")
+        assert old_pass.replaced_at is None
+        adventure.status = AdventureStatus.ACTIVE
+        with pytest.raises(ValueError, match="consent"):
+            grant_pass(adventure.id, "test-grant")
+        adventure.sms_consent = True
+        new_pass, created = grant_pass(adventure.id, "test-grant")
+        assert created
+        assert new_pass.remaining == 7
+        assert old_pass.replaced_at is not None
+
+
+def test_complimentary_pass_script_persists_to_configured_database(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    from flask import Flask
+    from app.models.adventure import Adventure, AdventureStatus, EpisodePass
+
+    database = tmp_path / "grant.db"
+    application = Flask(__name__)
+    application.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{database.as_posix()}"
+    db.init_app(application)
+    with application.app_context():
+        db.create_all()
+        adventure = Adventure(
+            phone_number=PHONE,
+            episode_id="platform13_split_ep1",
+            status=AdventureStatus.PAYWALL,
+            sms_consent=True,
+        )
+        db.session.add(adventure)
+        db.session.commit()
+        adventure_id = adventure.id
+
+    env = os.environ.copy()
+    env["DATABASE_URL"] = application.config["SQLALCHEMY_DATABASE_URI"]
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "scripts.grant_seven_episode_pass",
+            "--adventure-id", str(adventure_id), "--grant-id", "cli-test",
+        ],
+        env=env, capture_output=True, text=True, check=True,
+    )
+    assert "7 episodes remaining" in result.stdout
+    with application.app_context():
+        purchase = EpisodePass.query.one()
+        assert purchase.remaining == 7
+        assert purchase.amount_pence == 0
+
+
 def test_episode_pass_migration_round_trip(monkeypatch):
     from importlib import import_module
 
