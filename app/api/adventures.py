@@ -382,6 +382,7 @@ def start_adventure():
         return jsonify(error="sms_consent must be true"), 400
     player_name = str(data.get("name", "")).strip() or None
     delivery_target = data.get("delivery_target", "parent")
+    parent_phone_number = data.get("parent_phone_number") or None
     delivery_time = data.get("delivery_time", "19:13")
     delivery_timezone = data.get(
         "delivery_timezone", "Europe/London"
@@ -396,12 +397,20 @@ def start_adventure():
             delivery_target=delivery_target,
             delivery_time=delivery_time,
             delivery_timezone=delivery_timezone,
+            parent_phone_number=parent_phone_number,
         )
     except FileNotFoundError as exc:
         return jsonify(error=str(exc)), 404
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
-    return jsonify(adventure.to_dict()), 201
+    payload = adventure.to_dict()
+    if getattr(adventure, "opening_message_status", None) == "reused":
+        payload["dashboard_link_status"] = "not_sent_existing_adventure"
+    else:
+        from app.parent import try_send_dashboard_link
+
+        payload["dashboard_link_status"] = try_send_dashboard_link(adventure)
+    return jsonify(payload), 201
 
 
 @api_bp.get("/adventures/<int:adventure_id>")

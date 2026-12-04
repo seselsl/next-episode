@@ -25,6 +25,9 @@ class Adventure(db.Model):
     delivery_timezone = db.Column(
         db.String(64), nullable=False, default="Europe/London"
     )
+    parent_phone_number = db.Column(db.String(32), nullable=True)
+    dashboard_token_hash = db.Column(db.String(64), unique=True, index=True)
+    is_paused = db.Column(db.Boolean, nullable=False, default=False)
     sms_consent = db.Column(db.Boolean, nullable=False, default=False)
     consented_at = db.Column(db.DateTime, nullable=True)
     opted_out_at = db.Column(db.DateTime, nullable=True)

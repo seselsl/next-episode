@@ -168,6 +168,31 @@ def list_adventures_api():
     )
 
 
+@admin_bp.post("/api/admin/adventures/<int:adventure_id>/parent-dashboard-link")
+@require_admin_key
+def send_parent_dashboard_link(adventure_id):
+    from app.parent import try_send_dashboard_link
+
+    adventure = db.session.get(Adventure, adventure_id)
+    if adventure is None:
+        return jsonify(error="Adventure not found"), 404
+    data = request.get_json(silent=True) or {}
+    parent_phone = normalize_phone_number(data.get("parent_phone_number"))
+    if data.get("parent_consent") is not True or parent_phone is None:
+        return jsonify(error="A valid parent phone number and parent consent are required"), 400
+    if adventure.delivery_target == "child" and parent_phone == adventure.phone_number:
+        return jsonify(error="Parent phone number must differ from the child's phone"), 400
+    if adventure.delivery_target == "parent" and parent_phone != adventure.phone_number:
+        return jsonify(error="Parent phone number must match the story phone"), 400
+    if adventure.status == AdventureStatus.OPTED_OUT or not adventure.sms_consent:
+        return jsonify(error="Adventure requires active SMS consent"), 409
+    adventure.parent_phone_number = parent_phone
+    status = try_send_dashboard_link(adventure)
+    if status == "failed":
+        return jsonify(error="Could not send parent dashboard link; check server logs"), 503
+    return jsonify(status=status), 200
+
+
 @admin_bp.post("/api/admin/adventures/<int:adventure_id>/grant-next-episode")
 @require_admin_key
 def grant_next_episode(adventure_id):

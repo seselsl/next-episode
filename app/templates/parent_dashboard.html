@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parent Dashboard - Next Episode</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f8; color: #17213a; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 680px; margin: auto; padding: 1.25rem; }
+    h1 { font-size: 1.8rem; margin: .25rem 0; }
+    h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+    .card { background: white; border-radius: 1rem; padding: 1.25rem; margin: 1rem 0; box-shadow: 0 2px 12px #17213a12; }
+    .badge { display: inline-block; border-radius: 2rem; padding: .2rem .7rem; font-weight: 700; background: #dbf5e6; color: #12653a; }
+    .paused { background: #fff1c4; color: #795300; }
+    button, select { font: inherit; border-radius: .55rem; padding: .7rem; width: 100%; }
+    button { border: 0; color: white; background: #263d73; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #566079; }
+    a.button { display: block; border-radius: .55rem; padding: .7rem; color: white; background: #263d73; font-weight: 700; text-align: center; text-decoration: none; }
+    form { margin-top: .75rem; }
+    label { display: block; font-weight: 600; }
+    .muted { color: #58647b; font-size: .9rem; }
+    .notice { padding: .8rem; border-radius: .5rem; background: #e7eefb; }
+    .error { background: #fff1df; }
+    details summary { cursor: pointer; font-weight: 700; }
+    ul { list-style: none; padding: 0; }
+    li { padding: .65rem 0; border-top: 1px solid #e6e9ef; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="muted">NEXT EPISODE</p>
+    <h1>Parent Dashboard</h1>
+    <p>Keep this private link safe. Anyone with it can control this adventure.</p>
+  </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="notice {{ category }}">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+  <section class="card">
+    <h2>Story progress</h2>
+    <p>{{ adventure.player_name or "Traveller" }}: {{ episode.title }}</p>
+    <p>Season {{ episode.season }}, episode {{ adventure.episode_number }} &middot; {{ adventure.status | replace("_", " ") }}</p>
+    <p>
+      {% if pass_name %}{{ pass_name }}{% if active_pass.remaining is not none %} &middot; {{ active_pass.remaining }} episodes remaining{% endif %}
+      {% else %}No active episode pass{% endif %}
+    </p>
+    <span class="badge {% if adventure.is_paused or not adventure.sms_consent %}paused{% endif %}">{% if not adventure.sms_consent %}Unsubscribed{% elif adventure.is_paused %}Paused{% else %}Active{% endif %}</span>
+  </section>
+  {% if purchase_token %}
+  <section class="card">
+    <h2>Unlock the next episode</h2>
+    <p>The next episode is not yet unlocked. Choose a pass to continue.</p>
+    <ul>
+      {% for name, price in purchase_options %}<li>{{ name }} &middot; &pound;{{ price }}</li>{% endfor %}
+    </ul>
+    <a class="button" href="{{ url_for('public.purchase', adventure_id=adventure.id, token=purchase_token) }}">Choose a pass and pay</a>
+  </section>
+  {% endif %}
+  <section class="card">
+    <h2>Rhythm &amp; schedule</h2>
+    <p class="muted">Scheduled episodes use {{ adventure.delivery_timezone }}. Pausing does not stop replies to a current puzzle.</p>
+    {% if scheduled %}<p>Next scheduled episode: {{ scheduled.strftime("%d %b %Y, %H:%M %Z") }}{% if adventure.is_paused %} (paused){% endif %}</p>{% endif %}
+    <form method="post" action="{{ url_for('parent.toggle_pause', token=token) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="secondary" type="submit">{{ "Resume story" if adventure.is_paused else "Pause story" }}</button>
+    </form>
+    <form method="post" action="{{ url_for('parent.schedule', token=token) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="delivery_time">Daily delivery time</label>
+      <select id="delivery_time" name="delivery_time">
+        {% for time in delivery_times %}<option value="{{ time }}" {% if time == adventure.delivery_time %}selected{% endif %}>{{ time }}</option>{% endfor %}
+      </select>
+      <button class="secondary" type="submit">Update time</button>
+    </form>
+    <form method="post" action="{{ url_for('parent.send_now', token=token) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit">Send next episode now</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Parent cheat sheet</h2>
+    <details>
+      <summary>Show current puzzle and hint</summary>
+      {% if question %}
+        <p>{{ question.question }}</p>
+        {% if answer %}<p><strong>Answer:</strong> {{ answer }}</p>{% else %}<p>This is a story choice; every displayed option is valid.</p>{% endif %}
+        <p><strong>Hint:</strong> {{ question.hint }}</p>
+      {% else %}<p>There is no active puzzle right now.</p>{% endif %}
+    </details>
+  </section>
+  <section class="card">
+    <h2>Recent SMS activity</h2>
+    <p class="muted">For privacy, message text is not stored. Activity may include other messages to the same story phone number. Reload the page for the latest activity.</p>
+    <ul>
+      {% for item in activity %}
+        <li><strong>{{ "Received" if item.direction == "inbound" else "Sent" }}</strong> &middot; {{ item.created_at.strftime("%d %b %Y %H:%M") }} UTC<br><span class="muted">{{ item.status }} &middot; {{ item.body_length }} characters</span></li>
+      {% else %}<li>No SMS activity recorded yet.</li>{% endfor %}
+    </ul>
+  </section>
+</main>
+</body>
+</html>

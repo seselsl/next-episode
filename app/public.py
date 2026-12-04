@@ -225,6 +225,7 @@ def quick_start():
     name = str(request.form.get("name", "")).strip()
     episode_id = request.form.get("episode_id", "platform13_split_ep1")
     delivery_target = request.form.get("delivery_target", "parent")
+    parent_phone_number = request.form.get("parent_phone_number") or None
     delivery_time = request.form.get("delivery_time", "19:13")
     delivery_timezone = request.form.get(
         "delivery_timezone", "Europe/London"
@@ -262,6 +263,7 @@ def quick_start():
             delivery_target=delivery_target,
             delivery_time=delivery_time,
             delivery_timezone=delivery_timezone,
+            parent_phone_number=parent_phone_number,
         )
     except (FileNotFoundError, ValueError) as exc:
         if isinstance(exc, ValueError):
@@ -294,6 +296,19 @@ def quick_start():
                 token=PaymentService.create_purchase_token(adventure),
             )
         )
+    from app.parent import try_send_dashboard_link
+
+    dashboard_status = try_send_dashboard_link(adventure)
+    if dashboard_status == "failed":
+        flash(
+            "Your adventure started, but the parent dashboard link could not be sent. "
+            "Please contact support@mockmate.org.uk.",
+            "warning",
+        )
+    elif dashboard_status == "simulated":
+        flash("The parent dashboard link was simulated, not sent.", "warning")
+    else:
+        flash("The parent dashboard link was accepted for delivery by SMS.", "success")
     flash(
         f"Adventure started for {name}. "
         "Twilio accepted the Platform 13 opening message. It should arrive shortly.",

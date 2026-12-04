@@ -538,6 +538,14 @@ The app will run at `http://127.0.0.1:5000`.
 
 - Quick start page: `GET /`
 - Health: `GET /health`
+- Parent dashboard: new signups receive a private link by SMS. For stories sent
+  to a child's phone, signup requires a separate parent phone number; the link
+  is sent only to that number. The dashboard can pause scheduled messages,
+  change the delivery time, request the next episode when entitled, show the
+  current answer and hint, and display SMS metadata (not message text).
+  Configure `PUBLIC_BASE_URL` as an HTTPS URL and set a non-default
+  `SECRET_KEY` of at least 32 characters in production. See the API reference for recovery of links and
+  deployment/migration details.
 - Episode SMS report: `GET /api/episodes/sms-report` returns one row per
   scene SMS variant with the episode, title, question ID, interaction type,
   character count, segments and estimated UK cost. It is not a per-episode

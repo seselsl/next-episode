@@ -135,11 +135,21 @@
                 </div>
               </fieldset>
               <div class="mb-3">
+                <label class="form-label small fw-semibold" for="parent_phone_number">Parent's mobile number</label>
+                <input class="form-control" id="parent_phone_number" name="parent_phone_number"
+                       type="tel" inputmode="tel" placeholder="+447700900456">
+                <div class="form-text text-secondary small">
+                  Required when the story goes to a child's phone. Your private dashboard link will be sent to this number.
+                  If the story goes to the parent's phone, the story number is used.
+                </div>
+              </div>
+              <div class="mb-3">
                 <label class="form-label small fw-semibold" for="delivery_time">Choose Your Daily Adventure Time</label>
                 <select class="form-select" id="delivery_time" name="delivery_time" required>
                   <option value="17:00">5:00 PM - After school</option>
                   <option value="18:00">6:00 PM - Before dinner</option>
                   <option value="19:13" selected>7:13 PM - Official Platform 13 Time</option>
+                  <option value="19:30">7:30 PM</option>
                   <option value="20:00">8:00 PM - Before bedtime</option>
                 </select>
                 <div class="form-text text-secondary small">
@@ -157,7 +167,7 @@
                   required
                 >
                 <label class="form-check-label small text-secondary" for="sms_consent">
-                  I agree to receive automated SMS story messages. Message frequency varies (~5-10 texts per episode). Reply STOP to end or HELP for help. View our <a href="{{ url_for('public.terms') }}">Terms</a> and <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>.
+                  I agree to receive automated SMS story messages and a private parent dashboard link at the numbers provided. Message frequency varies (~5-10 texts per episode). Reply STOP to end or HELP for help. View our <a href="{{ url_for('public.terms') }}">Terms</a> and <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>.
                 </label>
               </div>
               <button class="btn btn-start w-100 rounded-3 shadow-sm" type="submit">

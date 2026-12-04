@@ -49,10 +49,52 @@ Optional:
 - `episode_id` — default `platform13_split_ep1`; the old `platform13_ep1`
   start value is accepted as an alias for new adventures.
 - `delivery_target` — `parent` or `child`
-- `delivery_time` — `17:00`, `18:00`, `19:13`, or `20:00`
+- `parent_phone_number` — required and different from `phone_number` when
+  `delivery_target` is `child`; otherwise the story phone is used.
+- `delivery_time` — `17:00`, `18:00`, `19:13`, `19:30`, or `20:00`
 - `delivery_timezone` — IANA timezone, default `Europe/London`
 
 Success returns `201` and an adventure containing its numeric `id`.
+`dashboard_link_status` is `sent`, `simulated`, `failed`, or
+`not_sent_existing_adventure`; `sent` means the provider accepted the SMS,
+not that it was delivered. A failed link does not undo the opening episode.
+
+## Parent Dashboard
+
+New signups receive a private dashboard link by SMS at the parent number.
+Configure `PUBLIC_BASE_URL` as an HTTPS URL and use a non-default `SECRET_KEY`
+of at least 32 characters in production. The access token is stored as a hash, but the link itself is
+a bearer credential: anyone holding it can view the answer and operate the
+dashboard. Keep it private; configure access logs and monitoring to redact
+`/parent/<token>` paths. Dashboard responses disable caching and referrers,
+and state-changing forms require a session CSRF token.
+
+Parents can pause and resume scheduled episodes and reminders, select a delivery
+time, send the next episode immediately when entitled, view the current answer
+and hint, and see recent SMS metadata for the story number since signup.
+The dashboard offers passes and a secure checkout link only when a next
+episode exists and is not already unlocked or covered by an available pass.
+At a season boundary, the offer appears once the current episode is complete
+so checkout targets the correct season.
+Message bodies are not stored, so a transcript is not available. The metadata
+feed can also include other messages to the same number. A pause does not stop
+replies to the current puzzle; a manual send is allowed while paused.
+
+Existing adventures are not automatically assigned a parent contact or sent
+a link. After independently verifying the parent's identity, number and SMS
+consent, an administrator can issue or rotate a link:
+
+```powershell
+curl.exe -X POST "$BaseUrl/api/admin/adventures/7/parent-dashboard-link" `
+  -H "X-Admin-Key: $AdminKey" -H "Content-Type: application/json" `
+  --data-raw '{"parent_phone_number":"+447700900456","parent_consent":true}'
+```
+
+For parent-phone deliveries the number must match the story phone; for child
+deliveries it must differ. Issuing a new link revokes the old one. Never send
+the link to a child's phone. Apply migration `008` before deploying to an
+existing PostgreSQL database; the SQLite development startup adds the fields
+automatically. Message logs do not retroactively contain SMS text.
 
 ## Reply to an Answer
 

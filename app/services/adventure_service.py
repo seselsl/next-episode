@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from flask import current_app
+from sqlalchemy import update
 
 from app.extensions import db
 from app.models.adventure import (
@@ -22,7 +23,7 @@ from app.services.story_service import StoryService
 
 
 REMINDER_MINUTES = 10
-ALLOWED_DELIVERY_TIMES = {"17:00", "18:00", "19:13", "20:00"}
+ALLOWED_DELIVERY_TIMES = {"17:00", "18:00", "19:13", "19:30", "20:00"}
 DEFAULT_DELIVERY_TIME = "19:13"
 DEFAULT_DELIVERY_TIMEZONE = "Europe/London"
 QUIET_HOURS_START = "21:00"
@@ -41,7 +42,7 @@ class AdventureService:
         self, phone_number, episode_id="platform13_split_ep1", player_name=None,
         sms_consent=False, delivery_target="parent",
         delivery_time=DEFAULT_DELIVERY_TIME,
-        delivery_timezone=DEFAULT_DELIVERY_TIMEZONE,
+        delivery_timezone=DEFAULT_DELIVERY_TIMEZONE, parent_phone_number=None,
     ):
         phone_number = normalize_phone_number(phone_number)
         if phone_number is None:
@@ -50,6 +51,16 @@ class AdventureService:
             episode_id = "platform13_split_ep1"
         if delivery_target not in {"parent", "child"}:
             raise ValueError("delivery_target must be 'parent' or 'child'")
+        if parent_phone_number is not None:
+            parent_phone_number = normalize_phone_number(parent_phone_number)
+            if parent_phone_number is None:
+                raise ValueError("parent_phone_number must include a valid country code")
+        if delivery_target == "child" and (
+            parent_phone_number is None or parent_phone_number == phone_number
+        ):
+            raise ValueError("A separate parent phone number is required for child delivery")
+        if delivery_target == "parent":
+            parent_phone_number = phone_number
         if delivery_time not in ALLOWED_DELIVERY_TIMES:
             raise ValueError("delivery_time is not an available adventure time")
         try:
@@ -91,6 +102,7 @@ class AdventureService:
             phone_number=phone_number,
             player_name=player_name,
             delivery_target=delivery_target,
+            parent_phone_number=parent_phone_number,
             delivery_time=delivery_time,
             delivery_timezone=delivery_timezone,
             sms_consent=sms_consent,
@@ -230,7 +242,7 @@ class AdventureService:
         db.session.commit()
         return next_episode
 
-    def request_next_episode(self, adventure):
+    def request_next_episode(self, adventure, respect_pause=False):
         awaiting = self.continuation_message(adventure)
         if adventure.status not in {
             AdventureStatus.WAITING_EPISODE,
@@ -243,17 +255,42 @@ class AdventureService:
         )
         if next_episode is None:
             return "awaiting_continuation" if awaiting else "season_complete"
-        if not can_unlock_episode(adventure.phone_number, next_episode):
+        previous_status = adventure.status
+        episode_id = adventure.episode_id
+        claim = update(Adventure).where(
+            Adventure.id == adventure.id,
+            Adventure.status == previous_status,
+            Adventure.episode_id == episode_id,
+        )
+        if respect_pause:
+            claim = claim.where(Adventure.is_paused.is_(False))
+        claimed = db.session.execute(claim.values(status=AdventureStatus.RELEASING_EPISODE))
+        if claimed.rowcount != 1:
+            db.session.rollback()
+            if respect_pause and adventure.is_paused:
+                return "paused"
+            return "active"
+        db.session.commit()
+        try:
+            if self.start_next_episode(adventure):
+                return "started"
             adventure.status = AdventureStatus.PAYWALL
             adventure.next_episode_available_at = None
             db.session.commit()
             return "purchase_required"
-        if self.start_next_episode(adventure):
-            return "started"
-        adventure.status = AdventureStatus.PAYWALL
-        adventure.next_episode_available_at = None
-        db.session.commit()
-        return "purchase_required"
+        except Exception:
+            db.session.rollback()
+            db.session.execute(
+                update(Adventure)
+                .where(
+                    Adventure.id == adventure.id,
+                    Adventure.status == AdventureStatus.RELEASING_EPISODE,
+                    Adventure.episode_id == episode_id,
+                )
+                .values(status=previous_status)
+            )
+            db.session.commit()
+            raise
 
     def activate_purchase(self, adventure):
         next_episode = self.story_service.get_next_episode(adventure.episode_id)
@@ -264,10 +301,10 @@ class AdventureService:
         if not can_unlock_episode(adventure.phone_number, next_episode):
             return "purchase_required"
         release_at = self.next_scheduled_release(adventure)
-        if release_at <= self._utc_now():
-            if self.start_next_episode(adventure):
-                return "started"
-            return "purchase_required"
+        if release_at <= self._utc_now() and not adventure.is_paused:
+            result = self.request_next_episode(adventure, respect_pause=True)
+            if result != "paused":
+                return result
         adventure.status = AdventureStatus.WAITING_EPISODE
         adventure.next_episode_available_at = release_at
         db.session.commit()
@@ -289,6 +326,23 @@ class AdventureService:
             hour=hour, minute=minute, second=0, microsecond=0
         )
         return scheduled.astimezone(timezone.utc).replace(tzinfo=None)
+
+    def reschedule_pending_episode(self, adventure):
+        release = self.next_scheduled_release(adventure)
+        now = self._utc_now()
+        if release <= now:
+            local_timezone = ZoneInfo(
+                adventure.delivery_timezone or DEFAULT_DELIVERY_TIMEZONE
+            )
+            local_now = now.replace(tzinfo=timezone.utc).astimezone(local_timezone)
+            hour, minute = map(int, adventure.delivery_time.split(":"))
+            next_slot = local_now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if next_slot <= local_now:
+                next_slot += timedelta(days=1)
+            release = next_slot.astimezone(timezone.utc).replace(tzinfo=None)
+        adventure.next_episode_available_at = self.next_allowed_message_time(
+            adventure, release
+        )
 
     def next_allowed_message_time(self, adventure, from_time=None):
         local_timezone = ZoneInfo(

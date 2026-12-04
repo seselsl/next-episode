@@ -19,6 +19,7 @@ def send_reminders(app):
         due = Adventure.query.filter(
             Adventure.status == AdventureStatus.ACTIVE,
             Adventure.next_available_at <= now,
+            Adventure.is_paused.is_(False),
         ).all()
         service = AdventureService()
         for adventure in due:
@@ -32,6 +33,7 @@ def release_due_episodes(app):
             Adventure.status == AdventureStatus.WAITING_EPISODE,
             Adventure.next_episode_available_at <= now,
             Adventure.sms_consent.is_(True),
+            Adventure.is_paused.is_(False),
         ).all()
         service = AdventureService()
         for adventure in due:
@@ -53,6 +55,8 @@ def release_due_episodes(app):
                     Adventure.id == adventure.id,
                     Adventure.status == AdventureStatus.WAITING_EPISODE,
                     Adventure.next_episode_available_at <= now,
+                    Adventure.sms_consent.is_(True),
+                    Adventure.is_paused.is_(False),
                 )
                 .values(status=AdventureStatus.RELEASING_EPISODE)
             )

@@ -26,6 +26,10 @@ def _is_production(app):
 def create_app(config_object=None):
     app = Flask(__name__)
     app.config.from_object(config_object or Config)
+    if not app.config.get("SESSION_COOKIE_SAMESITE"):
+        app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    if _is_production(app):
+        app.config["SESSION_COOKIE_SECURE"] = True
     app.logger.setLevel(logging.INFO)
     app.config["SQLALCHEMY_DATABASE_URI"] = normalize_database_url(
         app.config["SQLALCHEMY_DATABASE_URI"]
@@ -69,6 +73,8 @@ def create_app(config_object=None):
     app.register_blueprint(admin_bp)
     from app.public import public_bp
     app.register_blueprint(public_bp)
+    from app.parent import parent_bp
+    app.register_blueprint(parent_bp)
 
     with app.app_context():
         if db.engine.dialect.name == "sqlite":
@@ -86,6 +92,9 @@ def create_app(config_object=None):
                 "delivery_timezone": (
                     "VARCHAR(64) NOT NULL DEFAULT 'Europe/London'"
                 ),
+                "parent_phone_number": "VARCHAR(32)",
+                "dashboard_token_hash": "VARCHAR(64)",
+                "is_paused": "BOOLEAN NOT NULL DEFAULT 0",
                 "episode_number": "INTEGER NOT NULL DEFAULT 1",
                 "next_episode_available_at": "DATETIME",
                 "episode_available_at": "DATETIME",
@@ -103,6 +112,10 @@ def create_app(config_object=None):
                     db.session.execute(
                         text(f"ALTER TABLE adventures ADD COLUMN {name} {definition}")
                     )
+            db.session.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ix_adventures_dashboard_token_hash "
+                "ON adventures (dashboard_token_hash)"
+            ))
             purchase_columns = {
                 column["name"]
                 for column in inspect(db.engine).get_columns("season_purchases")
