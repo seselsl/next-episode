@@ -52,6 +52,13 @@ class Adventure(db.Model):
     started_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
     completed_at = db.Column(db.DateTime, nullable=True)
 
+    @property
+    def billing_phone_number(self):
+        """Number allowed to receive payment links and offers, or None if unverified."""
+        if self.delivery_target == "child":
+            return self.parent_phone_number
+        return self.phone_number
+
     def to_dict(self):
         return {
             "id": self.id,
@@ -146,6 +153,18 @@ class SmsMessageLog(db.Model):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+
+class SmsSuppression(db.Model):
+    """Permanent keyed hash of opted-out numbers; kept after data purges."""
+
+    __tablename__ = "sms_suppressions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    phone_hash = db.Column(db.String(64), nullable=False, unique=True, index=True)
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )
 
 

@@ -7,6 +7,7 @@ from sqlalchemy import update
 from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus
 from app.services.adventure_service import AdventureService
+from app.services.retention_service import purge_inactive_message_logs
 
 scheduler = BackgroundScheduler(timezone="UTC")
 
@@ -69,18 +70,12 @@ def release_due_episodes(app):
                     if not service.start_next_episode(adventure):
                         adventure.status = AdventureStatus.PAYWALL
                         adventure.next_episode_available_at = None
-                        service.sms_service.send_sms(
-                            adventure.phone_number,
-                            service.renewal_offer_message(),
-                        )
+                        service.send_renewal_offer(adventure)
                         db.session.commit()
                 else:
                     adventure.status = AdventureStatus.PAYWALL
                     adventure.next_episode_available_at = None
-                    service.sms_service.send_sms(
-                        adventure.phone_number,
-                        service.renewal_offer_message(),
-                    )
+                    service.send_renewal_offer(adventure)
                     db.session.commit()
             except Exception:
                 db.session.rollback()
@@ -96,9 +91,25 @@ def release_due_episodes(app):
                 )
 
 
+def purge_inactive_logs(app):
+    with app.app_context():
+        removed = purge_inactive_message_logs()
+        if removed:
+            current_app.logger.info("Retention purge removed %s SMS log rows", removed)
+
+
 def start_scheduler(app):
     if scheduler.running:
         return
+    scheduler.add_job(
+        purge_inactive_logs,
+        "cron",
+        hour=3,
+        minute=30,
+        args=[app],
+        id="purge_inactive_logs",
+        replace_existing=True,
+    )
     if app.config.get("REMINDERS_ENABLED", False):
         scheduler.add_job(
             send_reminders,

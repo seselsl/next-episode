@@ -17,6 +17,7 @@ from app.models.adventure import Adventure, AdventureStatus, EpisodePass, SmsMes
 from app.services.adventure_service import ALLOWED_DELIVERY_TIMES, AdventureService
 from app.services.episode_pass_service import PRODUCTS, can_unlock_episode
 from app.services.payment_service import PASS_NAMES, PaymentService
+from app.services.retention_service import is_suppressed
 from app.services.sms_service import SmsConfigurationError, SmsService
 
 
@@ -45,6 +46,8 @@ def send_dashboard_link(adventure):
         raise ValueError("A parent phone number is required for dashboard access")
     token = secrets.token_urlsafe(24)
     adventure.dashboard_token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
+    if is_suppressed(adventure.parent_phone_number):
+        raise RuntimeError("Parent phone number has opted out of messages.")
     SmsService().send_sms(
         adventure.parent_phone_number,
         f"Your private Next Episode parent dashboard: {base_url}/parent/{token}\n"

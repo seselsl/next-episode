@@ -123,19 +123,20 @@ def stripe_webhook():
             )
         ):
             result = AdventureService().activate_purchase(adventure)
-            SmsService().send_sms(
-                adventure.phone_number,
-                (
-                    f"Payment confirmed. {product.replace('_', ' ').title()} "
-                    "is active."
-                    + (
-                        f" Your next episode is available at "
-                        f"{adventure.next_episode_available_at.isoformat()}."
-                        if result == "waiting"
-                        else ""
-                    )
-                ),
-            )
+            if adventure.billing_phone_number:
+                SmsService().send_sms(
+                    adventure.billing_phone_number,
+                    (
+                        f"Payment confirmed. {product.replace('_', ' ').title()} "
+                        "is active."
+                        + (
+                            f" Your next episode is available at "
+                            f"{adventure.next_episode_available_at.isoformat()}."
+                            if result == "waiting"
+                            else ""
+                        )
+                    ),
+                )
             db.session.commit()
         current_app.logger.info(
             "Episode pass payment completed: adventure_id=%s product=%s "
@@ -247,19 +248,20 @@ def stripe_webhook():
             if episode.get("world") == "christmas_winter_wonderland"
             else f"{package.title()} Traveller access"
         )
-        SmsService().send_sms(
-            adventure.phone_number,
-            (
-                f"Payment confirmed. {access_name} is "
-                "active for this season."
-                + (
-                    f" Your next episode is available at "
-                    f"{adventure.next_episode_available_at.isoformat()}."
-                    if result == "waiting"
-                    else ""
-                )
-            ),
-        )
+        if adventure.billing_phone_number:
+            SmsService().send_sms(
+                adventure.billing_phone_number,
+                (
+                    f"Payment confirmed. {access_name} is "
+                    "active for this season."
+                    + (
+                        f" Your next episode is available at "
+                        f"{adventure.next_episode_available_at.isoformat()}."
+                        if result == "waiting"
+                        else ""
+                    )
+                ),
+            )
         db.session.commit()
     current_app.logger.info("Payment completed; unlocked adventure %s", adventure_id)
     return jsonify(status="unlocked", seasons=grants), 200

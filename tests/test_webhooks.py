@@ -1240,9 +1240,9 @@ def test_purchase_command_directs_user_to_website(
     }
     assert len(sent) == 1
     assert sent[0][0] == "+15550000018"
-    message, link = sent[0][1].rsplit("\n", 1)
+    message, link, stop_line = sent[0][1].split("\n")
     assert message == (
-        "Choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
+        "Next Episode: choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
         "(GBP 8.99), or Full Season Pass (GBP 20.99) for Platform 13 "
         "Season 1 in the Adventure Centre:"
     )

@@ -6,11 +6,7 @@
   "scenes": [
     {
       "scene_id": "P13-S2-E5-S8",
-      "message": "You and the conductor stand victorious in the silent boardroom. Terminus Zero has been dismantled.\n\nAs the main server tower powers down, a hidden background trace flashes on screen—predating Terminus Zero entirely:\n\nROOT ANOMALY DETECTED: MAINTENANCE ACCESS LEVEL ZERO.\n\nBeneath the floor, a heavy iron hatch clicks open, revealing a rusted ladder descending into pitch darkness toward PLATFORM 0.\n\nEND OF EPISODE 60\n\nReply NEXT to begin Season 3 (episode pass required).",
-      "question_id": "FINAL_S2_TEASER",
-      "on_success": "The sub-basement coordinates lock in: PLATFORM 0 — THE FOUNDATION OF THE LINE.\n\nEND OF SEASON 2.",
-      "on_failure": "The telemetry trace fades into static.",
-      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required).",
+      "message": "You and the conductor stand victorious in the silent boardroom. Terminus Zero has been dismantled.\n\nAs the main server tower powers down, a hidden background trace flashes on screen - predating Terminus Zero entirely:\n\nROOT ANOMALY DETECTED: MAINTENANCE ACCESS LEVEL ZERO.\n\nBeneath the floor, a heavy iron hatch clicks open, revealing a rusted ladder descending into pitch darkness toward PLATFORM 0 - THE FOUNDATION OF THE LINE.\n\nEND OF EPISODE 60\nEND OF SEASON 2\n\nReply NEXT to begin Season 3 (episode pass required).",
       "reveal": true
     }
   ]

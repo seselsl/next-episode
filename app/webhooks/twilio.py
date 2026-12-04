@@ -13,6 +13,7 @@ from app.models.adventure import (
 from app.services.adventure_service import AdventureService
 from app.services.payment_service import PaymentService
 from app.services.phone_service import incoming_phone_number, normalize_phone_number
+from app.services.retention_service import add_suppression, remove_suppression
 from app.services.sms_service import SmsService
 
 twilio_bp = Blueprint("twilio", __name__)
@@ -41,22 +42,27 @@ def handle_keyword(phone_number, body):
     if keyword in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}:
         normalized_phone_number = normalize_phone_number(phone_number)
         adventures = Adventure.query.filter(
-            Adventure.status.notin_([
-                AdventureStatus.COMPLETED,
-                AdventureStatus.OPTED_OUT,
-            ])
+            Adventure.sms_consent.is_(True)
+            | (Adventure.status != AdventureStatus.OPTED_OUT)
         ).all()
+        # A STOP from either the story phone or the parent phone ends all messaging.
         adventures = [
             adventure
             for adventure in adventures
-            if normalize_phone_number(adventure.phone_number)
-            == normalized_phone_number
+            if normalized_phone_number is not None
+            and normalized_phone_number
+            in {
+                normalize_phone_number(adventure.phone_number),
+                normalize_phone_number(adventure.parent_phone_number),
+            }
         ]
         for adventure in adventures:
             adventure.status = AdventureStatus.OPTED_OUT
             adventure.sms_consent = False
             adventure.opted_out_at = AdventureService._utc_now()
             adventure.next_available_at = None
+            adventure.dashboard_token_hash = None
+        add_suppression(normalized_phone_number)
         db.session.commit()
         current_app.logger.info(
             "SMS opt-out processed for destination %s (%s adventure(s))",
@@ -67,6 +73,13 @@ def handle_keyword(phone_number, body):
             "You have been unsubscribed from Next Episode messages. "
             "No further story texts will be sent. Contact "
             "support@mockmate.org.uk if you need help."
+        )
+    if keyword in {"START", "UNSTOP"}:
+        remove_suppression(phone_number)
+        db.session.commit()
+        return (
+            "Next Episode: you can receive messages again. Sign up at our website "
+            "to start a new adventure. Reply STOP to opt out."
         )
     if keyword in {"HELP", "INFO"}:
         return (
@@ -149,7 +162,9 @@ def reply():
     keyword_response = handle_keyword(phone_number, body)
     if keyword_response:
         try:
-            SmsService().send_sms(phone_number, keyword_response)
+            SmsService().send_sms(
+                phone_number, keyword_response, allow_suppressed=True
+            )
         except SQLAlchemyError:
             raise
         except Exception:
@@ -284,13 +299,21 @@ def reply():
             purchase_url = PaymentService.purchase_url(adventure)
         except RuntimeError as exc:
             return reply_response({"error": str(exc)}, 503)
+        billing_phone = adventure.billing_phone_number
+        child_notice = "Next Episode: ask a parent or guardian to unlock more episodes."
+        if billing_phone is None:
+            SmsService().send_sms(adventure.phone_number, child_notice)
+            db.session.commit()
+            return reply_response({"status": "PARENT_REQUIRED", "season": season})
         delivery = SmsService().send_sms(
-            adventure.phone_number,
-            f"Choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
+            billing_phone,
+            f"Next Episode: choose a 7 Episode Pass (GBP 2.99), 30 Episode Pass "
             f"(GBP 8.99), or Full Season Pass (GBP 20.99) for "
             f"{story_title} Season {season} in the Adventure Centre:\n"
-            f"{purchase_url}"
+            f"{purchase_url}\nReply STOP to opt out."
         )
+        if billing_phone != adventure.phone_number:
+            SmsService().send_sms(adventure.phone_number, child_notice)
         db.session.commit()
         deliveries_after = SmsDelivery.query.filter_by(
             phone_number=adventure.phone_number
@@ -325,10 +348,14 @@ def reply():
         return reply_response({
             "status": AdventureStatus.PAYWALL,
             "message": (
-                "Choose an episode pass in the Adventure Centre."
-                if adventure.episode_id.startswith("winter_wonderland_")
-                else (
-                    "Visit the Adventure Centre to choose an episode pass."
+                (
+                    "Ask a parent or guardian to unlock more episodes."
+                    if adventure.delivery_target == "child"
+                    else "Choose an episode pass in the Adventure Centre."
+                    if adventure.episode_id.startswith("winter_wonderland_")
+                    else (
+                        "Visit the Adventure Centre to choose an episode pass."
+                    )
                 )
             ),
         })

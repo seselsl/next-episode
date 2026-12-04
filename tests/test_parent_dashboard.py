@@ -216,7 +216,7 @@ def test_dashboard_hides_payment_when_no_next_episode(signup, client, app):
     adventure_id, token, _ = signup()
     with app.app_context():
         adventure = db.session.get(Adventure, adventure_id)
-        adventure.episode_id = "platform13_split_ep42"
+        adventure.episode_id = "platform13_split_ep60"
         adventure.status = AdventureStatus.COMPLETED
         adventure.current_question_id = None
         db.session.commit()
@@ -397,7 +397,7 @@ def test_send_now_respects_opt_out(signup, client):
     response = client.post(
         f"/parent/{token}/send-now", data={"csrf_token": csrf}, follow_redirects=True
     )
-    assert b"Story messages are not enabled" in response.data
+    assert response.status_code == 404
     assert sent == []
 
 
@@ -503,6 +503,54 @@ def test_dashboard_link_failure_is_reported_without_leaking_token(client, app, m
     with app.app_context():
         adventure = db.session.get(Adventure, response.get_json()["id"])
         assert adventure.dashboard_token_hash is None
+
+
+def test_stop_from_parent_phone_opts_out_and_revokes_dashboard_link(app):
+    from app.webhooks.twilio import handle_keyword
+
+    with app.app_context():
+        adventure = Adventure(
+            phone_number="+447700900111", parent_phone_number="+447700900222",
+            delivery_target="child", sms_consent=True,
+            status=AdventureStatus.COMPLETED, dashboard_token_hash="x" * 64,
+            episode_id="platform13_ep1", current_scene_id="P13-E1-S1",
+        )
+        db.session.add(adventure)
+        db.session.commit()
+
+        assert "unsubscribed" in handle_keyword("+447700900222", "stop")
+
+        db.session.refresh(adventure)
+        assert adventure.status == AdventureStatus.OPTED_OUT
+        assert adventure.sms_consent is False
+        assert adventure.dashboard_token_hash is None
+
+
+def test_renewal_offer_goes_only_to_verified_parent_number(app, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.sms_service.SmsService.send_sms",
+        lambda self, phone, body: sent.append((phone, body)),
+    )
+    with app.app_context():
+        child = Adventure(
+            phone_number="+447700900111", parent_phone_number="+447700900222",
+            delivery_target="child", episode_id="platform13_ep1",
+            current_scene_id="P13-E1-S1",
+        )
+        legacy_child = Adventure(
+            phone_number="+447700900333", delivery_target="child",
+            episode_id="platform13_ep1", current_scene_id="P13-E1-S1",
+        )
+        parent = Adventure(
+            phone_number="+447700900444", delivery_target="parent",
+            episode_id="platform13_ep1", current_scene_id="P13-E1-S1",
+        )
+        service = AdventureService()
+        for adventure in (child, legacy_child, parent):
+            service.send_renewal_offer(adventure)
+
+    assert [phone for phone, _ in sent] == ["+447700900222", "+447700900444"]
 
 
 def test_production_dashboard_rejects_weak_session_secret(signup, client, monkeypatch):

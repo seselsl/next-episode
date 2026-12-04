@@ -32,7 +32,15 @@ class SmsService:
         "crack the case!"
     )
 
-    def send_sms(self, to_number, body):
+    def send_sms(self, to_number, body, allow_suppressed=False):
+        from app.services.retention_service import is_suppressed
+
+        if not allow_suppressed and is_suppressed(to_number):
+            current_app.logger.warning(
+                "SMS blocked for opted-out destination %s",
+                self.destination_hint(to_number),
+            )
+            return None
         if current_app.config.get("TWILIO_SMS_TEST_MODE"):
             from types import SimpleNamespace
 

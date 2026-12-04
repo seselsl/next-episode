@@ -755,6 +755,177 @@
   "options": {"A": "Permanent", "B": "Temporary", "C": "Unusual"},
   "correct": "B",
   "hint": "A transient condition does not last long."
+},
+{
+  "question_id": "CIPHER_INK_001",
+  "type": "mensa_pattern",
+  "difficulty": 3,
+  "question": "Fill the blanks in O _ D _ R   S _ A L ED. Which letters complete it, in order?",
+  "options": {"A": "R, E, E", "B": "E, R, E", "C": "R, I, E"},
+  "correct": "A",
+  "hint": "The phrase has two words and the second ends in SEALED."
+},
+{
+  "question_id": "LOGIC_SIGNATURE_001",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "Exactly one of three signatures is forged. Ink tests clear the Conductor's signature and the Chief Engineer's signature. Which signature is forged?",
+  "options": {"A": "The Conductor's", "B": "The Chief Engineer's", "C": "The Registrar's"},
+  "correct": "C",
+  "hint": "Cross out the two signatures that passed the ink test."
+},
+{
+  "question_id": "LOGIC_AUDIT_001",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "The audit shows Ledger A pays Ledger B, Ledger B pays Ledger C, and Ledger C pays Terminus Zero. Which ledger pays Terminus Zero directly?",
+  "options": {"A": "Ledger A", "B": "Ledger B", "C": "Ledger C"},
+  "correct": "C",
+  "hint": "Follow the money to the end of the chain."
+},
+{
+  "question_id": "CIPHER_MEMO_001",
+  "type": "mensa_pattern",
+  "difficulty": 4,
+  "question": "The memo's frequency code runs 4, 5, 7, 10, ? Which number completes it?",
+  "options": {"A": "13", "B": "14", "C": "15"},
+  "correct": "B",
+  "hint": "The gaps grow by one each time."
+},
+{
+  "question_id": "MATH_DISPATCH_001",
+  "type": "advanced_math",
+  "difficulty": 4,
+  "question": "One dispatch train leaves every 12 minutes and another every 18 minutes. They leave together now. In how many minutes do they next leave together?",
+  "options": {"A": "30", "B": "36", "C": "216"},
+  "correct": "B",
+  "hint": "Find the smallest number that both 12 and 18 divide into."
+},
+{
+  "question_id": "LOGIC_CHAIR_001",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "Three chairs stand in a row: red, black and green. The director's chair is not red and is not at either end. The black chair is at the left end. Which is the director's chair?",
+  "options": {"A": "Red chair", "B": "Black chair", "C": "Green chair"},
+  "correct": "C",
+  "hint": "The director's chair must be the middle one."
+},
+{
+  "question_id": "VOCAB_ARCHITECT_001",
+  "type": "vocabulary",
+  "difficulty": 4,
+  "question": "A mandate is:",
+  "options": {"A": "An official order giving authority", "B": "A small paper ticket", "C": "A loud station whistle"},
+  "correct": "A",
+  "hint": "A mandate gives someone official authority to act."
+},
+{
+  "question_id": "MP_INTERCOM_001",
+  "type": "mensa_pattern",
+  "difficulty": 4,
+  "question": "The intercom loop counts 2, 6, 12, 20, ? Which number comes next?",
+  "options": {"A": "28", "B": "30", "C": "32"},
+  "correct": "B",
+  "hint": "The gaps go up by two each time."
+},
+{
+  "question_id": "LOGIC_CHARTER_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "Charter rule: every sealed file is corrupted. File 4517 is not corrupted. What must be true of File 4517?",
+  "options": {"A": "It is sealed", "B": "It is not sealed", "C": "It cannot be known"},
+  "correct": "B",
+  "hint": "A sealed file is always corrupted, so a clean file cannot be sealed."
+},
+{
+  "question_id": "CIPHER_TERMINAL_001",
+  "type": "mensa_pattern",
+  "difficulty": 4,
+  "question": "The terminal password letters run A, C, F, J, ? Which letter comes next?",
+  "options": {"A": "N", "B": "O", "C": "P"},
+  "correct": "B",
+  "hint": "The gaps between the letters grow by one each time."
+},
+{
+  "question_id": "MATH_ENCRYPT_001",
+  "type": "advanced_math",
+  "difficulty": 3,
+  "question": "The master clock reads 7:13. The encryption key is the hour multiplied by the minutes. What is the key?",
+  "options": {"A": "81", "B": "91", "C": "101"},
+  "correct": "B",
+  "hint": "Work out 7 times 10, then 7 times 3, and add them."
+},
+{
+  "question_id": "LOGIC_DIRECTOR_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "The charter says a Director whose audit shows hidden funding loses jurisdiction. The audit files show hidden funding. What follows?",
+  "options": {"A": "The Director loses jurisdiction", "B": "The Director keeps jurisdiction", "C": "The charter is cancelled"},
+  "correct": "A",
+  "hint": "Apply the charter rule to what the audit files show."
+},
+{
+  "question_id": "MATH_FIREWALL_001",
+  "type": "advanced_math",
+  "difficulty": 5,
+  "question": "The firewall has 90 drives. It purges one third, then half of the drives that remain. How many drives survive?",
+  "options": {"A": "20", "B": "30", "C": "45"},
+  "correct": "B",
+  "hint": "Find how many drives remain after the first purge, then halve that."
+},
+{
+  "question_id": "VOCAB_FILE_001",
+  "type": "vocabulary",
+  "difficulty": 5,
+  "question": "Credentials are:",
+  "options": {"A": "Proof of identity or authority", "B": "Loose railway tickets", "C": "Broken door locks"},
+  "correct": "A",
+  "hint": "Credentials prove who you are and what you may do."
+},
+{
+  "question_id": "LOGIC_OVERRIDE_001",
+  "type": "logic",
+  "difficulty": 4,
+  "question": "The override works only if both the code and the badge are valid. The code is valid but the badge has expired. Does the override work?",
+  "options": {"A": "Yes", "B": "No", "C": "Only after midnight"},
+  "correct": "B",
+  "hint": "Both conditions must be true."
+},
+{
+  "question_id": "MATH_ESCAPE_001",
+  "type": "advanced_math",
+  "difficulty": 3,
+  "question": "Four exit elevators each carry 6 executives per trip. How many executives can escape in 3 trips using all four elevators?",
+  "options": {"A": "54", "B": "72", "C": "96"},
+  "correct": "B",
+  "hint": "Multiply elevators, people per trip and trips."
+},
+{
+  "question_id": "LOGIC_ISOLATION_001",
+  "type": "logic",
+  "difficulty": 3,
+  "question": "Every boardroom circuit is isolated from the tracks. The door lock is a boardroom circuit. What is true of the door lock?",
+  "options": {"A": "It is isolated", "B": "It is not isolated", "C": "It cannot be known"},
+  "correct": "A",
+  "hint": "The door lock belongs to the group of boardroom circuits."
+},
+{
+  "question_id": "CIPHER_ROOT_001",
+  "type": "mensa_pattern",
+  "difficulty": 4,
+  "question": "The root log shows 2, 3, 5, 8, 13, ? Which number comes next?",
+  "options": {"A": "18", "B": "21", "C": "26"},
+  "correct": "B",
+  "hint": "Add the two previous numbers together."
+},
+{
+  "question_id": "MP_PURGE_001",
+  "type": "mensa_pattern",
+  "difficulty": 3,
+  "question": "The shutdown chimes count 7, 13, 19, 25, ? Which number comes next?",
+  "options": {"A": "29", "B": "31", "C": "33"},
+  "correct": "B",
+  "hint": "Add six each time."
 }
   ]
 }

@@ -18,6 +18,7 @@ from app.services.episode_pass_service import (
 )
 from app.services.question_service import QuestionService
 from app.services.phone_service import normalize_phone_number
+from app.services.retention_service import is_suppressed
 from app.services.sms_service import SmsService
 from app.services.story_service import StoryService
 
@@ -63,6 +64,13 @@ class AdventureService:
             parent_phone_number = phone_number
         if delivery_time not in ALLOWED_DELIVERY_TIMES:
             raise ValueError("delivery_time is not an available adventure time")
+        if is_suppressed(phone_number) or (
+            parent_phone_number and is_suppressed(parent_phone_number)
+        ):
+            raise ValueError(
+                "A number has opted out of messages. Text START from that number, "
+                "then sign up again."
+            )
         try:
             ZoneInfo(delivery_timezone)
         except (KeyError, TypeError, ValueError):
@@ -609,10 +617,17 @@ class AdventureService:
         db.session.commit()
         return adventure
 
+    def send_renewal_offer(self, adventure):
+        """Send the pass offer only to the verified billing (parent) number."""
+        billing_phone = adventure.billing_phone_number
+        if billing_phone is None:
+            return None
+        return self.sms_service.send_sms(billing_phone, self.renewal_offer_message())
+
     @staticmethod
     def renewal_offer_message():
         return (
-            "Your available episodes are finished. Continue with a 7 Episode Pass "
-            "(GBP 2.99), 30 Episode Pass (GBP 8.99), or Full Season Pass "
-            "(GBP 20.99) in the Adventure Centre."
+            "Next Episode: your available episodes are finished. Continue with a "
+            "7 Episode Pass (GBP 2.99), 30 Episode Pass (GBP 8.99), or Full Season "
+            "Pass (GBP 20.99) in the Adventure Centre. Reply STOP to opt out."
         )
