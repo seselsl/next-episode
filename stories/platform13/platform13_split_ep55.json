@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep55",
+  "title": "The Directive Override - Episode 55",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E5-S3",
+      "message": "Armed with your verified credentials, you initiate a global directive override to lock out the Board of Terminus Zero permanently.",
+      "question_id": "LOGIC_OVERRIDE_001",
+      "on_success": "The corporate control panels power down one by one, ending Terminus Zero's direct oversight.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The switchboard rejects the override.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

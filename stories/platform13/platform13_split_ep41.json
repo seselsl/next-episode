@@ -1,15 +1,15 @@
 {
   "episode_id": "platform13_split_ep41",
-  "title": "The Forgotten Carriage - Episode 41",
+  "title": "The Defaced Manifest - Episode 41",
   "world": "platform13",
   "season": 2,
   "scenes": [
     {
-      "scene_id": "P13-S2-E2-S5",
-      "message": "Scratched into the carriage wall are three words.\n\nMEMORIES ARE FRAGILE.\n\nThe conductor points to the final word.\n\n'Understanding that word may explain why the memories were stolen.'",
-      "question_id": "VOCAB_FRAGILE_001",
-      "on_success": "The warning becomes fully visible.\n\nReply NEXT to start the next episode immediately (episode pass required).",
-      "on_failure": "The final word remains unclear.",
+      "scene_id": "P13-S2-E3-S1",
+      "message": "[THE DEFACED MANIFEST]\n\nBehind the main station concourse lies a restricted administrative bay.\n\nAn inkwell has been knocked over, spreading a dark blot across an open logbook.\n\nRemaining letters read:\nO _ D _ R   S _ A L ED",
+      "question_id": "CIPHER_INK_001",
+      "on_success": "The words resolve to ORDER SEALED. A compartment springs open, revealing a key marked Sanctum Level 2.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The ink blot refuses to yield its secret.",
       "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
     }
   ]

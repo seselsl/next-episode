@@ -60,8 +60,10 @@ def try_send_dashboard_link(adventure):
         db.session.rollback()
         current_app.logger.warning(
             "Parent dashboard link could not be sent for adventure %s "
-            "(error_type=%s, provider_code=%s)",
+            "(error_type=%s, provider_code=%s%s)",
             adventure.id, type(exc).__name__, getattr(exc, "code", None),
+            # Configuration errors are fixed messages; provider errors may echo user data.
+            f", reason={exc}" if isinstance(exc, (RuntimeError, ValueError)) else "",
         )
         return "failed"
     if current_app.config.get("TWILIO_SMS_TEST_MODE"):
