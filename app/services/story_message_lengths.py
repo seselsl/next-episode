@@ -96,14 +96,6 @@ def episode_message_lengths(episode, question_service):
                             SmsService.format_wrong_completion(scene, question),
                             question,
                         ))
-                    else:
-                        messages.append(_message(
-                            "retry",
-                            SmsService.format_hint_retry(
-                                question, question["hint"], scene["on_failure"]
-                            ),
-                            question,
-                        ))
             if index:
                 previous = scenes[index - 1]
                 if not previous.get("reveal"):
@@ -116,9 +108,12 @@ def episode_message_lengths(episode, question_service):
                             question,
                             previous_question,
                         ))
-                        if previous_question["type"] != "story_choice":
+                        if (
+                            previous_question["type"] != "story_choice"
+                            and not previous.get("on_wrong_complete")
+                        ):
                             messages.append(_message(
-                                "transition_after_second_wrong_answer",
+                                "transition_after_wrong_answer",
                                 SmsService.format_transition(
                                     SmsService.format_answer_reveal(
                                         previous_question, previous["on_success"]
@@ -137,7 +132,7 @@ def episode_message_lengths(episode, question_service):
                     "on_wrong_complete"
                 ):
                     messages.append(_message(
-                        "completion_after_second_wrong_answer",
+                        "completion_after_wrong_answer",
                         SmsService.format_answer_reveal(question, scene["on_success"]),
                         question,
                     ))

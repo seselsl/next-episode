@@ -111,6 +111,29 @@ curl.exe "$BaseUrl/api/episodes/platform13_split_ep1"
 curl.exe "$BaseUrl/api/episodes/winter_wonderland_ep1/scenes/CWW-S1-E1-S1"
 ```
 
+### Episode SMS Report
+
+```powershell
+curl.exe "$BaseUrl/api/episodes/sms-report"
+```
+
+The JSON response has `uk_gbp_per_segment` and a `rows` array. Each row is
+one possible scene SMS variant, with `episode_id`, `episode_number` (the
+number in the episode ID), `episode_title`, `world`, `season`, `scene_id`,
+`question_id`, `interaction_type`, `previous_question_id`, `message_kind`,
+`message`, `message_length`, `encoding`, `segments` and
+`estimated_uk_cost_gbp`. Reveal scenes have a null question ID and interaction
+type `reveal`. Transition rows identify the question in the new scene and,
+separately, the previous question that prompted the transition.
+
+Lengths and costs are per message, not episode totals. Multiple rows are
+alternative variants and are not all necessarily sent: reminders depend on
+configuration, and answers and question selection change the messages.
+Split SMS parts appear as separate rows. Estimates use the story templates
+and GBP 0.042324 per outbound segment, rounded to five decimal places;
+personalization, destination, provider pricing, taxes and other fees can change
+the actual cost. Paywall and other non-scene messages are excluded.
+
 Split reveal scenes include `message_parts` alongside the full `message`.
 The message-lengths endpoint reports each part separately. For
 `POST /api/admin/messages/send`, `message_parts` lists the sent parts and

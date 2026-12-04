@@ -465,19 +465,6 @@ class AdventureService:
                 adventure, self.sms_service.format_wrong_completion(scene, question)
             )
             return "continued"
-        if adventure.question_attempts == 1:
-            adventure.hints_used += 1
-            self._schedule_reminder(adventure)
-            db.session.commit()
-            self.sms_service.send_hint_retry(
-                adventure.phone_number,
-                question,
-                question["hint"],
-                scene["on_failure"],
-            )
-            db.session.commit()
-            return "retry"
-
         adventure.questions_answered += 1
         db.session.commit()
         self.load_next_scene(

@@ -5,7 +5,7 @@ from app.services.adventure_service import AdventureService
 from app.services.phone_service import normalize_phone_number
 from app.services.question_service import QuestionService
 from app.services.sms_service import SmsService
-from app.services.story_message_lengths import episode_message_lengths
+from app.services.story_message_lengths import UK_GBP_PER_SEGMENT, episode_message_lengths
 from app.services.story_service import StoryService
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -86,9 +86,7 @@ def _scene_payload(scene, question_service=None):
             (
                 SmsService.format_wrong_completion(scene, question)
                 if scene.get("on_wrong_complete")
-                else SmsService.format_hint_retry(
-                    question, question["hint"], scene["on_failure"]
-                )
+                else SmsService.format_answer_reveal(question, scene["on_success"])
             )
             if question and question["type"] != "story_choice"
             else None
@@ -134,6 +132,50 @@ def get_story_message_lengths():
             for episode in story_service.list_episodes()
         ]
     )
+
+
+@api_bp.get("/episodes/sms-report")
+def get_episode_sms_report():
+    story_service = StoryService()
+    episodes = sorted(
+        story_service.list_episodes(),
+        key=lambda episode: (
+            episode["world"],
+            int(episode["season"]),
+            int(episode["episode_id"].rsplit("_ep", 1)[1]),
+        ),
+    )
+    rows = []
+    for episode in episodes:
+        question_service = story_service.question_service_for_episode(
+            episode["episode_id"]
+        )
+        question_types = {
+            question["question_id"]: question["type"]
+            for question in question_service.list_questions()
+        }
+        lengths = episode_message_lengths(episode, question_service)
+        for scene in lengths["scenes"]:
+            for message in scene["messages"]:
+                question_id = message["question_id"]
+                rows.append({
+                    "episode_id": episode["episode_id"],
+                    "episode_number": int(episode["episode_id"].rsplit("_ep", 1)[1]),
+                    "episode_title": episode["title"],
+                    "world": episode["world"],
+                    "season": episode["season"],
+                    "scene_id": scene["scene_id"],
+                    "question_id": question_id,
+                    "interaction_type": question_types[question_id] if question_id else "reveal",
+                    "previous_question_id": message["previous_question_id"],
+                    "message_kind": message["kind"],
+                    "message": message["message"],
+                    "message_length": message["characters"],
+                    "encoding": message["encoding"],
+                    "segments": message["segments"],
+                    "estimated_uk_cost_gbp": message["estimated_uk_cost_gbp"],
+                })
+    return jsonify(uk_gbp_per_segment=str(UK_GBP_PER_SEGMENT), rows=rows)
 
 
 @api_bp.get("/stories/<story_id>/message-lengths")

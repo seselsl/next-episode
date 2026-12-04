@@ -169,10 +169,6 @@ class SmsService:
         message = self.format_transition(on_success, next_scene, question)
         return self.send_sms(phone_number, message)
 
-    def send_hint_retry(self, phone_number, question, hint, story_message=None):
-        message = self.format_hint_retry(question, hint, story_message)
-        return self.send_sms(phone_number, message)
-
     def send_question_only(self, phone_number, question):
         message = self.format_question_reminder(question)
         return self.send_sms(phone_number, message)
@@ -180,11 +176,6 @@ class SmsService:
     @staticmethod
     def format_transition(on_success, next_scene, question=None):
         return f"{on_success}\n\n{SmsService.format_scene(next_scene, question)}"
-
-    @staticmethod
-    def format_hint_retry(question, hint, story_message=None):
-        prefix = f"{story_message}\n\n" if story_message else ""
-        return f"{prefix}Hint: {hint}\n\n{SmsService.format_question(question)}"
 
     @staticmethod
     def format_question_reminder(question):

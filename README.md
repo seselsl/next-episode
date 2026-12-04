@@ -371,7 +371,7 @@ Check Answer
 ↓
 Correct?
 YES → Next Scene
-NO → Hint + Retry
+NO → Reveal answer + continue
 Hint Flow
 
 Correct Answer:
@@ -382,13 +382,9 @@ Send next scene immediately
 Wrong Answer:
 
 Plain Text
-First wrong answer: send hint + same question, then retry immediately.
-
-Second wrong answer: send the correct answer + story continuation, then move
-to the next scene.
-
-Exception: split Platform 13 Episode 1 completes on the first wrong answer,
-with the hint, correct answer, continuation and NEXT instruction in one SMS.
+Wrong answer: send the correct answer and story continuation, then move to the
+next scene. Split Platform 13 episodes can include a hint and complete in the
+same SMS.
 
 There are no penalties, locks or RESUME waits.
 
@@ -476,11 +472,7 @@ Wrong answer
 Invalid answer
 Answer Flow
 Plain Text
-Hint on first wrong answer
- 
-Immediate retry
- 
-Continuation after second wrong answer
+Continuation and correct answer after the first wrong answer
  
 Question-only reminder after 10 minutes
 Twilio Webhook
@@ -527,11 +519,9 @@ Receive Episode Complete
 Wrong answer behavior:
 
 Plain Text
-Hint sent
+Correct answer revealed
 ↓
-Immediate retry
-↓
-Second miss reveals answer and continues
+Story continues
 
 Generate all code, models, migrations, tests, configuration, and project structure required to run locally.
 
@@ -548,8 +538,12 @@ The app will run at `http://127.0.0.1:5000`.
 
 - Quick start page: `GET /`
 - Health: `GET /health`
+- Episode SMS report: `GET /api/episodes/sms-report` returns one row per
+  scene SMS variant with the episode, title, question ID, interaction type,
+  character count, segments and estimated UK cost. It is not a per-episode
+  total; see the API reference for details.
 - Story SMS character and segment counts: `GET /api/episodes/message-lengths`. The response
-  lists each scene's standalone, transition, retry, reminder, and completion
+  lists each scene's standalone, transition, reminder, and completion
   message variants with their text, question IDs, Unicode character counts,
   encoding, estimated SMS segments, and `estimated_uk_cost_gbp` as a decimal
   string.

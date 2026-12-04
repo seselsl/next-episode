@@ -499,7 +499,7 @@ def test_existing_opening_choice_remains_valid_after_question_change(app):
         assert adventure.status == AdventureStatus.WAITING_EPISODE
 
 
-def test_first_wrong_answer_sends_hint_and_allows_immediate_retry(app, monkeypatch):
+def test_split_episode_wrong_answer_completes_in_one_message(app, monkeypatch):
     sent = []
     monkeypatch.setattr(
         "app.services.sms_service.SmsService.send_sms",
@@ -507,28 +507,46 @@ def test_first_wrong_answer_sends_hint_and_allows_immediate_retry(app, monkeypat
     )
     with app.app_context():
         service = AdventureService()
-        adventure = service.create_adventure("+15550000002")
-        start_split_episode_two(service, adventure)
-        question = service.load_current_question(adventure)
-        scene = service.story_service.get_scene(
-            adventure.episode_id, adventure.current_scene_id
+        episode = service.story_service.load_episode("platform13_split_ep2")
+        scene = episode["scenes"][0]
+        adventure = Adventure(
+            phone_number="+15550000002",
+            episode_id=episode["episode_id"],
+            episode_number=2,
+            current_scene_id=scene["scene_id"],
+            status=AdventureStatus.ACTIVE,
         )
-        sent.clear()
+        db.session.add(adventure)
+        db.session.flush()
+        question = service.select_scene_question(adventure, scene)
+        db.session.commit()
+        monkeypatch.setattr(service.story_service, "get_next_episode", lambda _: {"episode_id": "next"})
 
         result = service.process_answer(adventure, choose_wrong(question))
 
-        assert result == "retry"
-        assert adventure.status == AdventureStatus.ACTIVE
+        assert result == "continued"
+        assert adventure.status == AdventureStatus.WAITING_EPISODE
         assert adventure.question_attempts == 1
         assert adventure.mistakes == 1
         assert adventure.hints_used == 1
         assert adventure.current_scene_id == "P13-E1-S2"
         assert scene["on_failure"] in sent[0]
         assert "Hint:" in sent[0]
-        assert question["question"] in sent[0]
+        assert "Correct answer:" in sent[0]
+        assert len(sent) == 1
 
 
-def test_second_wrong_answer_reveals_answer_and_continues(app, monkeypatch):
+@pytest.mark.parametrize(
+    ("episode_id", "scene_index"),
+    [
+        ("winter_wonderland_ep1", 1),
+        ("winter_wonderland_ep1", 4),
+        ("platform13_ep1", 1),
+    ],
+)
+def test_legacy_wrong_answer_reveals_and_continues_once(
+    app, monkeypatch, episode_id, scene_index
+):
     sent = []
     monkeypatch.setattr(
         "app.services.sms_service.SmsService.send_sms",
@@ -536,18 +554,37 @@ def test_second_wrong_answer_reveals_answer_and_continues(app, monkeypatch):
     )
     with app.app_context():
         service = AdventureService()
-        adventure = service.create_adventure("+15550000006")
-        start_split_episode_two(service, adventure)
+        episode = service.story_service.load_episode(episode_id)
+        scene = episode["scenes"][scene_index]
+        adventure = Adventure(
+            phone_number="+15550000006",
+            episode_id=episode_id,
+            episode_number=1,
+            current_scene_id=scene["scene_id"],
+            status=AdventureStatus.ACTIVE,
+        )
+        db.session.add(adventure)
+        db.session.flush()
+        service.select_scene_question(adventure, scene)
+        db.session.commit()
         question = service.load_current_question(adventure)
-        service.process_answer(adventure, choose_wrong(question))
-        sent.clear()
+        if scene_index == 4:
+            monkeypatch.setattr(service.story_service, "get_next_episode", lambda _: {"episode_id": "next"})
 
         result = service.process_answer(adventure, choose_wrong(question))
 
         assert result == "continued"
-        assert adventure.status == AdventureStatus.WAITING_EPISODE
-        assert adventure.current_scene_id == "P13-E1-S2"
-        assert "Correct answer:" in sent[-1]
+        assert adventure.current_scene_id == episode["scenes"][scene_index + 1]["scene_id"]
+        assert adventure.status == (
+            AdventureStatus.WAITING_EPISODE if scene_index == 4 else AdventureStatus.ACTIVE
+        )
+        assert adventure.mistakes == 1
+        assert adventure.questions_answered == 1
+        assert adventure.hints_used == 0
+        assert len(sent) == 1
+        assert f"Correct answer: {question['correct']})" in sent[0]
+        assert scene["on_success"] in sent[0]
+        assert "Hint:" not in sent[0]
 
 
 def test_free_episode_requires_pass_for_next_episode(app):
