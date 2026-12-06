@@ -18,6 +18,7 @@ class TestConfig:
     TWILIO_SMS_TEST_MODE = True
     TWILIO_STATUS_CALLBACK_URL = None
     REMINDERS_ENABLED = False
+    RATELIMIT_ENABLED = False
 
 
 @pytest.fixture

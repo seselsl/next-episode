@@ -26,6 +26,15 @@ class StoryService:
             raise FileNotFoundError(f"Episode '{episode_id}' not found")
         return episode_file
 
+    def find_live_episode_file(self, episode_id):
+        """Return the episode file, ignoring backup folders."""
+        for pattern in (f"*/{episode_id}.json", f"*/*/{episode_id}.json"):
+            for path in sorted(self.stories_dir.glob(pattern)):
+                relative = path.relative_to(self.stories_dir)
+                if not any(part.lower() in {"backup", "bakcup"} for part in relative.parts):
+                    return path
+        raise FileNotFoundError(f"Episode '{episode_id}' not found")
+
     def load_episode(self, episode_id):
         episode_file = self._find_episode_file(episode_id)
         with episode_file.open("r", encoding="utf-8") as handle:

@@ -42,9 +42,16 @@ def create_app(config_object=None):
             "Production requires a PostgreSQL DATABASE_URL; SQLite is not allowed."
         )
 
-    from app.extensions import db, migrate
+    from app.extensions import db, limiter, migrate
+    if _is_production(app):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        # Render terminates TLS at one proxy; without this every client shares its IP.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    app.config.setdefault("RATELIMIT_STORAGE_URI", "memory://")
     db.init_app(app)
     migrate.init_app(app, db)
+    limiter.init_app(app)
 
     from app.api.adventures import (
         api_bp,
@@ -71,6 +78,8 @@ def create_app(config_object=None):
 
     from app.admin import admin_bp
     app.register_blueprint(admin_bp)
+    from app.admin_ops import admin_ops_bp
+    app.register_blueprint(admin_ops_bp)
     from app.public import public_bp
     app.register_blueprint(public_bp)
     from app.parent import parent_bp

@@ -1,15 +1,27 @@
-from datetime import datetime
 from functools import wraps
+import hashlib
 import hmac
+import json
+import logging
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, current_app, jsonify, render_template, request
+from pydantic import ValidationError
 from twilio.base.exceptions import TwilioRestException
 
-from app.extensions import db
+from app.admin_schemas import (
+    AdventureRecord,
+    ParentLinkRequest,
+    StoryMessage,
+    format_validation_error,
+    validate_status_transition,
+)
+from app.extensions import db, limiter
 from app.services.story_service import StoryService
 from app.services.phone_service import normalize_phone_number
 from app.services.sms_service import SmsConfigurationError, SmsService
 from app.models.adventure import (
+    AdminEvent,
     Adventure,
     AdventureStatus,
     EpisodeCompletion,
@@ -18,59 +30,112 @@ from app.models.adventure import (
     QuestionUsage,
 )
 from app.services.payment_service import PASS_NAMES
+from app.services.adventure_service import AdventureService
+from app.services.retention_service import is_suppressed
 
 admin_bp = Blueprint("admin", __name__)
 
-ALLOWED_STATUS_VALUES = {
-    AdventureStatus.ACTIVE,
-    AdventureStatus.PAYWALL,
-    AdventureStatus.WAITING_EPISODE,
-    AdventureStatus.RELEASING_EPISODE,
-    AdventureStatus.COMPLETED,
-    AdventureStatus.OPTED_OUT,
-}
-EDITABLE_FIELDS = {
-    "phone_number",
-    "player_name",
-    "delivery_target",
-    "delivery_time",
-    "delivery_timezone",
-    "sms_consent",
-    "episode_id",
-    "episode_number",
-    "current_scene_id",
-    "status",
-    "mistakes",
-    "question_attempts",
-    "hints_used",
-    "questions_answered",
-    "current_question_id",
-    "purchased",
-    "next_available_at",
-    "next_episode_available_at",
-    "episode_available_at",
-    "last_episode_sent_at",
-    "consented_at",
-    "opted_out_at",
-    "completed_at",
-}
-DATETIME_FIELDS = {
-    "next_available_at",
-    "next_episode_available_at",
-    "episode_available_at",
-    "last_episode_sent_at",
-    "consented_at",
-    "opted_out_at",
-    "completed_at",
-}
-INTEGER_FIELDS = {
-    "mistakes",
-    "question_attempts",
-    "hints_used",
-    "questions_answered",
-    "episode_number",
-}
-BOOLEAN_FIELDS = {"sms_consent", "purchased"}
+AUDITED_VALUE_FIELDS = {"status", "episode_id", "episode_number", "sms_consent", "purchased"}
+
+
+def _log_json(level, event, **fields):
+    """Emit one machine-parseable JSON object per line, prefixed with the event name."""
+    current_app.logger.log(
+        level, "%s %s", event, json.dumps({"event": event, **fields}, default=str, sort_keys=True)
+    )
+
+
+def audit(action, adventure_id=None, **details):
+    """Record an admin action in the AdminEvent table and the application log.
+
+    Never include phone numbers or secrets in details. A failure to write the
+    event is logged but does not undo the action that has already succeeded.
+    """
+    actor = hashlib.sha256(
+        request.headers.get("X-Admin-Key", "").encode()
+    ).hexdigest()[:12]
+    _log_json(
+        logging.INFO, "admin_audit",
+        action=action, adventure_id=adventure_id, actor=actor,
+        remote_addr=request.remote_addr, details=details,
+    )
+    try:
+        db.session.add(
+            AdminEvent(
+                action=action,
+                adventure_id=adventure_id,
+                actor=actor,
+                details_json=json.dumps(details, default=str, sort_keys=True),
+            )
+        )
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not store admin event %s", action)
+
+
+def _admin_key_matches():
+    configured_key = current_app.config.get("ADMIN_API_KEY")
+    supplied_key = request.headers.get("X-Admin-Key", "")
+    return bool(
+        configured_key and supplied_key and hmac.compare_digest(supplied_key, configured_key)
+    )
+
+
+def admin_rate_key():
+    # Unauthenticated callers get their own bucket so they cannot exhaust the admin's quota.
+    if _admin_key_matches():
+        return "admin"
+    return f"anonymous:{request.remote_addr}"
+
+
+DENIED_EVENTS_PER_MINUTE = 30
+
+
+def record_denied(reason, adventure_id=None):
+    """Log a rejected admin request; store it too, capped to avoid table flooding."""
+    _log_json(
+        logging.WARNING, "admin_denied",
+        reason=reason, path=request.path, adventure_id=adventure_id,
+        remote_addr=request.remote_addr,
+    )
+    try:
+        since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=1)
+        recent = AdminEvent.query.filter(
+            AdminEvent.action == "denied", AdminEvent.timestamp >= since
+        ).count()
+        if recent < DENIED_EVENTS_PER_MINUTE:
+            db.session.add(
+                AdminEvent(
+                    action="denied",
+                    adventure_id=adventure_id,
+                    actor="unauthenticated",
+                    details_json=json.dumps(
+                        {"reason": reason, "method": request.method, "path": request.path},
+                        sort_keys=True,
+                    ),
+                )
+            )
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not store denied admin event")
+
+
+SMS_LIMIT = "10 per minute;100 per hour"
+
+
+def validate_episode_exists(episode_id):
+    """Return an error message unless the episode is a live (non-backup) story."""
+    story_service = StoryService()
+    try:
+        story_service.find_live_episode_file(episode_id)
+        story_service.load_episode(episode_id)
+    except FileNotFoundError:
+        return f"episode_id '{episode_id}' does not exist"
+    except ValueError as exc:
+        return f"episode_id '{episode_id}' is invalid: {exc}"
+    return None
 
 
 def require_admin_key(view):
@@ -78,9 +143,12 @@ def require_admin_key(view):
     def wrapped(*args, **kwargs):
         configured_key = current_app.config.get("ADMIN_API_KEY")
         supplied_key = request.headers.get("X-Admin-Key", "")
+        adventure_id = kwargs.get("adventure_id")
         if not configured_key:
+            record_denied("admin_key_not_configured", adventure_id)
             return jsonify(error="ADMIN_API_KEY is not configured"), 503
         if not supplied_key or not hmac.compare_digest(supplied_key, configured_key):
+            record_denied("invalid_admin_key", adventure_id)
             return jsonify(error="Invalid admin key"), 401
         return view(*args, **kwargs)
 
@@ -90,31 +158,25 @@ def require_admin_key(view):
 def parse_record_payload(payload, require_required=False):
     if not isinstance(payload, dict):
         return None, "JSON body must be an object"
-    unknown = set(payload) - EDITABLE_FIELDS
-    if unknown:
-        return None, f"Unknown fields: {', '.join(sorted(unknown))}"
     if require_required and (
         not str(payload.get("phone_number", "")).strip()
         or not str(payload.get("episode_id", "")).strip()
     ):
         return None, "phone_number and episode_id are required"
-
-    values = {}
-    for field, value in payload.items():
-        if field in INTEGER_FIELDS:
-            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-                return None, f"{field} must be a non-negative integer"
-        elif field in BOOLEAN_FIELDS and not isinstance(value, bool):
-            return None, f"{field} must be a boolean"
-        elif field == "status" and value not in ALLOWED_STATUS_VALUES:
-            return None, f"status must be one of {sorted(ALLOWED_STATUS_VALUES)}"
-        elif field in DATETIME_FIELDS:
-            if value is not None:
-                try:
-                    value = datetime.fromisoformat(value.replace("Z", "+00:00"))
-                except (AttributeError, TypeError, ValueError):
-                    return None, f"{field} must be an ISO-8601 datetime or null"
-        values[field] = value
+    try:
+        record = AdventureRecord.model_validate(payload)
+    except ValidationError as exc:
+        return None, format_validation_error(exc)
+    values = record.model_dump(include=record.model_fields_set)
+    if "episode_id" in values:
+        if values["episode_id"] is None:
+            return None, "episode_id cannot be null"
+        error = validate_episode_exists(values["episode_id"])
+        if error:
+            return None, error
+    for required in ("phone_number", "status"):
+        if required in values and values[required] is None:
+            return None, f"{required} cannot be null"
     return values, None
 
 
@@ -146,7 +208,7 @@ def adventures():
                 else f"{episode_pass.remaining} episodes left"
             )
             adventure_passes[adventure.id] = (
-                f"{PASS_NAMES[episode_pass.product]} ({remaining})"
+                f"{PASS_NAMES.get(episode_pass.product, episode_pass.product)} ({remaining})"
             )
     return render_template(
         "admin/adventures.html",
@@ -170,15 +232,19 @@ def list_adventures_api():
 
 @admin_bp.post("/api/admin/adventures/<int:adventure_id>/parent-dashboard-link")
 @require_admin_key
+@limiter.limit(SMS_LIMIT, key_func=admin_rate_key, scope="admin-sms")
 def send_parent_dashboard_link(adventure_id):
     from app.parent import try_send_dashboard_link
 
     adventure = db.session.get(Adventure, adventure_id)
     if adventure is None:
         return jsonify(error="Adventure not found"), 404
-    data = request.get_json(silent=True) or {}
-    parent_phone = normalize_phone_number(data.get("parent_phone_number"))
-    if data.get("parent_consent") is not True or parent_phone is None:
+    try:
+        data = ParentLinkRequest.model_validate(request.get_json(silent=True) or {})
+    except ValidationError:
+        return jsonify(error="A valid parent phone number and parent consent are required"), 400
+    parent_phone = normalize_phone_number(data.parent_phone_number)
+    if data.parent_consent is not True or parent_phone is None:
         return jsonify(error="A valid parent phone number and parent consent are required"), 400
     if adventure.delivery_target == "child" and parent_phone == adventure.phone_number:
         return jsonify(error="Parent phone number must differ from the child's phone"), 400
@@ -188,6 +254,7 @@ def send_parent_dashboard_link(adventure_id):
         return jsonify(error="Adventure requires active SMS consent"), 409
     adventure.parent_phone_number = parent_phone
     status = try_send_dashboard_link(adventure)
+    audit("parent_dashboard_link", adventure_id, result=status)
     if status == "failed":
         return jsonify(error="Could not send parent dashboard link; check server logs"), 503
     return jsonify(status=status), 200
@@ -247,6 +314,7 @@ def grant_next_episode(adventure_id):
         adventure_id,
         next_episode["episode_id"],
     )
+    audit("grant_next_episode", adventure_id, episode_id=next_episode["episode_id"])
     return jsonify(
         status="granted" if existing is None else "already_unlocked",
         episode_id=next_episode["episode_id"],
@@ -256,23 +324,19 @@ def grant_next_episode(adventure_id):
 
 @admin_bp.post("/api/admin/messages/send")
 @require_admin_key
+@limiter.limit(SMS_LIMIT, key_func=admin_rate_key, scope="admin-sms")
 def send_story_message():
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        return jsonify(error="JSON body must be an object"), 400
-    required = ("phone_number", "episode_id", "scene_id")
-    missing = [field for field in required if not payload.get(field)]
+    try:
+        payload = StoryMessage.model_validate(request.get_json(silent=True))
+    except ValidationError as exc:
+        return jsonify(error=format_validation_error(exc)), 400
+    payload = payload.model_dump()
+    missing = [
+        field for field in ("phone_number", "episode_id", "scene_id")
+        if not payload[field]
+    ]
     if missing:
         return jsonify(error=f"Missing fields: {', '.join(missing)}"), 400
-    unknown = set(payload) - {
-        "phone_number",
-        "episode_id",
-        "scene_id",
-        "player_name",
-        "question_id",
-    }
-    if unknown:
-        return jsonify(error=f"Unknown fields: {', '.join(sorted(unknown))}"), 400
 
     phone_number = normalize_phone_number(payload["phone_number"])
     if phone_number is None:
@@ -351,6 +415,10 @@ def send_story_message():
         ), 502
 
     db.session.commit()
+    audit(
+        "send_story_message", None, episode_id=episode_id,
+        scene_id=payload["scene_id"], delivery_status=delivery.status,
+    )
     result = dict(
         status="sent",
         phone_number=phone_number,
@@ -376,10 +444,16 @@ def create_adventure_record():
     if values["status"] == AdventureStatus.COMPLETED and not values.get(
         "completed_at"
     ):
-        values["completed_at"] = datetime.utcnow()
+        values["completed_at"] = AdventureService._utc_now()
+    if is_suppressed(values["phone_number"]):
+        return jsonify(error="phone_number has opted out of messages"), 409
     adventure = Adventure(**values)
     db.session.add(adventure)
     db.session.commit()
+    audit(
+        "create_adventure", adventure.id, fields=",".join(sorted(values)),
+        status=adventure.status, episode_id=adventure.episode_id,
+    )
     return jsonify(adventure.to_dict()), 201
 
 
@@ -392,9 +466,27 @@ def update_adventure_record(adventure_id):
     values, error = parse_record_payload(request.get_json(silent=True))
     if error:
         return jsonify(error=error), 400
+    if "status" in values:
+        error = validate_status_transition(adventure.status, values["status"])
+        if error:
+            return jsonify(error=error), 409
+    if values.get("sms_consent") is True and (
+        adventure.status == AdventureStatus.OPTED_OUT
+        or is_suppressed(values.get("phone_number") or adventure.phone_number)
+    ):
+        return jsonify(error="An opted-out number cannot be re-consented here"), 409
+    changes = {
+        field: f"{getattr(adventure, field)}->{value}"
+        for field, value in values.items()
+        if field in AUDITED_VALUE_FIELDS and getattr(adventure, field) != value
+    }
     for field, value in values.items():
         setattr(adventure, field, value)
     db.session.commit()
+    audit(
+        "update_adventure", adventure_id, fields=",".join(sorted(values)),
+        **changes,
+    )
     return jsonify(adventure.to_dict())
 
 
@@ -408,4 +500,5 @@ def delete_adventure_record(adventure_id):
     EpisodeCompletion.query.filter_by(adventure_id=adventure_id).delete()
     db.session.delete(adventure)
     db.session.commit()
+    audit("delete_adventure", adventure_id)
     return jsonify(status="deleted", adventure_id=adventure_id)

@@ -1,3 +1,5 @@
+import json
+
 from app.extensions import db
 from app.models.adventure import Adventure, AdventureStatus, QuestionUsage
 
@@ -285,7 +287,7 @@ def test_create_list_update_and_delete_adventure(client, app):
         json={
             "phone_number": "+447700900123",
             "player_name": "Alex",
-            "episode_id": "platform13_ep1",
+            "episode_id": "platform13_split_ep1",
             "sms_consent": True,
             "status": "ACTIVE",
         },
@@ -326,7 +328,7 @@ def test_admin_api_rejects_invalid_fields_and_values(client, app):
         "/api/admin/adventures",
         json={
             "phone_number": "+447700900123",
-            "episode_id": "platform13_ep1",
+            "episode_id": "platform13_split_ep1",
             "secret": "not editable",
         },
         headers=headers,
@@ -335,7 +337,7 @@ def test_admin_api_rejects_invalid_fields_and_values(client, app):
         "/api/admin/adventures",
         json={
             "phone_number": "+447700900123",
-            "episode_id": "platform13_ep1",
+            "episode_id": "platform13_split_ep1",
             "status": "UNKNOWN",
         },
         headers=headers,
@@ -347,12 +349,110 @@ def test_admin_api_rejects_invalid_fields_and_values(client, app):
     assert "status must be" in invalid_status.get_json()["error"]
 
 
+def _create(client, headers, **extra):
+    return client.post(
+        "/api/admin/adventures",
+        json={"phone_number": "+447700900123", "episode_id": "platform13_split_ep1", **extra},
+        headers=headers,
+    )
+
+
+def test_admin_rejects_unknown_episode_id_on_create_and_update(client, app):
+    headers = admin_headers(app)
+    for bad in ("no_such_episode", "platform13_ep1", "../x"):
+        response = client.post(
+            "/api/admin/adventures",
+            json={"phone_number": "+447700900123", "episode_id": bad},
+            headers=headers,
+        )
+        assert response.status_code == 400
+        assert "episode_id" in response.get_json()["error"]
+    adventure_id = _create(client, headers).get_json()["id"]
+    response = client.patch(
+        f"/api/admin/adventures/{adventure_id}",
+        json={"episode_id": "no_such_episode"},
+        headers=headers,
+    )
+    assert response.status_code == 400
+
+
+def test_admin_status_transitions_are_validated(client, app):
+    headers = admin_headers(app)
+    adventure_id = _create(client, headers, sms_consent=True).get_json()["id"]
+    url = f"/api/admin/adventures/{adventure_id}"
+
+    assert client.patch(url, json={"status": "RELEASING"}, headers=headers).status_code == 400
+    assert client.patch(url, json={"status": "OPTED_OUT"}, headers=headers).status_code == 200
+    blocked = client.patch(url, json={"status": "ACTIVE"}, headers=headers)
+    assert blocked.status_code == 409
+    assert "OPTED_OUT" in blocked.get_json()["error"]
+    assert client.patch(url, json={"sms_consent": True}, headers=headers).status_code == 409
+
+
+def test_admin_normalises_timezone_aware_datetimes_to_naive_utc(client, app):
+    headers = admin_headers(app)
+    adventure_id = _create(client, headers).get_json()["id"]
+    response = client.patch(
+        f"/api/admin/adventures/{adventure_id}",
+        json={"next_episode_available_at": "2026-12-06T10:00:00+01:00"},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.get_json()["next_episode_available_at"] == "2026-12-06T09:00:00"
+
+
+def test_admin_rejects_wrong_types_and_logs_audit_without_phone(client, app, caplog):
+    headers = admin_headers(app)
+    bad = _create(client, headers, mistakes="2")
+    assert bad.status_code == 400
+    assert "mistakes" in bad.get_json()["error"]
+    with caplog.at_level("INFO"):
+        adventure_id = _create(client, headers).get_json()["id"]
+        client.patch(
+            f"/api/admin/adventures/{adventure_id}",
+            json={"status": "PAYWALL"}, headers=headers,
+        )
+    audit_lines = [
+        json.loads(r.getMessage().split(" ", 1)[1])
+        for r in caplog.records
+        if r.getMessage().startswith("admin_audit ")
+    ]
+    assert any(
+        line["action"] == "update_adventure"
+        and line["details"].get("status") == "ACTIVE->PAYWALL"
+        for line in audit_lines
+    )
+    assert "+447700900123" not in json.dumps(audit_lines)
+
+
+def test_admin_sms_endpoints_are_rate_limited():
+    from app import create_app
+    from tests.conftest import TestConfig
+
+    class LimitedConfig(TestConfig):
+        RATELIMIT_ENABLED = True
+        ADMIN_API_KEY = "test-admin-key"
+
+    limited = create_app(LimitedConfig).test_client()
+    headers = {"X-Admin-Key": "test-admin-key"}
+    codes = [
+        limited.post("/api/admin/messages/send", json={}, headers=headers).status_code
+        for _ in range(11)
+    ]
+    assert codes[:10] == [400] * 10
+    assert codes[10] == 429
+    start = [
+        limited.post("/api/adventures/start", json={}).status_code for _ in range(6)
+    ]
+    assert start[-1] == 429
+
+
 def test_delete_adventure_removes_question_usage(client, app):
     headers = admin_headers(app)
     with app.app_context():
         adventure = Adventure(
             phone_number="+447700900123",
-            episode_id="platform13_ep1",
+            episode_id="platform13_split_ep1",
             status=AdventureStatus.ACTIVE,
         )
         db.session.add(adventure)

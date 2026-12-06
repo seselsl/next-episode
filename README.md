@@ -576,6 +576,20 @@ The app will run at `http://127.0.0.1:5000`.
   `POST /api/admin/adventures/{id}/grant-next-episode` using the `X-Admin-Key`
   header. The player must reply `NEXT` to receive it. See the API reference
   for eligibility and migration requirements.
+- Per-adventure support (all use `X-Admin-Key`): `GET /api/admin/adventures/{id}/timeline`,
+  `POST .../resend-current-scene` (resends the current scene without a new
+  question or quota use), `POST .../unlock-episode` (`{"episode_id": ...}`,
+  complimentary, no SMS), `GET .../health` and `POST .../repair`
+  (`{"fixes": ["invalid_scene", ...]}`; only issues reported as repairable).
+  `GET /api/admin/analytics/questions` reports question usage and where
+  adventures are currently waiting. SMS-sending admin endpoints are rate limited.
+- Admin actions are recorded in the `admin_events` table (migration `010`):
+  timestamp, action, adventure ID, actor (first 12 hex characters of the SHA-256
+  of the admin key) and JSON details. No phone numbers or message text are
+  stored. Rows are kept after an adventure is deleted and appear in the timeline
+  as `admin_<action>` events. There is no automatic purge for this table.
+  `GET /api/admin/adventures/{id}/events` (`?limit=`, newest first, max 500)
+  returns only these admin events, and works after the adventure is deleted.
 - Grant a complimentary seven-episode pass from the repository root:
   `python -m scripts.grant_seven_episode_pass --adventure-id 1 --grant-id unique-reference`.
   The command uses the configured `DATABASE_URL`, records a zero-cost pass, and

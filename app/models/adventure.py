@@ -156,6 +156,28 @@ class SmsMessageLog(db.Model):
     )
 
 
+class AdminEvent(db.Model):
+    """Append-only record of admin actions; holds no phone numbers or secrets."""
+
+    __tablename__ = "admin_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    timestamp = db.Column(
+        db.DateTime, nullable=False, index=True,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+    )
+    action = db.Column(db.String(64), nullable=False)
+    # Deliberately not a foreign key so history survives adventure deletion.
+    adventure_id = db.Column(db.Integer, nullable=True)
+    actor = db.Column(db.String(64), nullable=False)
+    details_json = db.Column(db.Text, nullable=False, default="{}")
+
+    __table_args__ = (
+        db.Index("ix_admin_events_adventure_timestamp", "adventure_id", "timestamp"),
+        db.Index("ix_admin_events_action_timestamp", "action", "timestamp"),
+    )
+
+
 class SmsSuppression(db.Model):
     """Permanent keyed hash of opted-out numbers; kept after data purges."""
 

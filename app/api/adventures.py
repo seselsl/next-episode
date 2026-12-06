@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 
+from app.extensions import limiter
 from app.models.adventure import Adventure
 from app.services.adventure_service import AdventureService
 from app.services.phone_service import normalize_phone_number
@@ -372,6 +373,7 @@ def get_metrics():
 
 
 @api_bp.post("/adventures/start")
+@limiter.limit("5 per minute;30 per hour")
 def start_adventure():
     data = request.get_json(silent=True) or {}
     phone_number = normalize_phone_number(data.get("phone_number"))
