@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep59",
+  "title": "The System Purge - Episode 59",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E5-S7",
+      "message": "The executive floor falls quiet as the automated shutdown completes. The conductor hands you your original pocket watch, fully restored.\n\n'The board is gone. The schedule belongs to the passengers again.'",
+      "question_id": "MP_PURGE_001",
+      "on_success": "The grand clock strikes 7:13 PM with a clear, resonant chime that echoes through every platform.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The station clock remains stalled.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

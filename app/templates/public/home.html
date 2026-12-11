@@ -17,7 +17,7 @@
       box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, .45);
     }
     .eyebrow { letter-spacing: .18em; color: #c8a96a; }
-    .form-control {
+    .form-control, .form-select {
       background: #f8f9fa;
       border: 0;
       min-height: 3.25rem;
@@ -30,35 +30,72 @@
       font-weight: 700;
     }
     .btn-start:hover { background: #dec183; color: #111318; }
+    .phone-mockup {
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      background: #0b0e14;
+      border-radius: 1.5rem;
+      box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5);
+    }
+    .message-bubble {
+      max-width: 100%;
+      border-radius: 1rem 1rem 1rem .25rem;
+      background: #f3f5f7;
+      color: #17202a;
+      box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .18);
+    }
   </style>
 </head>
 <body>
   <main class="container py-5">
-    <div class="row justify-content-center align-items-center min-vh-100">
-      <section class="col-12 col-md-8 col-lg-5 py-4">
-        <div class="text-center mb-4">
+    <!-- HERO SECTION: 2-Column Split on Desktop -->
+    <section class="row align-items-center justify-content-center min-vh-100 py-4 g-5">
+      <div class="col-12 text-end">
+        <a class="btn btn-outline-warning rounded-3" href="{{ url_for('public.checkout') }}">
+          Adventure Centre
+        </a>
+      </div>
+
+      <!-- LEFT COLUMN: Pitch & Form -->
+      <div class="col-12 col-lg-6">
+        <div class="text-center text-lg-start mb-4">
           <p class="eyebrow text-uppercase fw-semibold mb-2">Next Episode</p>
           <h1 class="display-5 fw-bold">Platform 13</h1>
-          <p class="lead text-secondary mb-0">
-            An impossible ticket. A hidden platform. Your adventure by SMS.
+          <p class="lead text-secondary mb-3">
+            A mystery delivered by message.
+          </p>
+          <p class="text-light fs-5 mb-3">
+            A ticket has appeared in your child's name, sent by someone who already knows them.
+          </p>
+          <p class="text-secondary small">
+            Children and parents enjoy the story together, solving puzzles and building reading, vocabulary, maths, and logic skills naturally—without feeling like homework. No app, no adverts, no endless scrolling.
           </p>
         </div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% for category, message in messages %}
-            <div class="alert alert-{{ category }} py-2" role="alert">{{ message }}</div>
-          {% endfor %}
-        {% endwith %}
-
-        <div class="card start-card rounded-4">
+        <!-- Signup Card -->
+        <div class="card start-card rounded-4" id="start-adventure">
           <div class="card-body p-4 p-sm-5">
-            <h2 class="h4 mb-2">Take the first journey</h2>
-            <p class="text-secondary mb-4">
-              Enter your details and the opening message will be sent by text.
+            <h2 class="h4 mb-2">Take the First Journey</h2>
+            <p class="text-secondary small mb-4">
+              Enter your details below and Episode 1 will arrive immediately. No payment required.
             </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} py-2" role="alert">{{ message }}</div>
+              {% endfor %}
+            {% endwith %}
+
             <form method="post" action="{{ url_for('public.quick_start') }}">
               <div class="mb-3">
-                <label class="form-label" for="name">Your name</label>
+                <label class="form-label small fw-semibold" for="episode_id">Choose Your Story</label>
+                <select class="form-select" id="episode_id" name="episode_id">
+                  <option value="platform13_split_ep1">Platform 13 - Season 1</option>
+                  <option value="winter_wonderland_ep1">Christmas Winter Wonderland - Season 1</option>
+                  <option value="winter_wonderland_ep8">Christmas Winter Wonderland - Season 2</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="name">Child's First Name</label>
                 <input
                   class="form-control"
                   id="name"
@@ -70,8 +107,8 @@
                   required
                 >
               </div>
-              <div class="mb-4">
-                <label class="form-label" for="phone_number">Mobile number</label>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="phone_number">Mobile number</label>
                 <input
                   class="form-control"
                   id="phone_number"
@@ -82,22 +119,277 @@
                   placeholder="+447700900123"
                   required
                 >
-                <div class="form-text text-light-emphasis">
+                <div class="form-text text-secondary small">
                   Include the country code. Standard SMS rates may apply.
                 </div>
               </div>
-              <button class="btn btn-start w-100 rounded-3" type="submit">
-                Start my adventure
+              <fieldset class="mb-3">
+                <legend class="form-label small fw-semibold">Where should messages be delivered?</legend>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" id="delivery_parent" name="delivery_target" type="radio" value="parent" checked>
+                  <label class="form-check-label small" for="delivery_parent">Parent's Phone</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" id="delivery_child" name="delivery_target" type="radio" value="child">
+                  <label class="form-check-label small" for="delivery_child">Child's Phone</label>
+                </div>
+              </fieldset>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="parent_phone_number">Parent's mobile number</label>
+                <input class="form-control" id="parent_phone_number" name="parent_phone_number"
+                       type="tel" inputmode="tel" placeholder="+447700900456">
+                <div class="form-text text-secondary small">
+                  Required when the story goes to a child's phone. Your private dashboard link will be sent to this number.
+                  If the story goes to the parent's phone, the story number is used.
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="delivery_time">Choose Your Daily Adventure Time</label>
+                <select class="form-select" id="delivery_time" name="delivery_time" required>
+                  <option value="17:00">5:00 PM - After school</option>
+                  <option value="18:00">6:00 PM - Before dinner</option>
+                  <option value="19:13" selected>7:13 PM - Official Platform 13 Time</option>
+                  <option value="19:30">7:30 PM</option>
+                  <option value="20:00">8:00 PM - Before bedtime</option>
+                </select>
+                <div class="form-text text-secondary small">
+                  Timezone detected: <span id="detected_timezone">detecting...</span>
+                </div>
+                <input id="delivery_timezone" name="delivery_timezone" type="hidden" value="Europe/London">
+              </div>
+              <div class="form-check mb-4">
+                <input
+                  class="form-check-input"
+                  id="sms_consent"
+                  name="sms_consent"
+                  type="checkbox"
+                  value="yes"
+                  required
+                >
+                <label class="form-check-label small text-secondary" for="sms_consent">
+                  I am the parent or legal guardian, and the account holder or have the account holder's permission for every number entered. I agree to receive automated SMS story messages (and, once free episodes are used, offers to buy episode passes) and a private parent dashboard link at those numbers. Message frequency varies (~5-10 texts per episode). Standard rates may apply. Reply STOP to end or HELP for help. View our <a href="{{ url_for('public.terms') }}">Terms</a> and <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>.
+                </label>
+              </div>
+              <button class="btn btn-start w-100 rounded-3 shadow-sm" type="submit">
+                Start Free Adventure
               </button>
             </form>
-            <p class="small text-secondary mt-3 mb-0">
-              If no message arrives, the confirmation above will identify a
-              skipped, reused or rejected Twilio delivery.
+            <div class="text-center mt-3 small text-secondary">
+              &check; Episode 1 arrives instantly &bull; &check; No payment required
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Interactive SMS Preview Mockup -->
+      <div class="col-12 col-lg-6">
+        <div class="phone-mockup p-4">
+          <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+            <span class="eyebrow small text-uppercase">What arrives on your phone</span>
+            <span class="badge bg-warning text-dark">Live SMS Preview</span>
+          </div>
+          <div class="d-flex flex-column gap-3">
+            <div class="message-bubble p-3 align-self-start">
+              <strong class="text-dark">1. The story</strong>
+              <div class="small mt-1 text-dark">
+                PLATFORM 13<br>
+                While waiting for your train, you notice an old ticket protruding from beneath a station bench.<br>
+                Nobody knows who left it. What do you do with the impossible ticket?<br>
+                "A": "Keep the ticket",<br>
+                "B": "Hand it to station staff",<br>
+                "C": "Leave it on the bench"
+              </div>
+            </div>
+            <div class="message-bubble p-3 align-self-start">
+              <strong class="text-dark">After The Reply</strong>
+              <div class="small mt-1 text-dark">
+                The ticket feels warm. New writing appears:<br>Look between Platforms 8 and 9 tomorrow at 7:13 PM.
+              </div>
+            </div>
+          </div>
+          <div class="alert alert-secondary bg-transparent border-0 text-secondary small text-center mt-3 mb-0">
+            🔒 readable messages. No links to unknown users, public chats, or social feeds.
+          </div>
+        </div>
+
+        <!-- Shared Parent Note -->
+        <div class="alert alert-dark border border-secondary border-opacity-25 mt-3 small text-secondary" role="note">
+          <strong>A parent's phone works perfectly.</strong> Children do not need their own phone. Many families read the messages together and solve each clue as a shared 10-minute evening routine.
+        </div>
+      </div>
+
+    </section>
+
+    <!-- CHRISTMAS MYSTERY -->
+    <section class="card start-card rounded-4 border-warning border-opacity-50 mb-5">
+      <div class="card-body p-4 p-lg-5">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <p class="eyebrow text-uppercase fw-semibold mb-2">Christmas Special</p>
+            <h2 class="display-6 fw-bold mb-3">Christmas Mystery</h2>
+            <p class="lead text-warning mb-3">A festive mystery delivered by message.</p>
+            <p class="text-light mb-3">A special Christmas delivery has gone missing.</p>
+            <p class="text-secondary mb-3">
+              Follow the clues, solve puzzles, and uncover the truth before Christmas Day.
+            </p>
+            <p class="text-secondary mb-0">
+              Perfect for families who enjoy reading and solving mysteries together.
+            </p>
+          </div>
+          <div class="col-lg-5 text-center">
+            <div class="p-4 rounded-4 border border-warning border-opacity-50 bg-black bg-opacity-25">
+              <p class="fs-5 mb-2">🎁 Episode 1 Free</p>
+              <p class="h4 text-warning mb-4">🎄 Unlock the full adventure for &pound;4.99</p>
+              <a class="btn btn-start w-100 rounded-3 christmas-start" href="#start-adventure">
+                Start the Free Christmas Episode
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USE CASES SECTION -->
+    <section class="card start-card rounded-4 mb-5">
+      <div class="card-body p-4 p-lg-5">
+        <h2 class="h5 mb-4 text-center">Perfect for everyday family moments</h2>
+        <div class="row g-4">
+          <div class="col-md-4">
+            <h3 class="h6 text-warning">Together at home</h3>
+            <p class="small text-secondary mb-0">
+              A family sits together to read the message and work out the puzzles as a team.
+            </p>
+          </div>
+          <div class="col-md-4">
+            <h3 class="h6 text-warning">On the school bus</h3>
+            <p class="small text-secondary mb-0">
+              Students can discuss each mystery and compare ideas with friends on the journey.
+            </p>
+          </div>
+          <div class="col-md-4">
+            <h3 class="h6 text-warning">Between activities</h3>
+            <p class="small text-secondary mb-0">
+              Fit a focused 10-minute adventure into the space between school, clubs and evening routines.
             </p>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
+
+    <!-- PRICING TIERS -->
+    <section class="mb-5">
+      <div class="text-center mb-4">
+        <h2 class="h3 fw-bold">Choose Your Episode Pass</h2>
+        <p class="text-secondary small">Episode 1 is free. Choose how many episodes to unlock.</p>
+      </div>
+      <div class="row g-4 justify-content-center">
+        <div class="col-md-4">
+          <article class="card start-card h-100 rounded-4 border-warning border-opacity-50">
+            <div class="card-body p-4 p-xl-5">
+              <span class="badge bg-warning text-dark mb-2">7 episodes</span>
+              <h2 class="h4">7 Episode Pass</h2>
+              <p class="h3 mb-3">&pound;2.99</p>
+              <p class="small fw-semibold text-warning">A week of adventures</p>
+              <ul class="small text-secondary ps-3 mb-0 d-flex flex-column gap-2">
+                <li>Unlock any 7 episodes</li>
+                <li>Reply NEXT to continue immediately</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+        <div class="col-md-4">
+          <article class="card start-card h-100 rounded-4 border-warning border-opacity-50">
+            <div class="card-body p-4 p-xl-5">
+              <span class="badge bg-warning text-dark mb-2">30 episodes</span>
+              <h2 class="h4">30 Episode Pass</h2>
+              <p class="h3 mb-3">&pound;8.99</p>
+              <p class="small fw-semibold text-warning">More room to explore</p>
+              <ul class="small text-secondary ps-3 mb-0 d-flex flex-column gap-2">
+                <li>Unlock any 30 episodes</li>
+                <li>Reply NEXT to continue immediately</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+        <div class="col-md-4">
+          <article class="card start-card h-100 rounded-4 border-warning border-opacity-50">
+            <div class="card-body p-4 p-xl-5">
+              <span class="badge bg-warning text-dark mb-2">Unlimited</span>
+              <h2 class="h4">Full Season Pass</h2>
+              <p class="h3 mb-3">&pound;20.99</p>
+              <p class="small fw-semibold text-warning">Every episode in the season</p>
+              <ul class="small text-secondary ps-3 mb-0 d-flex flex-column gap-2">
+                <li>Unlock all remaining season episodes</li>
+                <li>Daily delivery or reply NEXT</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ SECTION -->
+    <section class="card start-card rounded-4 mb-4">
+      <div class="card-body p-4 p-lg-5">
+        <h2 class="h4 mb-4 text-center">Frequently Asked Questions</h2>
+        <div class="accordion accordion-flush" id="faq">
+          <div class="accordion-item bg-transparent text-light">
+            <h3 class="accordion-header"><button class="accordion-button collapsed bg-transparent text-light shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#faq-1">What is Platform 13?</button></h3>
+            <div id="faq-1" class="accordion-collapse collapse" data-bs-parent="#faq">
+              <div class="accordion-body text-secondary small">Platform 13 is a mystery delivered through simple text messages. Children and parents enjoy the story together, solving puzzles and uncovering clues without apps or screen fatigue.</div>
+            </div>
+          </div>
+          <div class="accordion-item bg-transparent text-light">
+            <h3 class="accordion-header"><button class="accordion-button collapsed bg-transparent text-light shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#faq-4">Do children need their own phone?</button></h3>
+            <div id="faq-4" class="accordion-collapse collapse" data-bs-parent="#faq">
+              <div class="accordion-body text-secondary small">No. A parent's phone works perfectly. Many families complete Platform 13 together as a shared activity.</div>
+            </div>
+          </div>
+          <div class="accordion-item bg-transparent text-light">
+            <h3 class="accordion-header"><button class="accordion-button collapsed bg-transparent text-light shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#faq-6">Is Platform 13 educational?</button></h3>
+            <div id="faq-6" class="accordion-collapse collapse" data-bs-parent="#faq">
+              <div class="accordion-body text-secondary small">Yes. Children naturally practise reading, vocabulary, maths, and logical reasoning while solving the mystery.</div>
+            </div>
+          </div>
+          <div class="accordion-item bg-transparent text-light">
+            <h3 class="accordion-header"><button class="accordion-button collapsed bg-transparent text-light shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#faq-7">What age is Platform 13 designed for?</button></h3>
+            <div id="faq-7" class="accordion-collapse collapse" data-bs-parent="#faq">
+              <div class="accordion-body text-secondary small">Best suited for children aged 7–13. For ages under 9, we recommend a parent or carer joins the adventure.</div>
+            </div>
+          </div>
+          <div class="accordion-item bg-transparent text-light">
+            <h3 class="accordion-header"><button class="accordion-button collapsed bg-transparent text-light shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#faq-9">How does season access work?</button></h3>
+            <div id="faq-9" class="accordion-collapse collapse" data-bs-parent="#faq">
+              <div class="accordion-body text-secondary small">Episode 1 is free. Choose a 7 Episode Pass for £2.99, a 30 Episode Pass for £8.99, or a Full Season Pass for £20.99. Episodes arrive daily, or reply NEXT to continue immediately.</div>
+            </div>
+          </div>
+          <div class="accordion-item bg-transparent text-light">
+            <h3 class="accordion-header"><button class="accordion-button collapsed bg-transparent text-light shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#faq-12">Is Platform 13 safe?</button></h3>
+            <div id="faq-12" class="accordion-collapse collapse" data-bs-parent="#faq">
+              <div class="accordion-body text-secondary small">Completely private with no public profiles, chat rooms, or external links.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London";
+    document.getElementById("detected_timezone").textContent = detectedTimezone;
+    document.getElementById("delivery_timezone").value = detectedTimezone;
+    document.querySelectorAll(".christmas-start").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.getElementById("episode_id").value = "winter_wonderland_ep1";
+      });
+    });
+  </script>
+  <footer class="text-center pb-5 small text-secondary">
+    Paid plans are for adults aged 16+. 
+    <a href="{{ url_for('public.terms') }}" class="text-secondary text-decoration-underline">Terms</a> | 
+    <a href="{{ url_for('public.privacy') }}" class="text-secondary text-decoration-underline">Privacy</a> | 
+    <a href="mailto:support@mockmate.org.uk" class="text-secondary text-decoration-underline">Support</a>
+  </footer>
 </body>
 </html>

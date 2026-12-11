@@ -1,0 +1,14 @@
+{
+  "episode_id": "platform13_split_ep6",
+  "title": "The Impossible Ticket - Episode 6",
+  "world": "platform13",
+  "season": 1,
+  "awaiting_continuation_message": "Your answer has been recorded. Reply NEXT to start Episode 7 (episode pass required).",
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S6",
+      "message": "FRONT PAGE\n\nLOCAL TRAVELLER SAVES PLATFORM 13\n\nThe newspaper flutters in your trembling hands. The headline details events that haven't happened yet - bearing your name and your photograph.\n\nSomeone steps fully into the pale light of the carriage.\n\nYou turn around slowly. The stranger has your eyes. Your smile. Only older, lined with experience and sorrow.\n\nThey look at you with a gentle, knowing look and say softly:\n\n\"I wondered how long it would take you to find the track. You finally made it.\"",
+       "reveal": true
+    }
+  ]
+}

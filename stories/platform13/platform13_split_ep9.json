@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep9",
+  "title": "The Warning - Episode 9",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E2-S3",
+      "message": "The record card unfolds completely into a glowing schematic map of the subterranean network.\n\nHowever, the route is locked behind a security protocol: it demands a total fuel-loss calculation before it will project a safe passage around the prohibited lines.",
+      "question_id": "MATH_FUEL_001",
+      "on_success": "A line appears on the map and leads towards Blackwood Station.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The map restores its blank grid.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

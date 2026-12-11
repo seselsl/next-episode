@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep1",
+  "title": "The Impossible Ticket - Episode 1",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E1-S1",
+      "message": "[PLATFORM 13]\n\nWhile waiting for your late train, you notice an old ticket protruding from beneath a station bench. You pull it out, blinking in confusion.\n\nPassenger:\n[YOUR NAME]\n\nDeparture:\nPlatform 13\n7:13 PM\n\nYou glance up. The station map clearly shows Platforms 1 through 12. There is no Platform 13.\n\nWritten on the back in precise ink:\n\n\"Come alone.\"\n\nThe paper feels strangely warm in your palm - humming with a quiet, impossible energy.",
+      "question_id": "MP_SEQ_001",
+      "on_success": "The ticket feels warm. New writing appears:\n\nLook between Platforms 8 and 9 tomorrow at 7:13 PM.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The ticket waits beneath the station lights.",
+      "on_wrong_complete": "Look between Platforms 8 and 9 tomorrow at 7:13 PM.\n\nReply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

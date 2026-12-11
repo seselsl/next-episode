@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep52",
+  "title": "The Regional Director's Terminal - Episode 52",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E4-S6",
+      "message": "The Regional Director steps out from a private alcove, holding a silver pocket watch identical to the conductor's.\n\n'Do you honestly believe an enterprise like Terminus Zero can be dismantled by a missing person?'",
+      "question_id": "LOGIC_DIRECTOR_001",
+      "on_success": "Using the audit files, you revoke the Director's jurisdiction under the network's foundational charter.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The Director's authority holds.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

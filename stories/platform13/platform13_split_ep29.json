@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep29",
+  "title": "The Final Departure - Episode 29",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E5-S5",
+      "message": "The conductor announces that the final departure cannot be prevented unless the true meaning of the warning is understood.",
+      "question_id": "VOCAB_INEVITABLE_001",
+      "on_success": "You pick up the chalk and write one sentence across the departure board. The letters glow with a bright, defiant blue light that pushes back the oppressive fog:\n\nTHE STATION BELONGS TO THE TRAVELLERS.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The fog presses closer as the conductor waits for the final answer.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep28",
+  "title": "The Final Departure - Episode 28",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E5-S4",
+      "message": "Before the final departure, the conductor steps forward and reveals the last passenger manifest.\n\nOne seat assignment is impossible.\n\nFind the contradiction and the final boarding sequence will be unlocked.",
+      "question_id": "LOGIC_PASSENGER_001",
+      "on_success": "The conductor lowers their head and steps away from the controls.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The contradictory route resets on the board.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

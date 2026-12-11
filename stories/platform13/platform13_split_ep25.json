@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep25",
+  "title": "The Final Departure - Episode 25",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E5-S1",
+      "message": "[FINAL DEPARTURE]\n\nThe silver train waits beneath Platform 13's silent clock.\n\nIn the pale station light, Future You, the conductor, and dozens of silent travellers stand shoulder-to-shoulder, watching your first move.",
+      "question_id": "P13-E5-CHOICE",
+      "on_success": "Every possible route converges on the towering departure board.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The platform clock waits in heavy silence.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

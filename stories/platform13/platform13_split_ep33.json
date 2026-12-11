@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep33",
+  "title": "The Empty Passenger - Episode 33",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E1-S3",
+      "message": "The fragment unlocks a damaged archive page.\n\nMost of the records have been erased.\n\nOnly one line remains.\n\nMEMORY STATUS: INCOMPLETE\n\nThen another record appears.\n\nAnd another.\n\nThe passenger wasn't the only victim.",
+      "question_id": "MATH_ARCHIVE_001",
+      "on_success": "Several incomplete traveller records become visible.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The archive closes again.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

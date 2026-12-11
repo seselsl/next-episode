@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep21",
+  "title": "The Conductor's Ledger - Episode 21",
+  "world": "platform13",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "P13-E4-S3",
+      "message": "Above the desk, the station clock ticks loudly as the conductor's heavy ledger lies open. One unfinished calculation governs the missing timetable - and the edges of the page are already smoldering.",
+      "question_id": "MATH_DELAY_001",
+      "on_success": "The correct calculation extinguishes the sparks and restores the departure times.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The ledger chars at the edges and reverses the calculation.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

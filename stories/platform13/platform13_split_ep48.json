@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep48",
+  "title": "The Automated Intercom - Episode 48",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E4-S2",
+      "message": "The boardroom is empty except for an active speaker terminal broadcasting automated corporate policy reminders on an endless loop.\n\nInterspersed between reminders is a recorded voice message from the Regional Director berating middle management for schedule slippage.\n\nNearby lies a recovered charter fragment written by 'The Architects,' establishing their immutable philosophy: 'Time is not a river; it is a ledger that must balance.'",
+      "question_id": "MP_INTERCOM_001",
+      "on_success": "The intercom deactivates, and a hidden wall panel pops open to reveal the master archive drive of Terminus Zero.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The broadcast loop continues unbroken.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

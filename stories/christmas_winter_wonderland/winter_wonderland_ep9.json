@@ -1,0 +1,49 @@
+{
+  "episode_id": "winter_wonderland_ep9",
+  "title": "The North Wind",
+  "story_title": "Christmas Winter Wonderland",
+  "world": "christmas_winter_wonderland",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "CWW-S2-E2-S1",
+      "message": "[CHRISTMAS WINTER WONDERLAND]\nA wind from the north begins carrying voices backward through the village.\nA new mystery is waiting before Christmas.",
+      "question_id": "CWW-E9-CHOICE",
+      "on_success": "The first clue appears in the snow.",
+      "on_failure": "The snow waits for your choice."
+    },
+    {
+      "scene_id": "CWW-S2-E2-S2",
+      "message": "At the north ridge, you find rhythms inside the wind.\nFinish the pattern to open the route.",
+      "question_id": "CWW-E9-MP",
+      "on_success": "The route lights up beneath your feet.",
+      "on_failure": "The pattern fades for a moment."
+    },
+    {
+      "scene_id": "CWW-S2-E2-S3",
+      "message": "The next clue depends on distance covered by the storm.\nWork through the winter calculation.",
+      "question_id": "CWW-E9-MATH",
+      "on_success": "The calculation unlocks a hidden note.",
+      "on_failure": "The note stays frozen in place."
+    },
+    {
+      "scene_id": "CWW-S2-E2-S4",
+      "message": "You must make sense of three wind chimes.\nOnly careful reasoning will reveal the safe clue.",
+      "question_id": "CWW-E9-LOGIC",
+      "on_success": "The correct clue leads onward.",
+      "on_failure": "The other clues disappear under the snow."
+    },
+    {
+      "scene_id": "CWW-S2-E2-S5",
+      "message": "One word appears on the wall: fierce.\nUnderstanding it reveals the final direction.",
+      "question_id": "CWW-E9-VOCAB",
+      "on_success": "The final direction appears in silver light.",
+      "on_failure": "The word remains hidden in the frost."
+    },
+    {
+      "scene_id": "CWW-S2-E2-S6",
+      "message": "The wind names a place erased from every map: the Hollow Hearth.\nEND OF EPISODE 2",
+      "reveal": true
+    }
+  ]
+}

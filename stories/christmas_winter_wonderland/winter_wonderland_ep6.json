@@ -1,0 +1,49 @@
+{
+  "episode_id": "winter_wonderland_ep6",
+  "title": "The Reindeer Clock",
+  "story_title": "Christmas Winter Wonderland",
+  "world": "christmas_winter_wonderland",
+  "season": 1,
+  "scenes": [
+    {
+      "scene_id": "CWW-S1-E6-S1",
+      "message": "[CHRISTMAS WINTER WONDERLAND]\nEvery clock in the village stops while one silver reindeer keeps moving.\nA new mystery is waiting before Christmas.",
+      "question_id": "CWW-E6-CHOICE",
+      "on_success": "The first clue appears in the snow.",
+      "on_failure": "The snow waits for your choice."
+    },
+    {
+      "scene_id": "CWW-S1-E6-S2",
+      "message": "At the clock workshop, you find ticks from the reindeer clock.\nFinish the pattern to open the route.",
+      "question_id": "CWW-E6-MP",
+      "on_success": "The route lights up beneath your feet.",
+      "on_failure": "The pattern fades for a moment."
+    },
+    {
+      "scene_id": "CWW-S1-E6-S3",
+      "message": "The next clue depends on minutes left before midnight.\nWork through the winter calculation.",
+      "question_id": "CWW-E6-MATH",
+      "on_success": "The calculation unlocks a hidden note.",
+      "on_failure": "The note stays frozen in place."
+    },
+    {
+      "scene_id": "CWW-S1-E6-S4",
+      "message": "You must make sense of three clockmakers.\nOnly careful reasoning will reveal the safe clue.",
+      "question_id": "CWW-E6-LOGIC",
+      "on_success": "The correct clue leads onward.",
+      "on_failure": "The other clues disappear under the snow."
+    },
+    {
+      "scene_id": "CWW-S1-E6-S5",
+      "message": "One word appears on the wall: relentless.\nUnderstanding it reveals the final direction.",
+      "question_id": "CWW-E6-VOCAB",
+      "on_success": "The final direction appears in silver light.",
+      "on_failure": "The word remains hidden in the frost."
+    },
+    {
+      "scene_id": "CWW-S1-E6-S6",
+      "message": "The reindeer turns north and reveals a star-shaped key on its collar.\nEND OF EPISODE 6",
+      "reveal": true
+    }
+  ]
+}

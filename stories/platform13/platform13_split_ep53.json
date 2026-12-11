@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep53",
+  "title": "The Corporate Firewall - Episode 53",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E5-S1",
+      "message": "[THE CORPORATE VEIL]\n\nDefeated in the argument, the Director triggers an emergency corporate firewall designed to purge all local memory drives before surrender.\n\nAs the terminal locks down, an automated Architects' policy statement echoes across the speakers: 'All unauthorized variables shall be expunged.'",
+      "question_id": "MATH_FIREWALL_001",
+      "on_success": "The firewall collapses, preserving the passenger data just before the main terminal shuts down.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The purge countdown accelerates.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "episode_id": "platform13_split_ep54",
+  "title": "The Employee File of 4517 - Episode 54",
+  "world": "platform13",
+  "season": 2,
+  "scenes": [
+    {
+      "scene_id": "P13-S2-E5-S2",
+      "message": "With the firewall cleared, you open your fully decrypted personnel file.\n\nThe corrupted data resolves completely, confirming what the previous clues hinted at: you were the original lead architect who wiped your own memory to dismantle Terminus Zero from within.",
+      "question_id": "VOCAB_FILE_001",
+      "on_success": "The file unlocks full administrative override credentials for the entire upper tier.\n\nReply NEXT to start the next episode immediately (episode pass required).",
+      "on_failure": "The redacted file remains unreadable.",
+      "on_wrong_complete": "Reply NEXT to start the next episode immediately (episode pass required)."
+    }
+  ]
+}
